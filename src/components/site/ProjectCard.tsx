@@ -39,13 +39,18 @@ const ProjectCard = ({
     if (!isExpandable || expanded) return description;
     return description.slice(0, 300) + '...';
   }, [description, isExpandable, expanded]);
+
+  const projectHref = `/projects/${slugify(title)}`;
+
   return (
     <Card className="card-aesthetic group relative overflow-hidden border-none p-6 md:p-8">
       <div className="pointer-events-none absolute inset-0 z-0 bg-gradient-to-b from-transparent to-black/60" />
       <CardHeader>
         <CardTitle className="flex items-center justify-between gap-3 py-5">
           <h3 className="text-foreground group-hover:text-primary line-clamp-2 text-2xl font-semibold md:text-3xl">
-            {title}
+            <Link href={projectHref} className="hover:text-primary transition">
+              {title}
+            </Link>
           </h3>
 
           <div className="mb-auto flex gap-3">
@@ -93,14 +98,12 @@ const ProjectCard = ({
             )}
           </div>
         </CardDescription>
-        {!isFeatured && (
-          <Link
-            href={`/projects/${slugify(title)}`}
-            className="hover:!text-primary text-sm font-medium transition hover:!underline"
-          >
-            View project →
-          </Link>
-        )}
+        <Link
+          href={projectHref}
+          className="hover:!text-primary text-sm font-medium transition hover:!underline"
+        >
+          View project →
+        </Link>
       </CardContent>
     </Card>
   );

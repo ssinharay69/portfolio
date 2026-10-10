@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, ArrowUpRight, Github } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Github } from 'lucide-react';
 
-import { getProjectBySlug } from '@/lib/mock/project-utils';
+import { getAdjacentProjects, getProjectBySlug } from '@/lib/mock/project-utils';
 import { Button } from '@/components/ui/button';
 import TechnologyBadge from '@/components/site/TechnologyBadge';
 import TextBadge from '@/components/site/TextBadge';
@@ -20,6 +20,8 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
   if (!project) {
     notFound();
   }
+
+  const { previous, next } = getAdjacentProjects(slug);
 
   return (
     <div className="section-spacing">
@@ -98,6 +100,40 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
           </div>
         </aside>
       </div>
+
+      <nav className="mt-10 grid gap-4 sm:grid-cols-2" aria-label="Other projects">
+        {previous ? (
+          <Link
+            href={`/projects/${previous.slug}`}
+            className="card-aesthetic group flex flex-col gap-2 p-6 transition hover:border-primary/40"
+          >
+            <span className="inline-flex items-center gap-2 text-sm text-[var(--color-text-secondary)]">
+              <ArrowLeft className="size-4" />
+              Previous project
+            </span>
+            <span className="font-heading text-xl text-white group-hover:text-primary">
+              {previous.title}
+            </span>
+          </Link>
+        ) : (
+          <div />
+        )}
+
+        {next ? (
+          <Link
+            href={`/projects/${next.slug}`}
+            className="card-aesthetic group flex flex-col items-end gap-2 p-6 text-right transition hover:border-primary/40"
+          >
+            <span className="inline-flex items-center gap-2 text-sm text-[var(--color-text-secondary)]">
+              Next project
+              <ArrowRight className="size-4" />
+            </span>
+            <span className="font-heading text-xl text-white group-hover:text-primary">
+              {next.title}
+            </span>
+          </Link>
+        ) : null}
+      </nav>
     </div>
   );
 }

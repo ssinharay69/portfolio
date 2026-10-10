@@ -14,3 +14,16 @@ export const portfolioProjects: PortfolioProject[] = projectSeeds.map((project) 
 
 export const getProjectBySlug = (slug: string) =>
   portfolioProjects.find((project) => project.slug === slug);
+
+export const getAdjacentProjects = (slug: string) => {
+  const index = portfolioProjects.findIndex((project) => project.slug === slug);
+
+  if (index === -1) {
+    return { previous: null, next: null };
+  }
+
+  return {
+    previous: portfolioProjects[index - 1] ?? null,
+    next: portfolioProjects[index + 1] ?? null,
+  };
+};
