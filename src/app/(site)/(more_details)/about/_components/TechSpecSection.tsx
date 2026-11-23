@@ -59,19 +59,14 @@ const TechSpecSection = () => {
     },
     {} as Record<string, ISkill[]>
   );
+  const orderedSkills = Object.values(skillsByCategory).flat();
+
   return (
     <section>
       <SectionHeading heading="My Tech Stack" id="tech-spec-section" />
-      <div className="space-y-12">
-        {Object.entries(skillsByCategory).map(([category, skills]) => (
-          <div key={category}>
-            <h3 className="mb-6 text-2xl font-semibold">{category}</h3>
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {skills.map((skill) => (
-                <SkillCard key={skill.name} skill={skill} />
-              ))}
-            </div>
-          </div>
+      <div className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
+        {orderedSkills.map((skill) => (
+          <SkillCard key={skill.name} skill={skill} />
         ))}
       </div>
     </section>

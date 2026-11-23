@@ -22,13 +22,16 @@ const proficiencyToValue = (proficiency: 'Beginner' | 'Intermediate' | 'Advanced
 
 const SkillCard: React.FC<SkillCardProps> = ({ skill }) => {
   return (
-    <div className="border-primary-light/30 flex items-center gap-4 rounded-md border-2 p-4">
-      <SkillIcon name={skill.name} size={48} />
-      <div className="w-full">
-        <div className="mb-1 flex items-center justify-between">
-          <h4 className="font-semibold">{skill.name}</h4>
-          <span className="text-muted text-sm">{skill.proficiency}</span>
+    <div className="flex items-center gap-3 py-1">
+      <SkillIcon name={skill.name} size={28} />
+      <div className="min-w-0 flex-1">
+        <div className="mb-1 flex items-baseline justify-between gap-2">
+          <h4 className="truncate text-sm font-semibold">{skill.name}</h4>
+          <span className="text-muted shrink-0 text-xs">{skill.proficiency}</span>
         </div>
+        {skill.category && (
+          <p className="text-muted mb-1 text-[11px] tracking-wide uppercase">{skill.category}</p>
+        )}
         <Progress value={proficiencyToValue(skill.proficiency as ProficiencyLevel)} />
       </div>
     </div>

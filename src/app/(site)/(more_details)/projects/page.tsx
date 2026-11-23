@@ -1,10 +1,8 @@
 'use client';
-import React, { useState } from 'react';
-import { motion } from 'motion/react';
+import React, { useRef, useState } from 'react';
 import PageHeading, { PageHeadingProps } from '../_components/PageHeading';
 import ProjectCard from '@/components/site/ProjectCard';
 import { projectSeeds } from '@/lib/mock/Project';
-// project types are defined locally for the page
 import PaginationControls from '@/components/site/PaginationControls';
 
 const pageHeadingData: PageHeadingProps = {
@@ -25,44 +23,39 @@ type LocalProject = {
 };
 
 const projects = projectSeeds as unknown as LocalProject[];
-const PAGE_SIZE = 6;
+const PAGE_SIZE = 4;
 
 export default function ProjectsPage() {
   const [page, setPage] = useState(1);
+  const gridRef = useRef<HTMLDivElement>(null);
 
   const totalPages = Math.max(1, Math.ceil(projects.length / PAGE_SIZE));
-
-  const start = (page - 1) * PAGE_SIZE;
+  const currentPage = Math.min(page, totalPages);
+  const start = (currentPage - 1) * PAGE_SIZE;
   const visible = projects.slice(start, start + PAGE_SIZE);
+
+  const handlePageChange = (nextPage: number) => {
+    const bounded = Math.max(1, Math.min(nextPage, totalPages));
+    setPage(bounded);
+    gridRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   return (
     <div>
-      {/* Hero Section */}
       <PageHeading {...pageHeadingData} />
 
-      {/* Filter Section */}
-      <section className="">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.1 }}
-          className="flex flex-wrap gap-3"
-        ></motion.div>
-      </section>
-
-      {/* Projects Grid */}
-      <section className="section-spacing">
-        <motion.div layout className="grid grid-cols-1 gap-7">
-          {visible.map((project, i) => (
-            <ProjectCard key={i} {...project} />
+      <section className="section-spacing !pt-4">
+        <div ref={gridRef} className="grid scroll-mt-24 grid-cols-1 gap-5 md:grid-cols-2">
+          {visible.map((project) => (
+            <ProjectCard key={project.title} {...project} variant="summary" />
           ))}
-        </motion.div>
+        </div>
 
-        {/* Pagination UI */}
         <PaginationControls
-          page={page}
+          page={currentPage}
           totalPages={totalPages}
-          onPageChange={(p) => setPage(Math.max(1, Math.min(p, totalPages)))}
+          onPageChange={handlePageChange}
+          showPageNumbers
         />
       </section>
     </div>

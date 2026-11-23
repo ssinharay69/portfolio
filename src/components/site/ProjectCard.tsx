@@ -14,6 +14,7 @@ type ProjectCardProps = {
   githubUrl?: string;
   liveUrl?: string;
   isFeatured?: boolean;
+  variant?: 'feature' | 'summary';
 };
 import TechnologyBadge from './TechnologyBadge';
 import TextBadge from './TextBadge';
@@ -29,6 +30,7 @@ const ProjectCard = ({
   githubUrl,
   liveUrl,
   isFeatured,
+  variant = 'feature',
 }: ProjectCardProps) => {
   const [expanded, setExpanded] = useState(false);
 
@@ -41,6 +43,58 @@ const ProjectCard = ({
   }, [description, isExpandable, expanded]);
 
   const projectHref = `/projects/${slugify(title)}`;
+
+  if (variant === 'summary') {
+    const summary = shortDescription || description;
+
+    return (
+      <Card className="card-aesthetic group flex h-full flex-col gap-4 border-none p-5">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="text-foreground group-hover:text-primary line-clamp-2 text-lg font-semibold">
+            <Link href={projectHref} className="hover:text-primary transition">
+              {title}
+            </Link>
+          </h3>
+          <div className="flex shrink-0 gap-2">
+            {githubUrl && (
+              <a href={githubUrl} target="_blank" rel="noreferrer" aria-label={`${title} on GitHub`}>
+                <GithubIcon size={18} className="hover:text-primary transition" />
+              </a>
+            )}
+            {liveUrl && (
+              <a href={liveUrl} target="_blank" rel="noreferrer" aria-label={`${title} live demo`}>
+                <ExternalLink size={18} className="hover:text-primary transition" />
+              </a>
+            )}
+          </div>
+        </div>
+
+        {tags && tags.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {tags.slice(0, 3).map((tag) => (
+              <TextBadge key={tag} text={tag} size="sm" />
+            ))}
+          </div>
+        )}
+
+        <p className="text-foreground/70 line-clamp-3 text-sm leading-relaxed">{summary}</p>
+
+        <div className="mt-auto space-y-3">
+          <div className="flex flex-wrap gap-2">
+            {technologies.slice(0, 4).map((technology) => (
+              <TechnologyBadge key={technology} name={technology} size="sm" variant="filled" />
+            ))}
+          </div>
+          <Link
+            href={projectHref}
+            className="hover:!text-primary text-sm font-medium transition hover:!underline"
+          >
+            View project →
+          </Link>
+        </div>
+      </Card>
+    );
+  }
 
   return (
     <Card className="card-aesthetic group relative overflow-hidden border-none p-6 md:p-8">
