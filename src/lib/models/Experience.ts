@@ -8,6 +8,7 @@ export interface IExperience extends Document {
   startDate: Date;
   endDate?: Date;
   responsibilities: string[];
+  impact?: string[];
   technologies: string[];
   location: Location;
   isCurrent: boolean;
@@ -22,6 +23,7 @@ const ExperienceSchema: Schema = new Schema(
     startDate: { type: Date, required: true },
     endDate: { type: Date },
     responsibilities: [{ type: String }],
+    impact: [{ type: String }],
     technologies: [{ type: String }],
     location: { type: LocationSchema, required: true },
     isCurrent: { type: Boolean, default: false },

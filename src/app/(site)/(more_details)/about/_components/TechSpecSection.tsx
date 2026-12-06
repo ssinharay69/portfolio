@@ -1,54 +1,11 @@
 import React from 'react';
-import SectionHeading from '../../../../../components/site/SectionHeading';
+import SectionHeading from '@/components/site/SectionHeading';
 import { ISkill } from '@/lib/models/Skills';
 import SkillCard from './SkillCard';
-import { SkillCategory } from '@/lib/models/Skills';
-
-const skills: ISkill[] = [
-  {
-    name: 'JavaScript',
-    proficiency: 'Expert',
-    category: SkillCategory.Language,
-  },
-  {
-    name: 'TypeScript',
-    proficiency: 'Advanced',
-    category: SkillCategory.Language,
-  },
-  {
-    name: 'React',
-    proficiency: 'Expert',
-    category: SkillCategory.Frontend,
-  },
-  {
-    name: 'Next.js',
-    proficiency: 'Advanced',
-    category: SkillCategory.Frontend,
-  },
-  {
-    name: 'Node.js',
-    proficiency: 'Intermediate',
-    category: SkillCategory.Backend,
-  },
-  {
-    name: 'Express',
-    proficiency: 'Intermediate',
-    category: SkillCategory.Backend,
-  },
-  {
-    name: 'MongoDB',
-    proficiency: 'Intermediate',
-    category: SkillCategory.Database,
-  },
-  {
-    name: 'PostgreSQL',
-    proficiency: 'Beginner',
-    category: SkillCategory.Database,
-  },
-].map((skill) => skill as ISkill);
+import { getSkills } from '@/lib/content';
 
 const TechSpecSection = () => {
-  const skillsByCategory = skills.reduce(
+  const skillsByCategory = getSkills().reduce(
     (acc, skill) => {
       const category = skill.category || 'Other';
       if (!acc[category]) {

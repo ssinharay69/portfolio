@@ -1,22 +1,17 @@
-'use client';
 import React from 'react';
-import { motion } from 'framer-motion';
 
 export interface PageHeadingProps {
   title: string;
   subTitle?: string;
 }
 
+// CSS-only entrance (.animate-rise) so the heading is visible without JavaScript.
 const PageHeading: React.FC<PageHeadingProps> = ({ title, subTitle }) => {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-    >
+    <div className="animate-rise">
       <h1 className="text-transparent-gradient w-fit">{title}</h1>
       <p className="max-w-3xl text-lg text-[var(--color-text-secondary)]">{subTitle}</p>
-    </motion.div>
+    </div>
   );
 };
 

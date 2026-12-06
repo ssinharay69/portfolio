@@ -1,9 +1,13 @@
 import type { Metadata } from 'next';
 import '@/styles/globals.css';
+import { siteConfig } from '@/lib/site';
 
 export const metadata: Metadata = {
-  title: 'Devfolio',
-  description: 'A portfolio website for developers to showcase their projects and skills.',
+  title: {
+    default: `${siteConfig.brand} — ${siteConfig.name}, ${siteConfig.role}`,
+    template: `%s — ${siteConfig.brand}`,
+  },
+  description: siteConfig.description,
 };
 
 export default function RootLayout({

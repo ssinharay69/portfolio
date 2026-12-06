@@ -1,17 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import {
-  Mail,
-  Phone,
-  MapPin,
-  Linkedin,
-  Github,
-  ExternalLink,
-  Copy,
-  Check,
-  Users,
-} from 'lucide-react';
+import { Mail, MapPin, Linkedin, Github, Copy, Check, Users } from 'lucide-react';
+import { siteConfig } from '@/lib/site';
 
 export default function ContactInfo() {
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
@@ -30,23 +21,17 @@ export default function ContactInfo() {
     {
       icon: <Mail size={22} />,
       label: 'E-mail',
-      value: 'sayatansinharay@gmail.com',
-      href: 'mailto:sayatansinharay@gmail.com',
-      actionType: 'link' as const,
-    },
-    {
-      icon: <Phone size={22} />,
-      label: 'Phone number',
-      value: '+91 8777549369',
-      href: 'tel:+918777549369',
+      value: siteConfig.email,
+      href: `mailto:${siteConfig.email}`,
       actionType: 'copy' as const,
+      colSpan: true,
     },
     {
       icon: <MapPin size={22} />,
-      label: 'Address',
-      value: 'Pune, Maharashtra, India',
+      label: 'Location',
+      value: siteConfig.location,
       href: null,
-      actionType: 'copy' as const,
+      actionType: null,
       colSpan: true,
     },
   ];
@@ -55,12 +40,12 @@ export default function ContactInfo() {
     {
       icon: <Github size={18} />,
       label: 'GitHub',
-      href: 'https://github.com/Sayantansinharay451',
+      href: siteConfig.socials.github,
     },
     {
       icon: <Linkedin size={18} />,
       label: 'LinkedIn',
-      href: 'https://www.linkedin.com/in/sayantan-sinharay',
+      href: siteConfig.socials.linkedin,
     },
   ];
 
@@ -94,23 +79,20 @@ export default function ContactInfo() {
               </div>
 
               <div className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-sm text-zinc-300">{box.value}</span>
+                {box.href ? (
+                  <a
+                    href={box.href}
+                    className="truncate text-sm text-zinc-300 transition-colors hover:text-emerald-400"
+                  >
+                    {box.value}
+                  </a>
+                ) : (
+                  <span className="truncate text-sm text-zinc-300">{box.value}</span>
+                )}
                 <span className="text-xs font-semibold tracking-wider text-zinc-500 uppercase">
                   {box.label}
                 </span>
               </div>
-
-              {box.actionType === 'link' && box.href && (
-                <a
-                  href={box.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/[0.06] bg-black/40 text-zinc-500 transition-all duration-200 hover:border-emerald-500/20 hover:text-emerald-400"
-                  aria-label={`Open ${box.label}`}
-                >
-                  <ExternalLink size={15} />
-                </a>
-              )}
 
               {box.actionType === 'copy' && (
                 <button

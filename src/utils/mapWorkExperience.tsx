@@ -6,8 +6,8 @@ export const mapExperienceToDisplay = (exp: IExperience): ExperienceDisplay => (
   title: exp.position,
   subtitle: exp.company,
   startDate: new Date(exp.startDate),
-  endDate: exp.endDate ? new Date(exp.endDate) : undefined,
+  endDate: exp.isCurrent || !exp.endDate ? undefined : new Date(exp.endDate),
   location: exp.location,
-  details: [...exp.responsibilities],
+  details: [...exp.responsibilities, ...(exp.impact ?? [])],
   technologies: exp.technologies && exp.technologies.length > 0 ? [...exp.technologies] : undefined,
 });

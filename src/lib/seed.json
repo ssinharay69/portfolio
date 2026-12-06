@@ -2,7 +2,7 @@
   "user": {
     "firstName": "Sayantan",
     "lastName": "Sinharay",
-    "email": "sayatansinharay@gmail.com",
+    "email": "sayantansinharay@gmail.com",
     "passwordHash": "REPLACE_WITH_HASH",
     "aboutMe": "Frontend Engineer with 3 years of experience building scalable SaaS and healthcare platforms. Specialized in React, Next.js, and frontend system design. Focused on performance optimization, UI consistency, reusable component libraries, and accessible design. Experienced in React 18 migrations, design system architecture, and cross-functional collaboration.",
     "image": "/images/profile.jpg",

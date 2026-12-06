@@ -3,10 +3,22 @@ import Project from "@/lib/models/Project";
 import { NextResponse } from "next/server";
 import { projectSchema } from "@/lib/validators/projectSchema";
 
-export async function GET(req: Request) {
-  const db = await connectDB();
+// Returns true when the database is reachable. Connection errors (bad URI, DNS,
+// network) are caught so every handler answers with JSON instead of crashing.
+async function dbReady(): Promise<boolean> {
+  try {
+    return Boolean(await connectDB());
+  } catch (err) {
+    console.error("Database connection failed", err);
+    return false;
+  }
+}
 
-  if (!db) {
+const dbUnavailable = () =>
+  NextResponse.json({ error: "Database unavailable" }, { status: 503 });
+
+export async function GET(req: Request) {
+  if (!(await dbReady())) {
     return NextResponse.json({
       data: [],
       pagination: {
@@ -72,10 +84,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const db = await connectDB();
-  if (!db) {
-    return NextResponse.json({ error: "Database not connected" }, { status: 503 });
-  }
+  if (!(await dbReady())) return dbUnavailable();
   const data = await req.json();
 
   const validation = projectSchema.safeParse(data);
@@ -89,10 +98,7 @@ export async function POST(req: Request) {
 }
 
 export async function PUT(req: Request) {
-  const db = await connectDB();
-  if (!db) {
-    return NextResponse.json({ error: "Database not connected" }, { status: 503 });
-  }
+  if (!(await dbReady())) return dbUnavailable();
   const data = await req.json();
   const validation = projectSchema.safeParse(data);
 
@@ -106,10 +112,7 @@ export async function PUT(req: Request) {
 }
 
 export async function PATCH(req: Request) {
-  const db = await connectDB();
-  if (!db) {
-    return NextResponse.json({ error: "Database not connected" }, { status: 503 });
-  }
+  if (!(await dbReady())) return dbUnavailable();
   const url = new URL(req.url);
   const id = url.searchParams.get("id");
   const data = await req.json();
@@ -123,10 +126,7 @@ export async function PATCH(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const db = await connectDB();
-  if (!db) {
-    return NextResponse.json({ error: "Database not connected" }, { status: 503 });
-  }
+  if (!(await dbReady())) return dbUnavailable();
   const url = new URL(req.url);
   const id = url.searchParams.get("id");
 

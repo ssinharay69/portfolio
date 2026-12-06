@@ -16,6 +16,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Send, User, Mail, Tag, MessageSquare } from 'lucide-react';
+import { siteConfig } from '@/lib/site';
 
 const contactFormSchema = z.object({
   name: z.string().trim().min(2, 'Please enter your name.'),
@@ -42,23 +43,21 @@ const ContactForm: React.FC = () => {
     },
   });
 
-  async function onSubmit(values: ContactFormValues) {
-    try {
-      setSubmitStatus(null);
+  // No backend yet: hand the message to the visitor's own email app.
+  // Phase 2 replaces this with a server action that stores and emails it.
+  function onSubmit(values: ContactFormValues) {
+    setSubmitStatus(null);
 
-      console.log('Sending contact message', values);
-      form.reset();
-      setSubmitStatus({
-        type: 'success',
-        message: 'Thanks for reaching out. Your message is queued locally for now.',
-      });
-    } catch (err) {
-      console.error(err);
-      setSubmitStatus({
-        type: 'error',
-        message: 'Something went wrong while preparing your message. Please try again.',
-      });
-    }
+    const body = `${values.message}\n\n— ${values.name} (${values.email})`;
+    const href = `mailto:${siteConfig.email}?subject=${encodeURIComponent(
+      values.subject
+    )}&body=${encodeURIComponent(body)}`;
+
+    window.location.assign(href);
+    setSubmitStatus({
+      type: 'success',
+      message: `Your email app should open with this message ready to send. If it didn't, email me directly at ${siteConfig.email}.`,
+    });
   }
 
   const iconInputClass =
@@ -198,20 +197,13 @@ const ContactForm: React.FC = () => {
           <Button
             type="submit"
             className="group w-full rounded-lg bg-emerald-500 px-6 py-5 text-sm font-semibold text-black transition-all duration-300 hover:bg-emerald-400 active:scale-[0.97]"
-            disabled={form.formState.isSubmitting}
           >
             <span className="flex items-center justify-center gap-3">
-              {form.formState.isSubmitting ? (
-                'Sending...'
-              ) : (
-                <>
-                  Send Message
-                  <Send
-                    size={16}
-                    className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                  />
-                </>
-              )}
+              Open in email app
+              <Send
+                size={16}
+                className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+              />
             </span>
           </Button>
         </form>

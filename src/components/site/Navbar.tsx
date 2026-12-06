@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { Menu, X } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { siteConfig } from '@/lib/site';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -25,12 +26,7 @@ export function Navbar() {
   }
 
   return (
-    <motion.nav
-      initial={{ y: -30, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.4, ease: 'easeOut' }}
-      className="bg-background/60 sticky top-0 z-50 backdrop-blur-md"
-    >
+    <nav className="bg-background/60 sticky top-0 z-50 backdrop-blur-md">
       <div className="container flex h-16 items-center justify-between md:h-20">
         {/* Logo */}
         <Link
@@ -38,7 +34,7 @@ export function Navbar() {
           className="text-foreground focus-visible:ring-ring rounded-md text-xl font-semibold tracking-tight transition-colors focus:outline-none focus-visible:ring-2 md:text-2xl"
         >
           <span>&lt;</span>
-          <span className="text-primary mx-1 font-mono">Devfolio</span>
+          <span className="text-primary mx-1 font-mono">{siteConfig.brand}</span>
           <span>/&gt;</span>
         </Link>
 
@@ -103,6 +99,6 @@ export function Navbar() {
           </motion.div>
         )}
       </AnimatePresence>
-    </motion.nav>
+    </nav>
   );
 }

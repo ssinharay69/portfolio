@@ -29,7 +29,13 @@ async function connect(): Promise<typeof mongoose | null> {
     };
     cached.promise = mongoose.connect(MONGODB_URI, opts).then((mongoose) => mongoose);
   }
-  cached.conn = await cached.promise;
+  try {
+    cached.conn = await cached.promise;
+  } catch (err) {
+    // Don't cache a failed attempt; the next request retries the connection.
+    cached.promise = null;
+    throw err;
+  }
   return cached.conn;
 }
 

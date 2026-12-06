@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ArrowUpRight, Github, Linkedin, Mail } from 'lucide-react';
+import { siteConfig } from '@/lib/site';
 
 const footerLinks = [
   { label: 'About', href: '/about' },
@@ -8,9 +9,9 @@ const footerLinks = [
 ];
 
 const socialLinks = [
-  { label: 'GitHub', href: 'https://github.com/Sayantansinharay451', icon: Github },
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/sayantan-sinharay', icon: Linkedin },
-  { label: 'Email', href: 'mailto:sayatansinharay@gmail.com', icon: Mail },
+  { label: 'GitHub', href: siteConfig.socials.github, icon: Github },
+  { label: 'LinkedIn', href: siteConfig.socials.linkedin, icon: Linkedin },
+  { label: 'Email', href: `mailto:${siteConfig.email}`, icon: Mail },
 ];
 
 const FooterSection = () => {
@@ -18,7 +19,7 @@ const FooterSection = () => {
     <footer className="border-t border-white/10 bg-black/30 backdrop-blur-md">
       <div className="container grid gap-10 py-12 md:grid-cols-[1.4fr_0.6fr] md:py-16">
         <div className="max-w-2xl space-y-4">
-          <p className="font-mono text-sm text-primary-light">&lt;Devfolio /&gt;</p>
+          <p className="font-mono text-sm text-primary-light">&lt;{siteConfig.brand} /&gt;</p>
           <h2 className="font-heading text-3xl text-white md:text-4xl">
             Building thoughtful, performant interfaces for the web.
           </h2>
