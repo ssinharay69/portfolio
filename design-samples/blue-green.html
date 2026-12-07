@@ -1,0 +1,943 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Devfolio — Sayantan Sinharay (sample E: Man page in blue and green)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,300..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* your current portfolio tokens */
+    --plum: #0a0a0a;     /* --color-bg */
+    --plum-2: #1f1f1f;   /* --color-divider */
+    --bone: #f5f5f5;     /* --color-text-primary */
+    --dim: #9ca3af;      /* --color-text-tertiary */
+    --amber: #34d399;    /* --color-primary-light, the signal */
+    --emerald: #10b981;  /* --color-primary */
+    --container: #052e16;/* --color-primary-container */
+    --mint: #5eead4;     /* --color-secondary-light */
+    --blue: #05a3ca;     /* --color-accent-blue: information (dates, flags, status) */
+    --blue-lt: #4cc4e4;  /* lighter blue for small text on dark */
+    --blue-deep: #062a3a;
+    /* rule: green = you can act on it, blue = it tells you something */
+    --mono: 'Martian Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--plum); color: var(--bone); font: 300 15px/1.7 var(--mono); font-variation-settings: 'wdth' 87.5; padding-bottom: 44px; }
+  a { color: var(--amber); text-decoration: none; }
+  a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+  .manhead { display: flex; justify-content: space-between; padding: 14px 24px; color: var(--blue-lt); font-size: 13px; }
+  .manhead span:nth-child(2) { color: var(--bone); }
+
+  .stage { position: relative; height: min(78vh, 720px); overflow: hidden; background: radial-gradient(70% 80% at 85% 20%, #06364d 0%, transparent 65%), radial-gradient(80% 90% at 10% 95%, #06401f 0%, transparent 65%), #041419; border-block: 1px solid #0b3a40; }
+  #smoke, #ascii-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #smoke { image-rendering: auto; }
+  .stage .over { position: absolute; left: 24px; bottom: 24px; right: 24px; display: flex; justify-content: space-between; align-items: end; gap: 24px; pointer-events: none; }
+  .name { color: var(--bone); font-weight: 800; font-variation-settings: 'wdth' 112.5; font-size: clamp(30px, 5.6vw, 76px); line-height: 1; letter-spacing: -0.02em; margin: 0; }
+  .hint { color: var(--dim); font-size: 12px; text-align: right; }
+
+  main { max-width: 880px; margin: 0 auto; padding: 24px; }
+  h2 { font-weight: 700; font-size: 15px; letter-spacing: 0.06em; margin: 48px 0 8px; color: var(--bone); }
+  .ind { padding-left: 7ch; }
+  p { margin: 0 0 12px; max-width: 68ch; }
+  .syn { color: var(--bone); }
+  .syn b { color: var(--amber); font-weight: 600; }
+  .syn i { color: var(--blue-lt); font-style: normal; }
+  .who { pointer-events: auto; min-width: 0; }
+  .hero-syn { margin: 20px 0 6px; font-size: clamp(13px, 1.3vw, 16px); line-height: 2; }
+  .hero-syn .prompt { color: var(--blue-lt); }
+  .hero-syn .br { color: var(--dim); }
+  .hero-syn .flag { color: var(--amber); font-weight: 500; padding: 2px 1px; }
+  .hero-syn .flag:hover, .hero-syn .flag:focus-visible { background: var(--amber); color: #04170b; text-decoration: none; }
+  .flag-desc { margin: 0; font-size: 12px; color: var(--blue-lt); min-height: 1.7em; }
+  dl { margin: 0; }
+
+  /* HISTORY as git log: a graph line on the left, one commit per job */
+  .commit { position: relative; padding-left: 3ch; }
+  .commit::before { content: ''; position: absolute; left: .45ch; top: 1.3em; bottom: -0.6em; border-left: 1px solid #1d4a57; }
+  .commit.last::before { display: none; }
+  .commit summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 19ch minmax(0, 1fr) auto; gap: 0 1.5ch; padding: 10px 0; }
+  .commit summary::-webkit-details-marker { display: none; }
+  .commit .node { position: absolute; left: 0; color: var(--blue-lt); }
+  .commit .when { color: var(--blue-lt); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .commit .who { font-weight: 600; color: var(--bone); }
+  .commit .role { grid-column: 2; color: var(--dim); font-size: 13px; }
+  .commit .msg { grid-column: 2 / 4; color: #d1d1d1; }
+  .commit .msg b { color: var(--blue-lt); font-weight: 500; }
+  .commit .toggle { grid-column: 3; grid-row: 1; color: var(--amber); white-space: nowrap; }
+  .commit .toggle::before { content: '[+] details'; }
+  .commit[open] .toggle::before { content: '[-] close'; }
+  .commit summary:hover .toggle, .commit summary:focus-visible .toggle { text-decoration: underline; text-underline-offset: 4px; }
+  .commit .body { padding: 2px 0 14px calc(19ch + 1.5ch); }
+  .commit .body ul { margin: 0 0 8px; padding: 0; list-style: none; color: #d1d1d1; }
+  .commit .body li { padding-left: 2ch; text-indent: -2ch; max-width: 64ch; }
+  .commit .body li::before { content: '- '; color: var(--dim); }
+  .commit .stack { margin: 0; color: var(--blue-lt); font-size: 13px; max-width: 64ch; }
+  /* EXAMPLES as an ls -l listing */
+  .ls-head, .proj { display: grid; grid-template-columns: 6ch minmax(0, 24ch) minmax(0, 1fr) auto; gap: 0 2ch; align-items: baseline; }
+  .ls-head { color: var(--dim); font-size: 12px; padding-bottom: 6px; border-bottom: 1px solid #1d4a57; }
+  .proj { padding: 10px 6px; margin: 0 -6px; border-bottom: 1px solid #162a30; }
+  .proj:hover, .proj:focus-within { background: rgba(5, 163, 202, .08); }
+  .proj .kind, .proj .stack-c { color: var(--blue-lt); }
+  .proj .stack-c { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .proj .pname { font-weight: 600; }
+  .proj .pname.private { color: var(--bone); }
+  .proj .acts { white-space: nowrap; display: flex; gap: 1.5ch; align-items: baseline; }
+  .proj .priv { color: var(--dim); font-size: 13px; }
+  .more { font: inherit; font-variation-settings: inherit; background: none; border: 0; padding: 0; color: var(--amber); cursor: pointer; }
+  .more::before { content: '[+]'; }
+  .more[aria-expanded="true"]::before { content: '[-]'; }
+  .more:hover, .more:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
+  .pdesc { grid-column: 3 / 5; color: #d1d1d1; max-width: 64ch; padding-top: 8px; }
+  .pdesc[hidden] { display: none; }
+  .pdesc .stack { display: block; color: var(--blue-lt); font-size: 13px; margin-top: 4px; }
+  .ls-hint { color: var(--blue-lt); font-size: 12px; margin: 10px 0 0; min-height: 1.7em; }
+  .ls-all { margin: 6px 0 0; }
+  .ls-all .note { color: var(--blue-lt); font-size: 12px; }
+  @media (max-width: 640px) {
+    .ls-head { display: none; }
+    .proj { grid-template-columns: minmax(0, 1fr) auto; }
+    .proj .kind, .proj .stack-c { grid-column: 1; }
+    .proj .pname { grid-column: 1; grid-row: 1; }
+    .proj .acts { grid-column: 2; grid-row: 1; }
+    .pdesc { grid-column: 1 / 3; }
+  }
+  /* SHELL: a simulated terminal (fixed command set, no real shell) */
+  .shell { border: 1px solid #1d4a57; background: #050d11; max-width: 760px; }
+  .shell-bar { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 12px; border-bottom: 1px solid #1d4a57; color: var(--blue-lt); font-size: 12px; }
+  .bar-r { display: flex; gap: 2ch; align-items: baseline; }
+  .shell-min { font: inherit; font-variation-settings: inherit; background: none; border: 0; padding: 0; color: var(--amber); cursor: pointer; }
+  .shell-min::before { content: '[_]'; }
+  .shell.min .shell-min::before { content: '[+]'; }
+  .shell-min:hover, .shell-min:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
+  .shell.min .shell-bar { border-bottom: 0; cursor: pointer; }
+  .shell-body[hidden] { display: none; }
+  .shell-out { height: 340px; overflow-y: auto; padding: 12px 14px 4px; font-size: 14px; line-height: 1.6; overscroll-behavior: contain; }
+  .shell-out p { margin: 0; white-space: pre-wrap; word-break: break-word; }
+  .shell-out .in { color: var(--bone); }
+  .shell-out .ps1, .shell-in .ps1 { color: var(--blue-lt); }
+  .shell-out .dim { color: var(--dim); }
+  .shell-out .ok { color: var(--amber); }
+  .shell-out .err { color: #f87171; }
+  .shell-out .k { color: var(--amber); display: inline-block; min-width: 10ch; }
+  .shell-out a { color: var(--amber); }
+  .shell-in { display: flex; gap: 1ch; align-items: baseline; padding: 4px 14px 12px; font-size: 14px; }
+  .shell-field { position: relative; flex: 1; min-width: 0; display: flex; }
+  .shell-in input { flex: 1; min-width: 0; font: inherit; font-variation-settings: inherit; font-size: 16px; color: var(--bone); background: transparent; border: 0; outline: none; caret-color: transparent; padding: 0; }
+  /* the terminal's own cursor: same block as the page cursor; solid while typing, blinks when idle, hollow when not focused */
+  .tcaret { position: absolute; top: 50%; left: 0; height: 1.15em; width: 10px; margin-top: -.6em; background: var(--blue); mix-blend-mode: difference; pointer-events: none; animation: blink 1.05s steps(1) infinite; }
+  .tcaret.typing { animation: none; }
+  .shell-in:not(:focus-within) .tcaret { background: transparent; outline: 1px solid var(--dim); mix-blend-mode: normal; animation: none; }
+  @keyframes blink { 50% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .tcaret { animation: none; } }
+  .shell-in:focus-within .ps1 { color: var(--amber); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px 1.5ch; padding: 10px 14px; border-top: 1px solid #1d4a57; }
+  .chips button { font: inherit; font-variation-settings: inherit; font-size: 13px; background: none; border: 0; padding: 0; color: var(--amber); cursor: pointer; }
+  .chips button::before { content: '['; color: var(--dim); } .chips button::after { content: ']'; color: var(--dim); }
+  .chips button:hover, .chips button:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
+  .shell-static .ref { display: grid; grid-template-columns: 13ch minmax(0, 1fr); gap: 0 2ch; }
+  .shell-static .ref span { color: var(--blue-lt); }
+
+  .manfoot { display: flex; justify-content: space-between; gap: 2ch; flex-wrap: wrap; margin-top: 64px; padding-top: 12px; border-top: 1px solid #1d4a57; color: var(--dim); font-size: 13px; }
+  @media (max-width: 640px) {
+    .shell-out { height: 300px; font-size: 13px; }
+    .manfoot span:nth-child(2) { order: 3; width: 100%; }
+  }
+  .resume { margin: 18px 0 0; color: var(--dim); }
+  .resume .note { color: var(--blue-lt); font-size: 12px; }
+  @media (max-width: 640px) {
+    .commit summary { grid-template-columns: minmax(0, 1fr) auto; }
+    .commit .when { grid-column: 1; }
+    .commit .who, .commit .role, .commit .msg { grid-column: 1 / 3; }
+    .commit .toggle { grid-column: 2; grid-row: 1; }
+    .commit .body { padding-left: 0; }
+  }
+  dt { font-weight: 600; margin-top: 18px; }
+  dt span { color: var(--blue-lt); font-weight: 300; }
+  dd { margin: 2px 0 0 7ch; color: #d1d1d1; max-width: 64ch; }
+  /* results: the one place green marks an outcome rather than an action */
+  .results { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 22px 28px; align-items: baseline; }
+  .results li { display: contents; }
+  .metric { color: var(--amber); font-weight: 800; font-variation-settings: 'wdth' 112.5; font-size: clamp(26px, 3.6vw, 44px); line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .results li:first-child .metric { font-size: clamp(30px, 4.6vw, 56px); }
+  .metric s { display: block; color: var(--blue-lt); font-weight: 400; font-size: 13px; font-variation-settings: 'wdth' 87.5; text-decoration-color: var(--blue); margin-top: 2px; }
+  .what { color: #d1d1d1; max-width: 52ch; }
+  @media (max-width: 640px) { .results { grid-template-columns: 1fr; gap: 4px; } .results .what { margin-bottom: 16px; } }
+
+  /* now-playing lives in a vim-like status line */
+  .status { position: fixed; left: 0; right: 0; bottom: 0; height: 32px; display: flex; align-items: center; gap: 0; background: var(--blue-deep); color: var(--bone); border-top: 1px solid #0b4a5c; font-size: 12px; font-weight: 500; z-index: 20; }
+  .status > span { padding: 0 14px; height: 100%; display: flex; align-items: center; }
+  .status .mode { background: var(--blue); color: #021a22; font-weight: 700; }
+  .status .grow { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .status .eq { display: inline-flex; gap: 2px; align-items: end; height: 10px; margin-right: 8px; }
+  .status .eq i { width: 2px; height: 3px; background: var(--dim); }
+  .np[data-state="playing"] .eq i { background: var(--amber); animation: eq 900ms ease-in-out infinite alternate; }
+  .np { gap: 1.5ch; }
+  .np-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .np-track { color: var(--bone); }
+  .np-track:hover, .np-track:focus-visible { color: var(--amber); }
+  .np-track::after { content: ' ↗'; color: var(--amber); }
+  .np-state { color: var(--blue-lt); margin-left: 1ch; }
+  .np-bar { color: var(--blue-lt); white-space: pre; font-variant-numeric: tabular-nums; }
+  .np-bar b { color: var(--amber); font-weight: 500; }
+  .np-demo { flex: none; font: inherit; font-variation-settings: inherit; background: none; border: 0; padding: 0; color: var(--dim); cursor: pointer; margin-left: auto; white-space: nowrap; }
+  .np[data-state="offline"] .np-track { color: var(--dim); pointer-events: none; }
+  .np[data-state="offline"] .np-track::after { content: none; }
+  @media (max-width: 640px) { .status .np-bar, .status .np-loc { display: none; } .status > span { padding: 0 10px; } }
+  /* touch screens have no hover, so the hover hint would never change */
+  @media (hover: none) { .ls-hint { display: none; } }
+  .hero-syn .opt { white-space: nowrap; }
+  .status .eq i:nth-child(2) { animation-delay: -300ms; } .status .eq i:nth-child(3) { animation-delay: -600ms; }
+  @keyframes eq { from { height: 2px; } to { height: 10px; } }
+
+  /* context-aware cursor: a block caret that snaps to the character grid */
+  .caret { position: fixed; left: 0; top: 0; will-change: transform; width: 1ch; height: 1.25em; background: var(--blue); mix-blend-mode: difference; pointer-events: none; z-index: 30; display: none; font: 300 15px var(--mono); font-variation-settings: 'wdth' 87.5; transition: width 120ms; }
+  .caret.wide { width: auto; padding: 0 .5ch; background: var(--amber); mix-blend-mode: normal; color: #04170b; line-height: 1.25em; font-weight: 600; font-size: 12px; }
+  .caret.off { opacity: 0; }
+  .caret.ibeam { width: 2px; background: var(--blue-lt); mix-blend-mode: normal; }
+  @media (hover: hover) and (pointer: fine) { .caret { display: block; } body, a, button, input, textarea, label { cursor: none; } }
+
+  @media (prefers-reduced-motion: reduce) { .status .eq i { animation: none; height: 6px; } }
+  @media (max-width: 640px) {
+    .ind, dd { padding-left: 0; margin-left: 0; }
+    .manhead span:nth-child(3) { display: none; }
+    .stage { height: 62vh; }
+    .hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="caret" aria-hidden="true"></div>
+
+<div class="manhead"><span>DEVFOLIO(1)</span><span>&lt;Devfolio /&gt;</span><span>User Commands</span></div>
+
+<div class="stage" id="stage">
+  <canvas id="smoke" aria-hidden="true"></canvas>
+  <canvas id="ascii-canvas" role="img" aria-label="A rotating 3D Devfolio mark, the characters less-than, slash, greater-than, drawn in ASCII over drifting blue and green smoke. Move your cursor to light it."></canvas>
+  <div class="over">
+    <div class="who">
+      <h1 class="name">sayantan<br>sinharay</h1>
+      <p class="syn hero-syn"><span class="prompt" aria-hidden="true">$</span> <b>sayantan</b>
+        <span class="opt"><span class="br">[</span><a class="flag" href="mailto:sayantansinharay@gmail.com?subject=Hiring%20Sayantan" data-desc="email me about a full-time role">--hire</a><span class="br">]</span></span>
+        <span class="opt"><span class="br">[</span><a class="flag" href="mailto:sayantansinharay@gmail.com?subject=Freelance%20project" data-desc="email me about a freelance project">--freelance</a><span class="br">]</span></span>
+        <span class="opt"><span class="br">[</span><a class="flag" href="#know-more" data-cmd="contact" data-desc="opens the terminal with my contact details">--say-hi</a><span class="br">]</span></span>
+      </p>
+      <p class="flag-desc" aria-live="polite">frontend engineer, Pune. open to roles and freelance work.</p>
+    </div>
+    <div class="hint">move the cursor to move the light</div>
+  </div>
+</div>
+
+<main>
+  <h2>DESCRIPTION</h2>
+  <div class="ind">
+    <p>Works in Pune, India, currently at HashedIn by Deloitte. Cares about the parts users feel but rarely notice: load time, keyboard paths, and interfaces that stay consistent as a product grows.</p>
+
+    <!-- Final values are in the HTML, so they read correctly without JavaScript or with reduced motion. -->
+    <ul class="results">
+      <li>
+        <span class="metric"><span class="count" data-from="1880" data-to="602" data-format="ms">602ms</span><s>was 1.88s</s></span>
+        <span class="what">page load at The Digital Group, after rebuilding the Webpack setup and lazy-loading heavy views</span>
+      </li>
+      <li>
+        <span class="metric"><span class="count" data-from="0" data-to="30" data-format="pct-down">−30%</span></span>
+        <span class="what">UI defects and maintenance at HashedIn, after building a shared component library</span>
+      </li>
+      <li>
+        <span class="metric"><span class="count" data-from="0" data-to="40" data-format="pct-up">+40%</span></span>
+        <span class="what">delivery speed for developers at HashedIn, using that library and Storybook</span>
+      </li>
+    </ul>
+  </div>
+
+  <h2>HISTORY</h2>
+  <div class="ind gitlog">
+
+    <details class="commit">
+      <summary>
+        <span class="node" aria-hidden="true">*</span>
+        <span class="when">2024-07 &ndash; now</span>
+        <span class="who">HashedIn by Deloitte</span>
+        <span class="role">Software Engineer I</span>
+        <span class="msg"><b>feat:</b> React 15 to 18 migration, Storybook component library</span>
+        <span class="toggle" aria-hidden="true"></span>
+      </summary>
+      <div class="body">
+        <ul>
+          <li>Migrated the CALHEERS medical insurance portal from React 15 to React 18</li>
+          <li>Replaced Flux with Redux Toolkit and Thunk</li>
+          <li>Added i18n, lazy loading and shared custom hooks</li>
+          <li>Kept HIPAA compliance and set up SonarQube; unit test coverage above 90%</li>
+          <li>Built a reusable component library documented in Storybook</li>
+          <li>Upgraded the DNA employee portal to React 18 and Ant Design</li>
+        </ul>
+        <p class="stack">React 18, Redux Toolkit, TypeScript, React Hook Form, Vite, Ant Design, Material UI, Storybook, SonarQube</p>
+      </div>
+    </details>
+
+    <details class="commit">
+      <summary>
+        <span class="node" aria-hidden="true">*</span>
+        <span class="when">2023-12 &ndash; 2024-05</span>
+        <span class="who">The Digital Group Inc.</span>
+        <span class="role">Associate Software Engineer</span>
+        <span class="msg"><b>perf:</b> page load 1.88s to 602ms, reusable data-entry package</span>
+        <span class="toggle" aria-hidden="true"></span>
+      </summary>
+      <div class="body">
+        <ul>
+          <li>Optimised Webpack builds and lazy-loaded heavy components</li>
+          <li>Built a note-taking app with reminders and drag-and-drop</li>
+          <li>Created a modular npm package on Ag-Grid, published through Verdaccio</li>
+          <li>Maintained CI/CD and reviewed peers' code in Agile/TDD sprints</li>
+        </ul>
+        <p class="stack">React, Webpack, Ag-Grid, Slate.js, dnd-kit, Material UI, Verdaccio, NestJS, GraphQL</p>
+      </div>
+    </details>
+
+    <details class="commit last">
+      <summary>
+        <span class="node" aria-hidden="true">*</span>
+        <span class="when">2023-02 &ndash; 2023-11</span>
+        <span class="who">Kreeti Technologies</span>
+        <span class="role">Trainee Software Engineer</span>
+        <span class="msg"><b>init:</b> Rails and React features with accessible UI</span>
+        <span class="toggle" aria-hidden="true"></span>
+      </summary>
+      <div class="body">
+        <ul>
+          <li>Built full-stack features with Ruby on Rails</li>
+          <li>Wrote REST APIs and PostgreSQL-backed features</li>
+          <li>Implemented accessibility-compliant UI designs</li>
+          <li>Worked in Agile/Scrum sprints</li>
+        </ul>
+        <p class="stack">Ruby on Rails, React, JavaScript, PostgreSQL, HTML, CSS</p>
+      </div>
+    </details>
+
+    <p class="resume">get the full version: <a href="#" data-desc="resume">resume.pdf</a> <span class="note">(sample: the PDF will be uploaded from /admin)</span></p>
+  </div>
+
+  <h2>EDUCATION</h2>
+  <dl class="ind">
+    <dt>University of Engineering and Management, Jaipur <span>2019&ndash;2023</span></dt>
+    <dd>B.Tech, Computer Science and Engineering. Organised 150+ student coding contests and competed on CodeChef, LeetCode and Codeforces.</dd>
+  </dl>
+
+  <h2 id="examples">EXAMPLES</h2>
+  <div class="ind ls">
+    <div class="ls-head" aria-hidden="true"><span>kind</span><span>stack</span><span>name</span><span></span></div>
+
+    <div class="proj" data-hint="opens the live site">
+      <span class="kind">side</span>
+      <span class="stack-c">React, Redux</span>
+      <a class="pname" href="https://weeb-world.netlify.app/" target="_blank" rel="noreferrer">weeb-world/</a>
+      <span class="acts"><a href="https://weeb-world.netlify.app/" target="_blank" rel="noreferrer" data-hint="opens the live site">live</a> <button type="button" class="more" aria-expanded="false" aria-controls="p1" data-hint="shows what it is and how it's built"></button></span>
+      <div class="pdesc" id="p1">An anime social feed built as a single-page app: user feeds, interaction patterns and global state in Redux Toolkit, with a consistent UI system. <span class="stack">React, Redux Toolkit, JavaScript, CSS, Netlify</span></div>
+    </div>
+
+    <div class="proj" data-hint="opens the live site">
+      <span class="kind">side</span>
+      <span class="stack-c">React, accessibility</span>
+      <a class="pname" href="https://react-image-gallery-project.netlify.app/" target="_blank" rel="noreferrer">react-image-gallery/</a>
+      <span class="acts"><a href="https://react-image-gallery-project.netlify.app/" target="_blank" rel="noreferrer" data-hint="opens the live site">live</a> <button type="button" class="more" aria-expanded="false" aria-controls="p2" data-hint="shows what it is and how it's built"></button></span>
+      <div class="pdesc" id="p2">A lazy-loaded, accessible image gallery with progressive loading and an external API, built to stay fast on any device. <span class="stack">React, JavaScript, accessibility, REST API</span></div>
+    </div>
+
+    <div class="proj" data-hint="client work: details only">
+      <span class="kind">work</span>
+      <span class="stack-c">React 18, Redux Toolkit</span>
+      <span class="pname private">calheers-migration/</span>
+      <span class="acts"><span class="priv">private</span> <button type="button" class="more" aria-expanded="false" aria-controls="p3" data-hint="shows what it is and how it's built"></button></span>
+      <div class="pdesc" id="p3">Moved the CALHEERS medical insurance portal at HashedIn from React 15 to 18 and from Flux to Redux Toolkit, keeping HIPAA compliance and unit test coverage above 90%. <span class="stack">React 18, Redux Toolkit, TypeScript, i18n, SonarQube</span></div>
+    </div>
+
+    <div class="proj" data-hint="client work: details only">
+      <span class="kind">work</span>
+      <span class="stack-c">Storybook, TypeScript</span>
+      <span class="pname private">component-library/</span>
+      <span class="acts"><span class="priv">private</span> <button type="button" class="more" aria-expanded="false" aria-controls="p4" data-hint="shows what it is and how it's built"></button></span>
+      <div class="pdesc" id="p4">Shared React components documented in Storybook and used across teams at HashedIn; cut UI defects and maintenance by 30% and sped up delivery by 40%. <span class="stack">React, TypeScript, Storybook, Ant Design, Material UI</span></div>
+    </div>
+
+    <p class="ls-hint" aria-live="polite">hover a project to see where it goes</p>
+    <p class="ls-all"><a href="projects.html" data-hint="opens the full project list">all projects (10)</a></p>
+  </div>
+
+  <h2 id="know-more">KNOW MORE</h2>
+  <div class="ind">
+    <!-- Readable without JavaScript and by search engines; the script swaps it for the terminal. -->
+    <div class="shell-static">
+      <div class="ref"><span>email</span><a href="mailto:sayantansinharay@gmail.com">sayantansinharay@gmail.com</a></div>
+      <div class="ref"><span>github</span><a href="https://github.com/Sayantansinharay451">github.com/Sayantansinharay451</a></div>
+      <div class="ref"><span>linkedin</span><a href="https://www.linkedin.com/in/sayantan-sinharay">linkedin.com/in/sayantan-sinharay</a></div>
+    </div>
+
+    <div class="shell" hidden>
+      <div class="shell-bar"><span aria-hidden="true">visitor@devfolio: ~</span><span class="bar-r"><span aria-hidden="true">zsh</span><button type="button" class="shell-min" aria-expanded="true" aria-controls="shell-body" aria-label="Minimise terminal"></button></span></div>
+      <div class="shell-body" id="shell-body">
+      <div class="shell-out" role="log" aria-live="polite" aria-label="Terminal output"></div>
+      <form class="shell-in" autocomplete="off">
+        <label class="ps1" for="shell-input">visitor@devfolio:~$</label>
+        <span class="shell-field"><input id="shell-input" spellcheck="false" autocapitalize="off" aria-describedby="shell-help"><span class="tcaret" aria-hidden="true"></span></span>
+      </form>
+      <div class="chips" aria-label="Run a command">
+        <button type="button" data-cmd="help">help</button>
+        <button type="button" data-cmd="whoami">whoami</button>
+        <button type="button" data-cmd="contact">contact</button>
+        <button type="button" data-cmd="email">email</button>
+        <button type="button" data-cmd="resume">resume</button>
+        <button type="button" data-cmd="projects">projects</button>
+        <button type="button" data-cmd="message">message</button>
+        <button type="button" data-cmd="clear">clear</button>
+      </div>
+      </div>
+      <p id="shell-help" class="dim" hidden>Type a command and press Enter. Type help to list commands. Tab completes, arrow keys recall history.</p>
+    </div>
+  </div>
+
+  <footer class="manfoot">
+    <span>Devfolio 2026</span><span>updated 2026-12-07</span><span>DEVFOLIO(1)</span>
+  </footer>
+</main>
+
+<div class="status">
+  <span class="mode">NORMAL</span>
+  <span class="grow np" data-state="playing">
+    <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="np-text" aria-live="polite"><a class="np-track" href="#" target="_blank" rel="noreferrer">Song title — Artist</a><span class="np-state"></span></span>
+    <span class="np-bar" aria-hidden="true"></span>
+    <button type="button" class="np-demo" title="Sample only: cycle through the states the real bar can show">(sample: playing)</button>
+  </span>
+  <span class="np-loc">Pune 18.5°N</span>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+  import * as THREE from 'three';
+  import { FontLoader } from 'three/addons/loaders/FontLoader.js';
+  import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const stage = document.getElementById('stage');
+  const smokeCanvas = document.getElementById('smoke');
+  const out = document.getElementById('ascii-canvas');
+  const ctx = out.getContext('2d');
+  let visible = true;
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(stage);
+
+  /* ---------------- smoke: fbm noise shader, rendered small and scaled up ---------------- */
+  const gl = smokeCanvas.getContext('webgl', { antialias: false, alpha: false, premultipliedAlpha: false });
+  let smokeU = null;
+  if (gl) {
+    const vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }';
+    const fs = `precision mediump float;
+      uniform vec2 r; uniform float t; uniform vec2 m;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+      float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+        return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
+      float fbm(vec2 p){ float v=0., a=.5; for(int k=0;k<5;k++){ v+=a*n(p); p=p*2.03+vec2(1.7,9.2); a*=.5; } return v; }
+      void main(){
+        vec2 uv = gl_FragCoord.xy / r; vec2 q = uv * vec2(r.x/r.y, 1.) * 1.6;
+        q += (m - .5) * .35;                                   // smoke leans toward the cursor
+        float a = fbm(q + vec2(t*.06, -t*.035));
+        float b = fbm(q*1.3 + vec2(-t*.05, t*.04) + a*1.8);   // domain warp = curling smoke
+        vec3 base  = vec3(.016,.078,.098);                     // #041419
+        vec3 green = vec3(.03,.42,.21);                       // deep emerald smoke
+        vec3 blue  = vec3(.02,.36,.5);                        // deep accent-blue smoke
+        float g = smoothstep(.3,.85, a) * (1.15 - uv.x*.55);    // green pools lower-left
+        float bl = smoothstep(.32,.9, b) * (.55 + uv.x*.7);     // blue drifts upper-right
+        vec3 c = base + green*g + blue*bl;
+        c *= .85 + .15*smoothstep(0.,.6, uv.y);                // a little darker at the floor
+        gl_FragColor = vec4(c, 1.);
+      }`;
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog); gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    smokeU = { r: gl.getUniformLocation(prog, 'r'), t: gl.getUniformLocation(prog, 't'), m: gl.getUniformLocation(prog, 'm') };
+  }
+  const SMOKE_SCALE = 0.25; // soft smoke doesn't need full resolution
+  let mx = .5, my = .5, smx = .5, smy = .5;
+  function drawSmoke(time) {
+    if (!gl) return;
+    smx += (mx - smx) * .03; smy += (my - smy) * .03;
+    gl.uniform2f(smokeU.r, smokeCanvas.width, smokeCanvas.height);
+    gl.uniform1f(smokeU.t, time);
+    gl.uniform2f(smokeU.m, smx, smy);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  /* ---------------- 3D mark, rendered into a tiny target: one pixel per character cell ---------------- */
+  const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'high-performance' });
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+  camera.position.set(0, 0, 14);
+  // green light follows the cursor; a fixed blue light rakes from the opposite side
+  const light = new THREE.PointLight(0x34d399, 320, 0, 1.6);
+  light.position.set(6, 4, 10);
+  const blue = new THREE.DirectionalLight(0x05a3ca, 2.6);
+  blue.position.set(-8, -3, 6);
+  scene.add(light, blue, new THREE.AmbientLight(0x0b3a40, 0.25));
+
+  const heroX = () => innerWidth < 640 ? 0 : innerWidth < 1100 ? 1.6 : 3.2;
+  // phones: lift the mark above the name and shrink it so they don't overlap
+  const placeMark = () => { if (!mesh) return; const phone = innerWidth < 640; mesh.position.set(heroX(), phone ? 2.2 : 0, 0); mesh.scale.setScalar(phone ? 0.62 : 1); };
+  let mesh;
+  new FontLoader().load('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/fonts/helvetiker_bold.typeface.json', (font) => {
+    const geo = new TextGeometry('</>', { font, size: 3, height: 1.4, curveSegments: 8, bevelEnabled: true, bevelThickness: .25, bevelSize: .12, bevelSegments: 3 });
+    geo.center();
+    mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .55, metalness: 0 }));
+    placeMark();
+    scene.add(mesh);
+    frame(performance.now());
+  });
+
+  /* ---------------- glyph atlas: chars x colour tints, drawn once ---------------- */
+  const CHARS = ' .:-=+*#%@';
+  const GLYPHS = CHARS;
+  const TINTS = 8;                 // green (#34d399) -> blue (#4cc4e4)
+  const CW = 7, CH = 12;           // css px per character cell
+  const FONT = "600 11px 'Martian Mono', ui-monospace, monospace";
+  const G = [0x34, 0xd3, 0x99], B = [0x4c, 0xc4, 0xe4];
+  let atlas, dpr = 1, cols = 0, rows = 0, target, pixels;
+  function buildAtlas() {
+    atlas = document.createElement('canvas');
+    atlas.width = GLYPHS.length * CW * dpr; atlas.height = TINTS * CH * dpr;
+    const a = atlas.getContext('2d');
+    a.scale(dpr, dpr); a.font = FONT; a.textBaseline = 'middle'; a.textAlign = 'center';
+    for (let ti = 0; ti < TINTS; ti++) {
+      const k = ti / (TINTS - 1);
+      a.fillStyle = `rgb(${G.map((g, i) => Math.round(g + (B[i] - g) * k)).join(',')})`;
+      for (let ci = 1; ci < GLYPHS.length; ci++) a.fillText(GLYPHS[ci], ci * CW + CW / 2, ti * CH + CH / 2 + 1);
+    }
+  }
+
+  function resize() {
+    const r = stage.getBoundingClientRect();
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    out.width = Math.round(r.width * dpr); out.height = Math.round(r.height * dpr);
+    smokeCanvas.width = Math.max(64, Math.round(r.width * SMOKE_SCALE));
+    smokeCanvas.height = Math.max(64, Math.round(r.height * SMOKE_SCALE));
+    if (gl) gl.viewport(0, 0, smokeCanvas.width, smokeCanvas.height);
+    cols = Math.ceil(r.width / CW); rows = Math.ceil(r.height / CH);
+    target?.dispose();
+    target = new THREE.WebGLRenderTarget(cols, rows);
+    pixels = new Uint8Array(cols * rows * 4);
+    camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+    placeMark();
+    buildAtlas();
+  }
+  addEventListener('resize', () => { resize(); frame(performance.now()); });
+  document.fonts.ready.then(() => { buildAtlas(); frame(performance.now()); });
+  resize();
+
+  /* ---------------- mouse: the mark tilts toward the pointer and its characters scatter around it ---------------- */
+  let px = -1e4, py = -1e4, spx = -1e4, spy = -1e4, inside = false, pull = 0;  // pointer in stage px, smoothed
+  let tiltTX = 0, tiltTY = 0, tiltX = 0, tiltY = 0;                          // tilt target and eased value
+
+  function drawAscii(now) {
+    renderer.setRenderTarget(target);
+    renderer.render(scene, camera);
+    renderer.readRenderTargetPixels(target, 0, 0, cols, rows, pixels);
+    renderer.setRenderTarget(null);
+    ctx.clearRect(0, 0, out.width, out.height);
+    const sw = CW * dpr, sh = CH * dpr;
+    const SCATTER_R = 95, SCATTER_F = 26;
+    const active = pull > 0.01;
+    for (let y = 0; y < rows; y++) {
+      const row = (rows - 1 - y) * cols * 4;                  // GL rows are bottom-up
+      const cy = y * CH + CH / 2;
+      for (let x = 0; x < cols; x++) {
+        const i = row + x * 4;
+        const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+        const lum = (0.3 * r + 0.59 * g + 0.11 * b) / 255;
+        const cx = x * CW + CW / 2;
+        if (lum < 0.035) continue;                    // empty cell, skip
+        let ox = 0, oy = 0;
+        const ci = Math.min(CHARS.length - 1, 1 + Math.floor(Math.pow(lum, .8) * (CHARS.length - 1)));
+        const ti = Math.min(TINTS - 1, Math.round((b / (g + b + 1)) * 1.6 * (TINTS - 1)));
+        const alpha = 0.45 + 0.55 * Math.min(1, lum * 1.4);
+        // scatter: characters near the pointer are pushed away, and spring back as it moves on
+        if (active) {
+          const dx = cx - spx, dy = cy - spy, d = Math.hypot(dx, dy) || 1;
+          if (d < SCATTER_R) { const f = Math.pow(1 - d / SCATTER_R, 2) * SCATTER_F * pull; ox = dx / d * f; oy = dy / d * f; }
+        }
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(atlas, ci * sw, ti * sh, sw, sh, Math.round((x * CW + ox) * dpr), Math.round((y * CH + oy) * dpr), sw, sh);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------------- loop: real time, ~40fps cap, paused offscreen ---------------- */
+  let tx = 6, ty = 4, last = 0;
+  stage.addEventListener('pointermove', (e) => {
+    const r = stage.getBoundingClientRect();
+    const u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height;
+    tx = (u - 0.5) * 22; ty = -(v - 0.5) * 14; mx = u; my = 1 - v;
+    px = e.clientX - r.left; py = e.clientY - r.top; inside = true;
+    if (spx < -1e3) { spx = px; spy = py; }
+    tiltTY = (u - 0.5) * 0.9; tiltTX = (v - 0.5) * 0.6;       // lean toward the pointer
+    if (reduce) { light.position.set(tx, ty, 10); frame(performance.now()); }
+  });
+  stage.addEventListener('pointerleave', () => { inside = false; tiltTX = tiltTY = 0; });
+
+  function frame(now) {
+    const t = now / 1000;
+    if (mesh) mesh.rotation.set(Math.sin(t * .6) * .25 + tiltX, t * .5 + tiltY, 0);
+    drawSmoke(reduce ? 12 : t);
+    drawAscii(now);
+  }
+  function tick(now) {
+    requestAnimationFrame(tick);
+    if (!visible || now - last < 24) return;          // ~40fps is plenty for ASCII
+    last = now;
+    light.position.x += (tx - light.position.x) * .1;
+    light.position.y += (ty - light.position.y) * .1;
+    pull += ((inside ? 1 : 0) - pull) * .12;           // effects fade in and out instead of popping
+    spx += (px - spx) * .35; spy += (py - spy) * .35;
+    tiltX += (tiltTX - tiltX) * .08; tiltY += (tiltTY - tiltY) * .08;
+    frame(now);
+  }
+  if (!reduce) requestAnimationFrame(tick);
+
+
+  /* ---------------- caret cursor: transform only, no layout work ---------------- */
+  const caret = document.querySelector('.caret');
+  const cw = 9, ch = 19;
+  // modes: verb label over anything clickable,
+  // hidden inside the terminal (its own block caret takes over), I-beam over text, snapping block elsewhere
+  const TEXT = 'p, li, dd, dt, .what, .msg, .role, .name';
+  const setMode = (m) => { caret.className = `caret ${m}`; };
+  addEventListener('pointermove', (e) => {
+    const t = e.target, x = e.clientX, y = e.clientY;
+    const a = t.closest('a, button');
+    if (a) {
+      setMode('wide');
+      caret.textContent = a.classList.contains('shell-min') ? (a.getAttribute('aria-expanded') === 'true' ? 'minimise' : 'restore') : a.closest('.chips') ? 'run' : a.tagName === 'BUTTON' ? 'details' : a.href.startsWith('mailto:') ? 'compose' : 'open';
+      caret.style.transform = `translate(${x + 12}px, ${y - 8}px)`;
+      return;
+    }
+    caret.textContent = '';
+    if (t.closest('.shell')) { setMode('off'); return; }
+    if (t.closest(TEXT)) { setMode('ibeam'); caret.style.transform = `translate(${Math.round(x / cw) * cw}px, ${Math.floor(y / ch) * ch}px)`; return; }
+    setMode('');
+    caret.style.transform = `translate(${Math.floor(x / cw) * cw}px, ${Math.floor(y / ch) * ch}px)`;
+  }, { passive: true });
+  document.addEventListener('pointerleave', () => setMode('off'));
+
+  // hero flags: say what each one does before you click (hover or keyboard focus)
+  const desc = document.querySelector('.flag-desc'); const idle = desc.textContent;
+  document.querySelectorAll('.hero-syn .flag').forEach((f) => {
+    const show = () => { desc.textContent = `${f.textContent}  ${f.dataset.desc}`; };
+    const hide = () => { desc.textContent = idle; };
+    f.addEventListener('pointerenter', show); f.addEventListener('focus', show);
+    f.addEventListener('pointerleave', hide); f.addEventListener('blur', hide);
+  });
+  // results count to their final value once, when they scroll into view
+  const counts = [...document.querySelectorAll('.count')];
+  const fmt = (el, v) => {
+    const f = el.dataset.format;
+    if (f === 'ms') return v >= 1000 ? `${(v / 1000).toFixed(2)}s` : `${Math.round(v)}ms`;
+    if (f === 'pct-down') return `−${Math.round(v)}%`;
+    return `+${Math.round(v)}%`;
+  };
+  if (!reduce && 'IntersectionObserver' in window) {
+    counts.forEach((el) => { el.textContent = fmt(el, +el.dataset.from); });
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        io.unobserve(e.target);
+        const el = e.target, a = +el.dataset.from, b = +el.dataset.to, t0 = performance.now(), dur = 1200;
+        const step = (now) => {
+          const k = Math.min(1, (now - t0) / dur), ease = 1 - Math.pow(1 - k, 3);
+          el.textContent = fmt(el, a + (b - a) * ease);
+          if (k < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      });
+    }, { threshold: 0.8 });
+    counts.forEach((el) => io.observe(el));
+  }
+  // EXAMPLES: details toggle (panels start open without JS) and a hint that says where a click goes
+  const lsHint = document.querySelector('.ls-hint'); const lsIdle = lsHint.textContent;
+  document.querySelectorAll('.proj').forEach((row) => {
+    const btn = row.querySelector('.more'), panel = row.querySelector('.pdesc');
+    panel.hidden = true;
+    btn.setAttribute('aria-label', `details for ${row.querySelector('.pname').textContent}`);
+    btn.addEventListener('click', () => {
+      const open = btn.getAttribute('aria-expanded') === 'true';
+      btn.setAttribute('aria-expanded', String(!open)); panel.hidden = open;
+    });
+    const name = row.querySelector('.pname').textContent;
+    const say = (el) => { lsHint.textContent = `${name}  ${(el && el.dataset.hint) || row.dataset.hint}`; };
+    row.addEventListener('pointerover', (e) => say(e.target.closest('[data-hint]')));
+    row.addEventListener('focusin', (e) => say(e.target.closest('[data-hint]')));
+    row.addEventListener('pointerleave', () => { lsHint.textContent = lsIdle; });
+    row.addEventListener('focusout', () => { lsHint.textContent = lsIdle; });
+  });
+  /* ================= SHELL: a simulated terminal =================
+     Fixed command set only. Visitor input is always written with textContent, never as HTML. */
+  (() => {
+    const box = document.querySelector('.shell');
+    const statics = document.querySelector('.shell-static');
+    if (!box) return;
+    statics.hidden = true; box.hidden = false;
+
+    const out = box.querySelector('.shell-out');
+    const form = box.querySelector('.shell-in');
+    const input = box.querySelector('#shell-input');
+    const ps1 = box.querySelector('.shell-in .ps1');
+    const PS1 = 'visitor@devfolio:~$';
+    const EMAIL = 'sayantansinharay@gmail.com';
+    const LINKS = {
+      github: 'https://github.com/Sayantansinharay451',
+      linkedin: 'https://www.linkedin.com/in/sayantan-sinharay',
+    };
+
+    // ---- output helpers ----
+    const line = (parts, cls) => {
+      const p = document.createElement('p');
+      if (cls) p.className = cls;
+      [].concat(parts).forEach((part) => {
+        if (typeof part === 'string') p.append(part);
+        else p.append(part);
+      });
+      out.append(p);
+      out.scrollTop = out.scrollHeight;
+      return p;
+    };
+    const span = (text, cls) => { const e = document.createElement('span'); e.className = cls; e.textContent = text; return e; };
+    const link = (text, href) => {
+      const a = document.createElement('a'); a.textContent = text; a.href = href;
+      if (href.startsWith('http')) { a.target = '_blank'; a.rel = 'noreferrer'; }
+      return a;
+    };
+    const echo = (cmd) => line([span(PS1 + ' ', 'ps1'), span(cmd, 'in')]);
+    const blank = () => line('');
+
+    // ---- commands ----
+    const COMMANDS = {
+      help: { about: 'list commands', run() {
+        Object.entries(COMMANDS).filter(([, c]) => !c.hidden).forEach(([name, c]) => line([span(name, 'k'), span(c.about, 'dim')]));
+        line(span('tab completes, ↑ ↓ recall history, ctrl+l clears', 'dim'));
+      } },
+      whoami: { about: 'who I am, in one line', run() {
+        line('sayantan sinharay, frontend engineer in Pune.');
+        line(span('currently at HashedIn by Deloitte. open to roles and freelance work.', 'dim'));
+      } },
+      contact: { about: 'email, GitHub, LinkedIn', run() {
+        line([span('email', 'k'), link(EMAIL, `mailto:${EMAIL}`)]);
+        line([span('github', 'k'), link('github.com/Sayantansinharay451', LINKS.github)]);
+        line([span('linkedin', 'k'), link('linkedin.com/in/sayantan-sinharay', LINKS.linkedin)]);
+        line(span('run `email` to copy the address, or `message` to write to me here', 'dim'));
+      } },
+      email: { about: 'copy my email address', async run() {
+        try { await navigator.clipboard.writeText(EMAIL); line([span('copied ', 'ok'), EMAIL]); }
+        catch { line([span('could not reach the clipboard. here it is: ', 'dim'), link(EMAIL, `mailto:${EMAIL}`)]); }
+      } },
+      github: { about: 'open my GitHub', run() { line(['opening ', link('github.com/Sayantansinharay451', LINKS.github)]); window.open(LINKS.github, '_blank', 'noopener'); } },
+      linkedin: { about: 'open my LinkedIn', run() { line(['opening ', link('linkedin.com/in/sayantan-sinharay', LINKS.linkedin)]); window.open(LINKS.linkedin, '_blank', 'noopener'); } },
+      resume: { about: 'my resume (PDF)', run() {
+        line(span('resume.pdf is not uploaded yet (sample). it will come from /admin.', 'dim'));
+      } },
+      projects: { about: 'selected projects', run() {
+        [['side', 'weeb-world/', 'https://weeb-world.netlify.app/'],
+         ['side', 'react-image-gallery/', 'https://react-image-gallery-project.netlify.app/'],
+         ['work', 'calheers-migration/', null],
+         ['work', 'component-library/', null]].forEach(([kind, name, href]) =>
+          line([span(kind, 'k'), href ? link(name, href) : name, href ? '' : span('  private', 'dim')]));
+      } },
+      message: { about: 'write to me right here', run() { startMessage(); } },
+      clear: { about: 'clear the screen', run() { out.replaceChildren(); } },
+      ls: { hidden: true, run() { COMMANDS.projects.run(); } },
+      sudo: { hidden: true, run(args) {
+        if (args.join(' ') === 'hire-me') {
+          line(span('[sudo] password for visitor: ', 'dim'));
+          line('just kidding, no password needed. run `message` and pick hire.');
+        } else line(span('visitor is not in the sudoers file. this incident will be reported (to no one).', 'dim'));
+      } },
+    };
+
+    // ---- message: a short guided prompt instead of a form ----
+    let flow = null; // { step, data }
+    const STEPS = [
+      { key: 'name', ask: 'name:', check: (v) => v.trim() ? '' : 'name: add your name' },
+      { key: 'email', ask: 'email:', check: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) ? '' : 'email: use an address like name@domain.com' },
+      { key: 'about', ask: 'about (hire / freelance / hello):', check: (v) => ['hire', 'freelance', 'hello'].includes(v.trim().toLowerCase()) ? '' : 'about: type hire, freelance or hello' },
+      { key: 'message', ask: 'message:', check: (v) => v.trim().length >= 10 ? '' : 'message: write at least a sentence' },
+      { key: 'confirm', ask: 'send it? (y/n)', check: (v) => /^(y|n|yes|no)$/i.test(v.trim()) ? '' : 'type y or n' },
+    ];
+    function startMessage() {
+      flow = { step: 0, data: {} };
+      line(span('writing a message. ctrl+c cancels.', 'dim'));
+      askStep();
+    }
+    function askStep() { ps1.textContent = STEPS[flow.step].ask; }
+    function endFlow() { flow = null; ps1.textContent = PS1; }
+    function stepInput(value) {
+      const step = STEPS[flow.step];
+      line([span(step.ask + ' ', 'ps1'), span(value, 'in')]);
+      const problem = step.check(value);
+      if (problem) { line(span(problem, 'err')); return; }
+      flow.data[step.key] = value.trim();
+      flow.step += 1;
+      if (flow.step < STEPS.length) { askStep(); return; }
+      if (/^n/i.test(flow.data.confirm)) line(span('not sent. nothing was saved.', 'dim'));
+      // No backend in this sample. The real site posts to /api/messages: saved to the admin inbox and emailed.
+      else line(span('sample only: nothing was sent. on the real site this lands in the admin inbox and email.', 'ok'));
+      endFlow();
+    }
+
+    // ---- running commands ----
+    const history = []; let hIndex = 0;
+    async function run(raw) {
+      const value = raw.replace(/\s+$/, '');
+      if (flow) { stepInput(value); return; }
+      echo(value);
+      if (!value.trim()) return;
+      history.push(value); hIndex = history.length;
+      const [name, ...args] = value.trim().split(/\s+/);
+      const cmd = COMMANDS[name.toLowerCase()];
+      if (cmd) await cmd.run(args);
+      else line(span(`zsh: command not found: ${name}. try help`, 'err'));
+    }
+
+    form.addEventListener('submit', (e) => { e.preventDefault(); const v = input.value; input.value = ''; input.dispatchEvent(new Event('input')); run(v); });
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab' && !flow && input.value) {
+        e.preventDefault();
+        const names = Object.keys(COMMANDS).filter((n) => !COMMANDS[n].hidden && n.startsWith(input.value.toLowerCase()));
+        if (names.length === 1) input.value = names[0];
+        else if (names.length > 1) { echo(input.value); line(span(names.join('   '), 'dim')); }
+      } else if (e.key === 'ArrowUp' && !flow && history.length) {
+        e.preventDefault(); hIndex = Math.max(0, hIndex - 1); input.value = history[hIndex];
+      } else if (e.key === 'ArrowDown' && !flow && history.length) {
+        e.preventDefault(); hIndex = Math.min(history.length, hIndex + 1); input.value = history[hIndex] ?? '';
+      } else if (e.key.toLowerCase() === 'l' && e.ctrlKey) {
+        e.preventDefault(); out.replaceChildren();
+      } else if (e.key.toLowerCase() === 'c' && e.ctrlKey && !getSelection().toString()) {
+        e.preventDefault(); line([span((flow ? STEPS[flow.step].ask : PS1) + ' ', 'ps1'), span(input.value + '^C', 'in')]); input.value = ''; if (flow) { line(span('cancelled.', 'dim')); endFlow(); }
+      }
+    });
+
+    // block caret: monospace, so its x is (cursor index x char width) minus the input's scroll
+    const tcaret = box.querySelector('.tcaret');
+    const measure = document.createElement('canvas').getContext('2d');
+    let charW = 10, typingTimer;
+    const setCharW = () => { const cs = getComputedStyle(input); measure.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; charW = measure.measureText('M').width; tcaret.style.width = `${charW}px`; };
+    const placeCaret = () => {
+      const i = input.selectionStart ?? input.value.length;
+      tcaret.style.transform = `translateX(${Math.max(0, i * charW - input.scrollLeft)}px)`;
+    };
+    ['input', 'keyup', 'click', 'select', 'focus'].forEach((ev) => input.addEventListener(ev, () => requestAnimationFrame(placeCaret)));
+    input.addEventListener('input', () => { tcaret.classList.add('typing'); clearTimeout(typingTimer); typingTimer = setTimeout(() => tcaret.classList.remove('typing'), 600); });
+    document.fonts.ready.then(() => { setCharW(); placeCaret(); });
+    setCharW(); placeCaret();
+
+    // minimise / restore from the title bar; remembered on this device only
+    const body = box.querySelector('.shell-body'), minBtn = box.querySelector('.shell-min');
+    const setMin = (min, save = true) => {
+      box.classList.toggle('min', min); body.hidden = min;
+      minBtn.setAttribute('aria-expanded', String(!min));
+      minBtn.setAttribute('aria-label', min ? 'Restore terminal' : 'Minimise terminal');
+      if (save) { try { localStorage.setItem('devfolio-shell-min', min ? '1' : '0'); } catch {} }
+      if (!min) { out.scrollTop = out.scrollHeight; input.focus({ preventScroll: true }); }
+    };
+    minBtn.addEventListener('click', (e) => { e.stopPropagation(); setMin(!box.classList.contains('min')); });
+    box.querySelector('.shell-bar').addEventListener('click', () => { if (box.classList.contains('min')) setMin(false); });
+    try { if (localStorage.getItem('devfolio-shell-min') === '1') setMin(true, false); } catch {}
+
+    // type mode: pointing at the terminal puts the cursor in the prompt (mouse only, never while selecting text)
+    box.addEventListener('pointerenter', (e) => {
+      if (box.classList.contains('min')) return;
+      if (e.pointerType !== 'mouse' || getSelection().toString()) return;
+      input.focus({ preventScroll: true });
+    });
+
+    // clicking the terminal focuses the prompt, unless the visitor is selecting text
+    box.addEventListener('click', (e) => {
+      if (e.target.closest('a, button') || getSelection().toString()) return;
+      input.focus({ preventScroll: true });
+    });
+
+    // clickable commands: typed out quickly, then run (instant with reduced motion)
+    async function typeAndRun(cmd) {
+      if (box.classList.contains('min')) setMin(false);
+      if (flow) endFlow();
+      input.focus({ preventScroll: true });
+      if (!reduce) {
+        input.value = '';
+        for (const ch of cmd) { input.value += ch; input.dispatchEvent(new Event('input')); await new Promise((r) => setTimeout(r, 35)); }
+      }
+      input.value = ''; input.dispatchEvent(new Event('input'));
+      await run(cmd);
+    }
+    box.querySelectorAll('.chips button').forEach((b) => b.addEventListener('click', () => typeAndRun(b.dataset.cmd)));
+
+    // the hero's --say-hi flag scrolls here and runs `contact`
+    document.querySelectorAll('a.flag[data-cmd]').forEach((a) => a.addEventListener('click', (e) => {
+      e.preventDefault();
+      document.getElementById('know-more').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      typeAndRun(a.dataset.cmd);
+    }));
+
+    // welcome
+    const today = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    line(span(`Last login: ${today} on devfolio`, 'dim'));
+    line('type help, or click a command below.');
+    blank();
+  })();
+  /* ================= now playing (status bar) =================
+     The real site fetches /api/now-playing (Spotify, cached ~15s). This sample cycles demo states
+     so every state can be reviewed; it is labelled as a sample and shows no real data. */
+  (() => {
+    const np = document.querySelector('.np'); if (!np) return;
+    const track = np.querySelector('.np-track'), state = np.querySelector('.np-state'), bar = np.querySelector('.np-bar'), demo = np.querySelector('.np-demo');
+    const fmt = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+    const drawBar = (p, d) => {
+      const W = 14, k = Math.round((p / d) * W);
+      bar.innerHTML = `[<b>${'='.repeat(k)}</b>${'-'.repeat(W - k)}] ${fmt(p)} / ${fmt(d)}`;
+    };
+    const DEMO = [
+      { state: 'playing', title: 'Song title', artist: 'Artist', url: '#', progress: 83000, duration: 220000 },
+      { state: 'paused', title: 'Song title', artist: 'Artist', url: '#', progress: 83000, duration: 220000 },
+      { state: 'last', title: 'Song title', artist: 'Artist', url: '#', playedAgo: '2h ago' },
+      { state: 'offline' },
+    ];
+    let i = 0, now = DEMO[0], timer;
+    function render() {
+      np.dataset.state = now.state;
+      demo.textContent = `(sample: ${now.state === 'last' ? 'last played' : now.state})`;
+      if (now.state === 'offline') { track.textContent = 'spotify unreachable'; track.removeAttribute('href'); state.textContent = ''; bar.textContent = ''; return; }
+      track.textContent = `${now.title} — ${now.artist}`; track.href = now.url;
+      state.textContent = now.state === 'paused' ? 'paused' : now.state === 'last' ? `last played ${now.playedAgo}` : '';
+      if (now.duration) drawBar(now.progress, now.duration); else bar.textContent = '';
+    }
+    function tick() {
+      clearInterval(timer);
+      if (now.state !== 'playing') return;
+      timer = setInterval(() => { now.progress = Math.min(now.duration, now.progress + 1000); drawBar(now.progress, now.duration); }, 1000);
+    }
+    demo.addEventListener('click', () => { i = (i + 1) % DEMO.length; now = { ...DEMO[i] }; render(); tick(); });
+    track.addEventListener('click', (e) => { if (track.getAttribute('href') === '#') e.preventDefault(); });
+    render(); tick();
+  })();
+</script>
+</body>
+</html>

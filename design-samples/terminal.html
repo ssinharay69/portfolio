@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Devfolio — Sayantan Sinharay (sample B: Man page)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,300..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --plum: #1c1521;     /* background: dark aubergine, not black */
+    --plum-2: #261d2c;
+    --bone: #eadfcc;     /* text */
+    --dim: #8f8496;
+    --amber: #f2a541;    /* the single warm signal */
+    --mono: 'Martian Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--plum); color: var(--bone); font: 300 15px/1.7 var(--mono); font-variation-settings: 'wdth' 87.5; padding-bottom: 44px; }
+  a { color: var(--amber); text-decoration: none; }
+  a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+  .manhead { display: flex; justify-content: space-between; padding: 14px 24px; color: var(--dim); font-size: 13px; }
+  .manhead span:nth-child(2) { color: var(--bone); }
+
+  .stage { position: relative; height: min(78vh, 720px); overflow: hidden; border-block: 1px solid var(--plum-2); }
+  #ascii { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #ascii table, #ascii pre { margin: 0; }
+  .stage .over { position: absolute; left: 24px; bottom: 24px; right: 24px; display: flex; justify-content: space-between; align-items: end; gap: 24px; pointer-events: none; }
+  .name { font-weight: 800; font-variation-settings: 'wdth' 112.5; font-size: clamp(30px, 5.6vw, 76px); line-height: 1; letter-spacing: -0.02em; margin: 0; }
+  .hint { color: var(--dim); font-size: 12px; text-align: right; }
+
+  main { max-width: 880px; margin: 0 auto; padding: 24px; }
+  h2 { font-weight: 700; font-size: 15px; letter-spacing: 0.06em; margin: 48px 0 8px; color: var(--bone); }
+  .ind { padding-left: 7ch; }
+  p { margin: 0 0 12px; max-width: 68ch; }
+  .syn { color: var(--bone); }
+  .syn b { color: var(--amber); font-weight: 600; }
+  .syn i { color: var(--dim); font-style: normal; }
+  dl { margin: 0; }
+  dt { font-weight: 600; margin-top: 18px; }
+  dt span { color: var(--dim); font-weight: 300; }
+  dd { margin: 2px 0 0 7ch; color: #cfc4b2; max-width: 64ch; }
+  .metric { font-weight: 800; font-variation-settings: 'wdth' 112.5; font-size: clamp(28px, 4.4vw, 52px); line-height: 1.1; margin: 8px 0 6px; }
+  .metric s { color: var(--dim); font-weight: 400; text-decoration-color: var(--amber); }
+
+  /* now-playing lives in a vim-like status line */
+  .status { position: fixed; left: 0; right: 0; bottom: 0; height: 32px; display: flex; align-items: center; gap: 0; background: var(--bone); color: var(--plum); font-size: 12px; font-weight: 500; z-index: 20; }
+  .status > span { padding: 0 14px; height: 100%; display: flex; align-items: center; }
+  .status .mode { background: var(--amber); font-weight: 700; }
+  .status .grow { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .status .eq { display: inline-flex; gap: 2px; align-items: end; height: 10px; margin-right: 8px; }
+  .status .eq i { width: 2px; background: var(--plum); animation: eq 900ms ease-in-out infinite alternate; }
+  .status .eq i:nth-child(2) { animation-delay: -300ms; } .status .eq i:nth-child(3) { animation-delay: -600ms; }
+  @keyframes eq { from { height: 2px; } to { height: 10px; } }
+
+  /* context-aware cursor: a block caret that snaps to the character grid */
+  .caret { position: fixed; width: 1ch; height: 1.25em; background: var(--amber); mix-blend-mode: difference; pointer-events: none; z-index: 30; display: none; font: 300 15px var(--mono); font-variation-settings: 'wdth' 87.5; transition: width 120ms; }
+  .caret.wide { width: auto; padding: 0 .5ch; background: var(--amber); mix-blend-mode: normal; color: var(--plum); line-height: 1.25em; font-weight: 600; font-size: 12px; }
+  @media (hover: hover) and (pointer: fine) { .caret { display: block; } body, a { cursor: none; } }
+
+  @media (prefers-reduced-motion: reduce) { .status .eq i { animation: none; height: 6px; } }
+  @media (max-width: 640px) {
+    .ind, dd { padding-left: 0; margin-left: 0; }
+    .manhead span:nth-child(3) { display: none; }
+    .stage { height: 62vh; }
+    .hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="caret" aria-hidden="true"></div>
+
+<div class="manhead"><span>DEVFOLIO(1)</span><span>&lt;Devfolio /&gt;</span><span>User Commands</span></div>
+
+<div class="stage" id="stage">
+  <div id="ascii" role="img" aria-label="A rotating 3D Devfolio mark, the characters less-than, slash, greater-than, drawn in ASCII. Move your cursor to light it."></div>
+  <div class="over">
+    <h1 class="name">sayantan<br>sinharay</h1>
+    <div class="hint">move the cursor to move the light</div>
+  </div>
+</div>
+
+<main>
+  <h2>NAME</h2>
+  <p class="ind">sayantan — frontend engineer who builds fast, accessible interfaces in React and Next.js</p>
+
+  <h2>SYNOPSIS</h2>
+  <p class="ind syn"><b>sayantan</b> [<i>--hire</i>] [<i>--freelance</i>] [<i>--say-hi</i>] <i>&lt;your idea&gt;</i></p>
+
+  <h2>DESCRIPTION</h2>
+  <div class="ind">
+    <p>Works in Pune, India, currently at HashedIn by Deloitte. Cares about the parts users feel but rarely notice: load time, keyboard paths, and interfaces that stay consistent as a product grows.</p>
+    <div class="metric"><s>1.88s</s> 602ms</div>
+    <p>Page load at The Digital Group after rebuilding the Webpack setup and lazy-loading heavy views.</p>
+  </div>
+
+  <h2>HISTORY</h2>
+  <dl class="ind">
+    <dt>HashedIn by Deloitte <span>2024–present</span></dt>
+    <dd>Software Engineer I. Migrated a healthcare insurance portal from React 15 to 18 and built a shared component library in Storybook.</dd>
+    <dt>The Digital Group Inc. <span>2023–2024</span></dt>
+    <dd>Associate Software Engineer. Build performance, a note-taking app, a reusable data-entry package.</dd>
+    <dt>Kreeti Technologies <span>2023</span></dt>
+    <dd>Trainee Software Engineer. Rails and React features with accessible UI.</dd>
+  </dl>
+
+  <h2>EXAMPLES</h2>
+  <dl class="ind">
+    <dt><a href="#">weeb-world</a></dt><dd>An anime social feed built as a single-page app with Redux.</dd>
+    <dt><a href="#">react-image-gallery</a></dt><dd>A lazy-loaded gallery you can use with only a keyboard.</dd>
+    <dt><a href="#">calheers-migration</a></dt><dd>Moving a large insurance portal from React 15 to 18.</dd>
+  </dl>
+
+  <h2>SEE ALSO</h2>
+  <p class="ind"><a href="mailto:sayantansinharay@gmail.com">email(1)</a>, <a href="https://github.com/Sayantansinharay451">github(1)</a>, <a href="https://www.linkedin.com/in/sayantan-sinharay">linkedin(1)</a></p>
+</main>
+
+<div class="status" role="status">
+  <span class="mode">NORMAL</span>
+  <span class="grow"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>Song title — Artist&nbsp;&nbsp;<em style="font-style:normal;opacity:.6">(sample, not live)</em></span>
+  <span>Pune 18.5°N</span>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+  import * as THREE from 'three';
+  import { AsciiEffect } from 'three/addons/effects/AsciiEffect.js';
+  import { FontLoader } from 'three/addons/loaders/FontLoader.js';
+  import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const stage = document.getElementById('stage');
+  const host = document.getElementById('ascii');
+
+  const renderer = new THREE.WebGLRenderer();
+  const effect = new AsciiEffect(renderer, ' .:-=+*#%@', { invert: true, resolution: 0.16 });
+  effect.domElement.style.color = '#eadfcc';
+  effect.domElement.style.backgroundColor = 'transparent';
+  effect.domElement.setAttribute('aria-hidden', 'true');
+  host.appendChild(effect.domElement);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+  camera.position.set(0, 0, 14);
+  const light = new THREE.PointLight(0xffffff, 260, 0, 1.6);
+  light.position.set(6, 4, 10);
+  scene.add(light, new THREE.AmbientLight(0xffffff, 0.08));
+
+  // keep the mark clear of the name on the left, and inside the frame on narrow screens
+  const heroX = () => innerWidth < 640 ? 0 : innerWidth < 1100 ? 1.6 : 3.2;
+
+  let mesh;
+  new FontLoader().load('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/fonts/helvetiker_bold.typeface.json', (font) => {
+    const geo = new TextGeometry('</>', { font, size: 3, height: 1.4, curveSegments: 8, bevelEnabled: true, bevelThickness: .25, bevelSize: .12, bevelSegments: 3 });
+    geo.center();
+    mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .55, metalness: 0 }));
+    mesh.position.x = heroX();
+    scene.add(mesh);
+    if (reduce) render();
+  });
+
+  function resize() {
+    const r = stage.getBoundingClientRect();
+    effect.setSize(r.width, r.height);
+    camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+    if (mesh) mesh.position.x = heroX();
+  }
+  addEventListener('resize', () => { resize(); render(); });
+  resize();
+
+  // the cursor moves the light, so the ASCII shading follows you
+  let tx = 6, ty = 4;
+  stage.addEventListener('pointermove', (e) => {
+    const r = stage.getBoundingClientRect();
+    tx = ((e.clientX - r.left) / r.width - 0.5) * 22;
+    ty = -((e.clientY - r.top) / r.height - 0.5) * 14;
+    if (reduce) { light.position.set(tx, ty, 10); render(); }
+  });
+
+  let t = 0;
+  function render() {
+    if (mesh) mesh.rotation.set(Math.sin(t * .6) * .25, t * .5, 0);
+    effect.render(scene, camera);
+  }
+  function tick() {
+    t += 1 / 60;
+    light.position.x += (tx - light.position.x) * .08;
+    light.position.y += (ty - light.position.y) * .08;
+    render();
+    requestAnimationFrame(tick);
+  }
+  if (!reduce) tick();
+
+  // caret cursor: snaps to an 8px x 18px grid, expands into a verb over links
+  const caret = document.querySelector('.caret');
+  const cw = 9, ch = 19;
+  addEventListener('pointermove', (e) => {
+    const a = e.target.closest('a');
+    if (a) {
+      caret.classList.add('wide');
+      caret.textContent = a.href.startsWith('mailto:') ? 'compose' : 'open';
+      caret.style.left = e.clientX + 12 + 'px'; caret.style.top = e.clientY - 8 + 'px';
+    } else {
+      caret.classList.remove('wide'); caret.textContent = '';
+      caret.style.left = Math.floor(e.clientX / cw) * cw + 'px';
+      caret.style.top = Math.floor(e.clientY / ch) * ch + 'px';
+    }
+  });
+</script>
+</body>
+</html>
