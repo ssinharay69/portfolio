@@ -18,8 +18,6 @@ type ProjectCardProps = {
 };
 import TechnologyBadge from './TechnologyBadge';
 import TextBadge from './TextBadge';
-import Link from 'next/link';
-import { slugify } from '@/lib/utils/slugify';
 
 const ProjectCard = ({
   title,
@@ -42,7 +40,14 @@ const ProjectCard = ({
     return description.slice(0, 300) + '...';
   }, [description, isExpandable, expanded]);
 
-  const projectHref = `/projects/${slugify(title)}`;
+  // No per-project pages: the title opens the live site when there is one.
+  const titleNode = liveUrl ? (
+    <a href={liveUrl} target="_blank" rel="noreferrer" className="hover:text-primary transition">
+      {title}
+    </a>
+  ) : (
+    title
+  );
 
   if (variant === 'summary') {
     const summary = shortDescription || description;
@@ -51,9 +56,7 @@ const ProjectCard = ({
       <Card className="card-aesthetic group flex h-full flex-col gap-4 border-none p-5">
         <div className="flex items-start justify-between gap-3">
           <h3 className="text-foreground group-hover:text-primary line-clamp-2 text-lg font-semibold">
-            <Link href={projectHref} className="hover:text-primary transition">
-              {title}
-            </Link>
+            {titleNode}
           </h3>
           <div className="flex shrink-0 gap-2">
             {githubUrl && (
@@ -85,12 +88,6 @@ const ProjectCard = ({
               <TechnologyBadge key={technology} name={technology} size="sm" variant="filled" />
             ))}
           </div>
-          <Link
-            href={projectHref}
-            className="hover:!text-primary text-sm font-medium transition hover:!underline"
-          >
-            View project →
-          </Link>
         </div>
       </Card>
     );
@@ -102,9 +99,7 @@ const ProjectCard = ({
       <CardHeader>
         <CardTitle className="flex items-center justify-between gap-3 py-5">
           <h3 className="text-foreground group-hover:text-primary line-clamp-2 text-2xl font-semibold md:text-3xl">
-            <Link href={projectHref} className="hover:text-primary transition">
-              {title}
-            </Link>
+            {titleNode}
           </h3>
 
           <div className="mb-auto flex gap-3">
@@ -152,12 +147,6 @@ const ProjectCard = ({
             )}
           </div>
         </CardDescription>
-        <Link
-          href={projectHref}
-          className="hover:!text-primary text-sm font-medium transition hover:!underline"
-        >
-          View project →
-        </Link>
       </CardContent>
     </Card>
   );
