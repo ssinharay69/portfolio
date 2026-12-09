@@ -1,0 +1,58 @@
+/**
+ * What pages receive from the data layer: plain, serializable objects with a string `id`.
+ * No Mongoose documents, ObjectIds or Dates, so they can be passed straight to Client Components.
+ * (This file has no server-only import on purpose: Client Components may import these types.)
+ */
+export type SocialLink = { label: string; url: string };
+
+export type SiteSettings = {
+  name: string;
+  heroLine: string;
+  email: string;
+  hireSubject: string;
+  freelanceSubject: string;
+  socials: SocialLink[];
+  brand: string;
+  location: string;
+  seoTitle: string;
+  seoDescription: string;
+  description: string;
+  showNowPlaying: boolean;
+  analyticsEnabled: boolean;
+  hasResume: boolean;
+  updatedAt: string; // ISO date of the last save, shown in the footer
+};
+
+export type ResultItem = { id: string; value: string; was: string; caption: string; countFrom: number | null; countTo: number | null; visible: boolean };
+
+export type Job = {
+  id: string;
+  company: string;
+  role: string;
+  start: string; // "YYYY-MM"
+  end: string | null;
+  current: boolean;
+  prefix: string;
+  message: string;
+  highlights: string[];
+  tech: string[];
+};
+
+export type Degree = { id: string; institution: string; startYear: number; endYear: number | null; degree: string; note: string };
+
+export type ProjectKind = 'work' | 'side' | 'college';
+export type ProjectItem = {
+  id: string;
+  name: string;
+  kind: ProjectKind;
+  stack: string;
+  description: string;
+  tech: string[];
+  liveUrl: string | null;
+  codeUrl: string | null;
+  private: boolean;
+  featured: boolean;
+  archived: boolean;
+};
+
+export type TerminalCommand = { id: string; name: string; help: string; output: string; builtIn: boolean; showButton: boolean; hidden: boolean };
