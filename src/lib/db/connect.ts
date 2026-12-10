@@ -21,6 +21,7 @@ export async function connectDB(): Promise<typeof mongoose> {
     bufferCommands: false, // fail fast instead of queueing queries while disconnected
     maxPoolSize: 5, // small pool: serverless instances are many and short-lived
     serverSelectionTimeoutMS: 5000, // give up after 5s if the cluster can't be reached
+    family: 4, // IPv4 only: Atlas over IPv6 stalls on some networks (see docs/mongodb-guide.md §11)
   });
 
   try {
