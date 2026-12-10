@@ -1,0 +1,97 @@
+import type { Degree, Job, ResultItem, SiteSettings } from '@/lib/data';
+import { CountUp } from './CountUp';
+import { jobDates } from './format';
+
+export function Description({ settings, results }: { settings: SiteSettings; results: ResultItem[] }) {
+  return (
+    <>
+      <h2>DESCRIPTION</h2>
+      <div className="ind">
+        {settings.description ? <p>{settings.description}</p> : null}
+        {results.length > 0 ? (
+          <ul className="results">
+            {results.map((r) => (
+              <li key={r.id}>
+                <span className="metric">
+                  <CountUp value={r.value} from={r.countFrom} to={r.countTo} />
+                  {r.was ? <s>was {r.was}</s> : null}
+                </span>
+                <span className="what">{r.caption}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
+/** Native <details>: opens and closes with no JavaScript at all. */
+export function History({ jobs, hasResume }: { jobs: Job[]; hasResume: boolean }) {
+  if (jobs.length === 0) return null;
+  return (
+    <>
+      <h2>HISTORY</h2>
+      <div className="ind">
+        {jobs.map((j) => (
+          <details className="commit" key={j.id}>
+            <summary>
+              <span className="node" aria-hidden="true">
+                *
+              </span>
+              <span className="when">{jobDates(j.start, j.end, j.current)}</span>
+              <span className="co">{j.company}</span>
+              <span className="role">{j.role}</span>
+              {j.message ? (
+                <span className="msg">
+                  <b>{j.prefix}:</b> {j.message}
+                </span>
+              ) : null}
+              <span className="toggle" aria-hidden="true" />
+            </summary>
+            <div className="body">
+              {j.highlights.length > 0 ? (
+                <ul>
+                  {j.highlights.map((h, i) => (
+                    <li key={i}>{h}</li>
+                  ))}
+                </ul>
+              ) : null}
+              {j.tech.length > 0 ? <p className="stack">{j.tech.join(', ')}</p> : null}
+            </div>
+          </details>
+        ))}
+        {hasResume ? (
+          <p className="resume">
+            get the full version: <a href="/resume.pdf">resume.pdf</a>
+          </p>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
+export function Education({ degrees }: { degrees: Degree[] }) {
+  if (degrees.length === 0) return null;
+  return (
+    <>
+      <h2>EDUCATION</h2>
+      <dl className="ind">
+        {degrees.map((d) => (
+          <div key={d.id}>
+            <dt>
+              {d.institution}{' '}
+              <span>
+                {d.startYear}–{d.endYear ?? 'now'}
+              </span>
+            </dt>
+            <dd>
+              {d.degree}
+              {d.note ? `. ${d.note}` : ''}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </>
+  );
+}

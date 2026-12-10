@@ -1,20 +1,9 @@
 import type { Metadata } from 'next';
-import '@/styles/globals.css';
-import { siteConfig } from '@/lib/site';
 
-export const metadata: Metadata = {
-  title: {
-    default: `${siteConfig.brand} — ${siteConfig.name}, ${siteConfig.role}`,
-    template: `%s — ${siteConfig.brand}`,
-  },
-  description: siteConfig.description,
-};
+// Pages set their own title and description from the database (see src/app/(site)/page.tsx).
+export const metadata: Metadata = { title: 'Devfolio' };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
       <body suppressHydrationWarning>{children}</body>

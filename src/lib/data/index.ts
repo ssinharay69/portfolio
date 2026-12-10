@@ -1,4 +1,5 @@
 import 'server-only';
+import { cacheLife, cacheTag } from 'next/cache';
 import { connectDB } from '@/lib/db/connect';
 import { Settings, Result, Experience, Education, Project, Command } from '@/lib/db/models';
 import type { SiteSettings, ResultItem, Job, Degree, ProjectItem, ProjectKind, TerminalCommand } from './types';
@@ -11,10 +12,20 @@ export type * from './types';
  * Every function connects (reusing the shared connection), queries with .lean() for plain
  * objects, and maps each field explicitly. The explicit mapping is deliberate: whatever a
  * page receives is exactly what is listed here, nothing more.
- * Caching ('use cache' + cacheTag) is added in Phase 3, when the public pages use these.
+ * Caching: each function is cached ('use cache') and tagged 'content'. Admin saves (Phase 5)
+ * call updateTag('content') so the next page load reads fresh data. cacheLife('hours') is a
+ * safety net: even if an invalidation is missed, content is never more than ~1 hour stale.
  */
 
+/** Shared by every reader below: tag the cache entry and set how long it may live. */
+function cacheContent() {
+  cacheTag('content');
+  cacheLife('hours');
+}
+
 export async function getSiteSettings(): Promise<SiteSettings> {
+  'use cache';
+  cacheContent();
   await connectDB();
   const s = await Settings.findOne({ key: 'site' }).lean();
   if (!s) throw new Error('No site settings in the database. Run `npm run seed` to fill it.');
@@ -38,6 +49,8 @@ export async function getSiteSettings(): Promise<SiteSettings> {
 }
 
 export async function getResults({ visibleOnly = true } = {}): Promise<ResultItem[]> {
+  'use cache';
+  cacheContent();
   await connectDB();
   const rows = await Result.find(visibleOnly ? { visible: true } : {}).sort({ order: 1 }).lean();
   return rows.map((r) => ({
@@ -52,6 +65,8 @@ export async function getResults({ visibleOnly = true } = {}): Promise<ResultIte
 }
 
 export async function getExperience(): Promise<Job[]> {
+  'use cache';
+  cacheContent();
   await connectDB();
   const rows = await Experience.find().sort({ order: 1 }).lean();
   return rows.map((j) => ({
@@ -69,6 +84,8 @@ export async function getExperience(): Promise<Job[]> {
 }
 
 export async function getEducation(): Promise<Degree[]> {
+  'use cache';
+  cacheContent();
   await connectDB();
   const rows = await Education.find().sort({ order: 1 }).lean();
   return rows.map((e) => ({
@@ -83,6 +100,8 @@ export async function getEducation(): Promise<Degree[]> {
 
 /** featured: only homepage projects. includeArchived: the admin's view of everything. */
 export async function getProjects({ featured, includeArchived = false }: { featured?: boolean; includeArchived?: boolean } = {}): Promise<ProjectItem[]> {
+  'use cache';
+  cacheContent();
   await connectDB();
   const filter: Record<string, unknown> = {};
   if (!includeArchived) filter.archived = false;
@@ -105,6 +124,8 @@ export async function getProjects({ featured, includeArchived = false }: { featu
 }
 
 export async function getCommands({ includeHidden = true } = {}): Promise<TerminalCommand[]> {
+  'use cache';
+  cacheContent();
   await connectDB();
   const rows = await Command.find(includeHidden ? {} : { hidden: false }).sort({ order: 1 }).lean();
   return rows.map((c) => ({

@@ -1,0 +1,133 @@
+'use client';
+import { useEffect, useState } from 'react';
+import type { ProjectItem, ProjectKind } from '@/lib/data/types';
+
+type Filter = 'all' | ProjectKind;
+const FILTERS: Filter[] = ['all', 'work', 'side', 'college'];
+
+function rowHint(p: ProjectItem) {
+  if (p.liveUrl) return 'opens the live site';
+  if (p.codeUrl) return 'opens the code';
+  return p.kind === 'work' ? 'client work: details only' : 'no live link: details only';
+}
+
+/**
+ * The `ls -l` project listing, shared by the homepage (EXAMPLES) and /projects.
+ * Without JS every description is shown open and filters are not offered; with JS
+ * descriptions collapse behind [+] and the hint line says where a click goes.
+ */
+export function ProjectList({ projects, withFilters = false, wide = false }: { projects: ProjectItem[]; withFilters?: boolean; wide?: boolean }) {
+  const [ready, setReady] = useState(false);
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [filter, setFilter] = useState<Filter>('all');
+  const [hint, setHint] = useState('');
+  const idle = 'hover a project to see where it goes';
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- switch from the no-JS layout once hydrated
+  useEffect(() => setReady(true), []);
+
+  const shown = projects.filter((p) => filter === 'all' || p.kind === filter);
+  const kinds = new Set(projects.map((p) => p.kind));
+
+  return (
+    <>
+      {withFilters && ready ? (
+        <p className="cmd">
+          <span className="p" aria-hidden="true">
+            $
+          </span>{' '}
+          <b>ls</b> -l ~/projects
+          {FILTERS.filter((f) => f === 'all' || kinds.has(f)).map((f) => (
+            <span key={f}>
+              {' '}
+              <span className="opt">
+                <span className="br">[</span>
+                <button type="button" className="filter" aria-pressed={filter === f} onClick={() => setFilter(f)}>
+                  --{f}
+                </button>
+                <span className="br">]</span>
+              </span>
+            </span>
+          ))}
+        </p>
+      ) : withFilters ? (
+        <p className="cmd">
+          <span className="p" aria-hidden="true">
+            $
+          </span>{' '}
+          <b>ls</b> -l ~/projects
+        </p>
+      ) : null}
+      {withFilters ? (
+        <p className="total" aria-live="polite">
+          total {shown.length}
+        </p>
+      ) : null}
+
+      <div className={`ls${wide ? ' wide' : ''}`}>
+        <div className="ls-head" aria-hidden="true">
+          <span>kind</span>
+          <span>stack</span>
+          <span>name</span>
+          <span />
+        </div>
+        {shown.map((p) => {
+          const isOpen = !ready || !!open[p.id];
+          const link = p.liveUrl ?? p.codeUrl;
+          const say = (el: Element | null) => setHint(`${p.name}/  ${(el as HTMLElement | null)?.dataset.hint ?? rowHint(p)}`);
+          return (
+            <div
+              className="proj"
+              key={p.id}
+              onPointerOver={(e) => say((e.target as Element).closest('[data-hint]'))}
+              onFocus={(e) => say((e.target as Element).closest('[data-hint]'))}
+              onPointerLeave={() => setHint('')}
+              onBlur={() => setHint('')}
+            >
+              <span className="kind">{p.kind}</span>
+              <span className="stack-c">{p.stack}</span>
+              {link ? (
+                <a className="pname" href={link} target="_blank" rel="noreferrer" data-hint={rowHint(p)}>
+                  {p.name}/
+                </a>
+              ) : (
+                <span className="pname private">{p.name}/</span>
+              )}
+              <span className="acts">
+                {p.liveUrl ? (
+                  <a href={p.liveUrl} target="_blank" rel="noreferrer" data-hint="opens the live site">
+                    live
+                  </a>
+                ) : null}
+                {p.codeUrl ? (
+                  <a href={p.codeUrl} target="_blank" rel="noreferrer" data-hint="opens the code">
+                    code
+                  </a>
+                ) : null}
+                {!p.liveUrl && !p.codeUrl ? <span className="priv">{p.private || p.kind === 'work' ? 'private' : 'no link'}</span> : null}
+                {ready ? (
+                  <button
+                    type="button"
+                    className="more"
+                    aria-expanded={isOpen}
+                    aria-controls={`pd-${p.id}`}
+                    aria-label={`details for ${p.name}`}
+                    data-hint="shows what it is and how it's built"
+                    onClick={() => setOpen((o) => ({ ...o, [p.id]: !o[p.id] }))}
+                  />
+                ) : null}
+              </span>
+              <div className="pdesc" id={`pd-${p.id}`} hidden={!isOpen}>
+                {p.description}
+                {p.tech.length > 0 ? <span className="stack">{p.tech.join(', ')}</span> : null}
+              </div>
+            </div>
+          );
+        })}
+        <p className="ls-hint" aria-live="polite">
+          {ready ? hint || idle : ''}
+        </p>
+      </div>
+    </>
+  );
+}

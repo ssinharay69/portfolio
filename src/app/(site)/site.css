@@ -1,0 +1,235 @@
+/*
+ * Public site styles, ported from design-samples/blue-green.html (sample E) and projects.html.
+ * Plain CSS, no Tailwind: the public site is one small, hand-tuned system.
+ * Rule: green = you can act on it, blue = it tells you something.
+ * Everything is scoped under .df so the admin (Tailwind) is untouched.
+ */
+body:has(.df) { margin: 0; background: transparent; } /* the page colour sits on <html> so the fixed smoke (z-index -1) can show through */
+html:has(.df) { -webkit-text-size-adjust: 100%; background: #0a0a0a; }
+
+.df {
+  --plum: #0a0a0a;
+  --bone: #f5f5f5;
+  --text-2: #d1d1d1;
+  --dim: #9ca3af;
+  --amber: #34d399;   /* green: actions */
+  --emerald: #10b981;
+  --blue: #05a3ca;    /* blue: information */
+  --blue-lt: #4cc4e4;
+  --blue-deep: #062a3a;
+  --line: #1d4a57;
+  --row: #162a30;
+  --mono: var(--font-site), ui-monospace, monospace;
+  position: relative; min-height: 100vh;
+  color: var(--bone); font: 300 15px/1.7 var(--mono); font-variation-settings: 'wdth' 87.5;
+}
+.df *, .df *::before, .df *::after { box-sizing: border-box; }
+.df a { color: var(--amber); text-decoration: none; }
+.df a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.df :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.df .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* static ambient colour; the smoke canvas paints over it once JS runs */
+.df::before {
+  content: ''; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background:
+    radial-gradient(50% 45% at 8% 85%, rgba(16, 185, 129, .16), transparent 70%),
+    radial-gradient(45% 40% at 92% 30%, rgba(5, 163, 202, .14), transparent 70%),
+    radial-gradient(35% 30% at 60% 110%, rgba(52, 211, 153, .08), transparent 70%),
+    #0a0a0a;
+}
+
+.glass {
+  background: rgba(6, 26, 32, .55);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: rgba(8, 22, 28, .96); }
+}
+
+.manhead { position: sticky; top: 0; z-index: 15; display: flex; justify-content: space-between; gap: 2ch; padding: 14px 24px; color: var(--blue-lt); font-size: 13px; }
+.manhead > :nth-child(2) { color: var(--bone); }
+
+/* ---------- hero ---------- */
+.stage { position: relative; height: min(78vh, 720px); overflow: hidden; }
+.ascii-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.smoke { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; display: block; }
+.stage .over { position: absolute; left: 24px; bottom: 24px; right: 24px; display: flex; justify-content: space-between; align-items: end; gap: 24px; pointer-events: none; }
+.name { color: var(--bone); font-weight: 800; font-variation-settings: 'wdth' 112.5; font-size: clamp(30px, 5.6vw, 76px); line-height: 1; letter-spacing: -0.02em; margin: 0; text-transform: lowercase; }
+.hint { color: var(--dim); font-size: 12px; text-align: right; margin: 0; }
+.who { pointer-events: auto; min-width: 0; }
+.syn { color: var(--bone); }
+.syn b { color: var(--amber); font-weight: 600; }
+.hero-syn { margin: 20px 0 6px; font-size: clamp(13px, 1.3vw, 16px); line-height: 2; }
+.hero-syn .prompt { color: var(--blue-lt); }
+.hero-syn .br { color: var(--dim); }
+.hero-syn .opt { white-space: nowrap; }
+.hero-syn .flag { color: var(--amber); font-weight: 500; padding: 2px 1px; }
+.hero-syn .flag:hover, .hero-syn .flag:focus-visible { background: var(--amber); color: #04170b; text-decoration: none; }
+.flag-desc { margin: 0; font-size: 12px; color: var(--blue-lt); min-height: 1.7em; }
+
+/* ---------- the frosted band that holds the page ---------- */
+.band { display: flex; flex-direction: column; min-height: 100vh; padding: 24px max(24px, calc((100% - 832px) / 2)) 44px; border-top: 1px solid rgba(76, 196, 228, .14); background: rgba(3, 11, 14, .82); }
+.band.plain { padding-top: 8px; }
+.band > :nth-last-child(2) { margin-bottom: 56px; }
+.df h2 { font-weight: 700; font-size: 15px; letter-spacing: 0.06em; margin: 48px 0 8px; color: var(--bone); scroll-margin-top: 64px; }
+.ind { padding-left: 7ch; }
+.df p { margin: 0 0 12px; max-width: 68ch; }
+
+/* results */
+.results { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 22px 28px; align-items: baseline; }
+.results li { display: contents; }
+.metric { color: var(--amber); font-weight: 800; font-variation-settings: 'wdth' 112.5; font-size: clamp(26px, 3.6vw, 44px); line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.results li:first-child .metric { font-size: clamp(30px, 4.6vw, 56px); }
+.metric s { display: block; color: var(--blue-lt); font-weight: 400; font-size: 13px; font-variation-settings: 'wdth' 87.5; text-decoration-color: var(--blue); margin-top: 2px; }
+.what { color: var(--text-2); max-width: 52ch; }
+
+/* HISTORY as git log */
+.commit { position: relative; padding-left: 3ch; }
+.commit::before { content: ''; position: absolute; left: .45ch; top: 1.3em; bottom: -0.6em; border-left: 1px solid var(--line); }
+.commit:last-of-type::before { display: none; }
+.commit summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 19ch minmax(0, 1fr) auto; gap: 0 1.5ch; padding: 10px 0; }
+.commit summary::-webkit-details-marker { display: none; }
+.commit .node { position: absolute; left: 0; color: var(--blue-lt); }
+.commit .when { color: var(--blue-lt); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.commit .co { font-weight: 600; color: var(--bone); }
+.commit .role { grid-column: 2; color: var(--dim); font-size: 13px; }
+.commit .msg { grid-column: 2 / 4; color: var(--text-2); }
+.commit .msg b { color: var(--blue-lt); font-weight: 500; }
+.commit .toggle { grid-column: 3; grid-row: 1; color: var(--amber); white-space: nowrap; }
+.commit .toggle::before { content: '[+] details'; }
+.commit[open] .toggle::before { content: '[-] close'; }
+.commit summary:hover .toggle, .commit summary:focus-visible .toggle { text-decoration: underline; text-underline-offset: 4px; }
+.commit .body { padding: 2px 0 14px calc(19ch + 1.5ch); }
+.commit .body ul { margin: 0 0 8px; padding: 0; list-style: none; color: var(--text-2); }
+.commit .body li { padding-left: 2ch; text-indent: -2ch; max-width: 64ch; }
+.commit .body li::before { content: '- '; color: var(--dim); }
+.commit .stack { margin: 0; color: var(--blue-lt); font-size: 13px; max-width: 64ch; }
+.resume { margin: 18px 0 0; color: var(--dim); }
+
+/* EDUCATION */
+.df dl { margin: 0; }
+.df dt { font-weight: 600; margin-top: 18px; }
+.df dt span { color: var(--blue-lt); font-weight: 300; }
+.df dd { margin: 2px 0 0 7ch; color: var(--text-2); max-width: 64ch; }
+
+/* EXAMPLES / projects as ls -l */
+.ls-head, .proj { display: grid; grid-template-columns: 6ch minmax(0, 24ch) minmax(0, 1fr) auto; gap: 0 2ch; align-items: baseline; }
+.ls.wide .ls-head, .ls.wide .proj { grid-template-columns: 8ch minmax(0, 26ch) minmax(0, 1fr) auto; }
+.ls-head { color: var(--dim); font-size: 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.proj { padding: 10px 6px; margin: 0 -6px; border-bottom: 1px solid var(--row); }
+.proj[hidden] { display: none; }
+.proj:hover, .proj:focus-within { background: rgba(5, 163, 202, .08); }
+.proj .kind, .proj .stack-c { color: var(--blue-lt); }
+.proj .stack-c { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.proj .pname { font-weight: 600; }
+.proj .pname.private { color: var(--bone); }
+.proj .acts { white-space: nowrap; display: flex; gap: 1.5ch; align-items: baseline; }
+.proj .priv { color: var(--dim); font-size: 13px; }
+.more { font: inherit; font-variation-settings: inherit; background: none; border: 0; padding: 0; color: var(--amber); cursor: pointer; }
+.more::before { content: '[+]'; }
+.more[aria-expanded="true"]::before { content: '[-]'; }
+.more:hover, .more:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
+.pdesc { grid-column: 3 / 5; color: var(--text-2); max-width: 64ch; padding-top: 8px; }
+.pdesc[hidden] { display: none; }
+.pdesc .stack { display: block; color: var(--blue-lt); font-size: 13px; margin-top: 4px; }
+.ls-hint { color: var(--blue-lt); font-size: 12px; margin: 10px 0 0 !important; min-height: 1.7em; }
+.ls-all { margin: 6px 0 0 !important; }
+.note { color: var(--blue-lt); font-size: 12px; }
+
+/* projects page */
+.back { display: inline-block; margin: 8px 0 32px; }
+.page-title { font-weight: 800; font-variation-settings: 'wdth' 112.5; font-size: clamp(34px, 7vw, 72px); line-height: 1; letter-spacing: -0.02em; margin: 0 0 18px; }
+.cmd { margin: 0 !important; }
+.cmd .p { color: var(--blue-lt); }
+.cmd b { color: var(--amber); font-weight: 600; }
+.cmd .br { color: var(--dim); }
+.cmd .opt { white-space: nowrap; }
+.filter { font: inherit; font-variation-settings: inherit; background: none; border: 0; padding: 2px 1px; color: var(--amber); cursor: pointer; }
+.filter[aria-pressed="true"] { background: var(--amber); color: #04170b; }
+.filter:hover, .filter:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
+.total { color: var(--blue-lt); font-size: 13px; margin: 18px 0 6px !important; }
+
+/* KNOW MORE: simulated terminal */
+.shell-static .ref { display: grid; grid-template-columns: 13ch minmax(0, 1fr); gap: 0 2ch; }
+.shell-static .ref span { color: var(--blue-lt); }
+.shell { border: 1px solid var(--line); max-width: 760px; border-radius: 6px; overflow: hidden; background: #050c10; }
+.shell-bar { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 12px; border-bottom: 1px solid var(--line); color: var(--blue-lt); font-size: 12px; }
+.bar-r { display: flex; gap: 2ch; align-items: baseline; }
+.shell-min { font: inherit; font-variation-settings: inherit; background: none; border: 0; padding: 0; color: var(--amber); cursor: pointer; }
+.shell-min::before { content: '[_]'; }
+.shell.min .shell-min::before { content: '[+]'; }
+.shell-min:hover, .shell-min:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
+.shell.min .shell-bar { border-bottom: 0; cursor: pointer; }
+.shell-body[hidden] { display: none; }
+.shell-out { height: 340px; overflow-y: auto; padding: 12px 14px 4px; font-size: 14px; line-height: 1.6; overscroll-behavior: contain; }
+.shell-out p { margin: 0 !important; max-width: none !important; white-space: pre-wrap; word-break: break-word; }
+.shell-out .in { color: var(--bone); }
+.shell-out .ps1, .shell-in .ps1 { color: var(--blue-lt); }
+.shell-out .dim { color: var(--dim); }
+.shell-out .ok { color: var(--amber); }
+.shell-out .err { color: #f87171; }
+.shell-out .k { color: var(--amber); display: inline-block; min-width: 10ch; }
+.shell-out code { font: inherit; color: var(--amber); }
+.shell-in { display: flex; gap: 1ch; align-items: baseline; padding: 4px 14px 12px; font-size: 14px; }
+.shell-field { position: relative; flex: 1; min-width: 0; display: flex; }
+.df .shell-in input, .df .shell-in input:focus-visible { outline: none; }
+.shell-in input { flex: 1; min-width: 0; font: inherit; font-variation-settings: inherit; font-size: 16px; color: var(--bone); background: transparent; border: 0; outline: none; caret-color: transparent; padding: 0; }
+.tcaret { position: absolute; top: 50%; left: 0; height: 1.15em; width: 10px; margin-top: -.6em; background: var(--blue); mix-blend-mode: difference; pointer-events: none; animation: df-blink 1.05s steps(1) infinite; }
+.tcaret.typing { animation: none; }
+.shell-in:not(:focus-within) .tcaret { background: transparent; outline: 1px solid var(--dim); mix-blend-mode: normal; animation: none; }
+@keyframes df-blink { 50% { opacity: 0; } }
+.shell-in:focus-within .ps1 { color: var(--amber); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px 1.5ch; padding: 10px 14px; border-top: 1px solid var(--line); }
+.chips button { font: inherit; font-variation-settings: inherit; font-size: 13px; background: none; border: 0; padding: 0; color: var(--amber); cursor: pointer; }
+.chips button::before { content: '['; color: var(--dim); }
+.chips button::after { content: ']'; color: var(--dim); }
+.chips button:hover, .chips button:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
+
+/* footer */
+.manfoot { display: flex; justify-content: space-between; gap: 2ch; flex-wrap: wrap; margin-top: auto; padding: 12px 0 4px; border-top: 1px solid var(--line); color: var(--dim); font-size: 13px; }
+
+/* status bar (vim-like). Now playing arrives in Phase 8; until then it says so honestly. */
+.status { position: fixed; left: 0; right: 0; bottom: 0; height: 32px; display: flex; align-items: center; color: var(--bone); border-top: 1px solid #0b4a5c; font-size: 12px; font-weight: 500; z-index: 20; }
+.status > span { padding: 0 14px; height: 100%; display: flex; align-items: center; }
+.status .mode { background: var(--blue); color: #021a22; font-weight: 700; }
+.status .grow { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--dim); }
+
+/* context-aware cursor: a block caret that snaps to the character grid (mouse only) */
+.caret { position: fixed; left: 0; top: 0; will-change: transform; width: 1ch; height: 1.25em; background: var(--blue); mix-blend-mode: difference; pointer-events: none; z-index: 30; display: none; font: 300 15px var(--mono); font-variation-settings: 'wdth' 87.5; transition: width 120ms; }
+.caret.wide { width: auto; padding: 0 .5ch; background: var(--amber); mix-blend-mode: normal; color: #04170b; line-height: 1.25em; font-weight: 600; font-size: 12px; }
+.caret.off { opacity: 0; }
+.caret.ibeam { width: 2px; background: var(--blue-lt); mix-blend-mode: normal; }
+.df.has-caret .caret { display: block; }
+@media (hover: hover) and (pointer: fine) {
+  .df.has-caret, .df.has-caret a, .df.has-caret button, .df.has-caret input, .df.has-caret summary { cursor: none; }
+}
+
+@media (hover: none) { .ls-hint { display: none; } }
+@media (prefers-reduced-motion: reduce) { .tcaret { animation: none; } .caret { transition: none; } }
+
+@media (max-width: 640px) {
+  .ind, .df dd { padding-left: 0; margin-left: 0; }
+  .manhead > :nth-child(3) { display: none; }
+  .stage { height: 62vh; }
+  .hint { display: none; }
+  .results { grid-template-columns: 1fr; gap: 4px; }
+  .results .what { margin-bottom: 16px; }
+  .commit summary { grid-template-columns: minmax(0, 1fr) auto; }
+  .commit .when { grid-column: 1; }
+  .commit .co, .commit .role, .commit .msg { grid-column: 1 / 3; }
+  .commit .toggle { grid-column: 2; grid-row: 1; }
+  .commit .body { padding-left: 0; }
+  .ls-head { display: none; }
+  .proj, .ls.wide .proj { grid-template-columns: minmax(0, 1fr) auto; }
+  .proj .kind, .proj .stack-c { grid-column: 1; }
+  .proj .pname { grid-column: 1; grid-row: 1; }
+  .proj .acts { grid-column: 2; grid-row: 1; }
+  .pdesc { grid-column: 1 / 3; }
+  .shell-out { height: 300px; font-size: 13px; }
+  .manfoot > :nth-child(2) { order: 3; width: 100%; }
+  .status > span { padding: 0 10px; }
+  .status .loc { display: none; }
+}

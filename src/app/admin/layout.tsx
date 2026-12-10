@@ -1,4 +1,5 @@
 'use client';
+import '@/styles/globals.css';
 import React from 'react';
 import SideNavbar from '../../components/admin/SideNavbar';
 import { motion } from 'framer-motion';

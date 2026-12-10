@@ -5,9 +5,8 @@ import { getSiteSettings, getResults, getExperience, getEducation, getProjects, 
 
 /**
  * Phase 2 check page: shows what the data layer returns from the database.
- * Development only (404 in production). Read on every request, no caching.
+ * Development only (404 in production). Uses the same cached readers as the real pages.
  */
-export const dynamic = 'force-dynamic';
 
 export default async function DataCheckPage() {
   if (process.env.NODE_ENV === 'production') notFound();
