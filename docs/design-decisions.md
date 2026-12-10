@@ -121,6 +121,18 @@ SEE ALSO and the MESSAGE form were replaced by one simulated terminal (the list 
 | Screen readers | Only the track/state text is announced; the ticking progress is hidden from them |
 | Not chosen | Hides on scroll, footer-only; Spotify-state or section-name mode block; ASCII album art; hero smoke reacting to music |
 
+## Glass and page-wide smoke (2026-12-09)
+
+| Element | Decision |
+|---|---|
+| Smoke | The blue-green smoke is a fixed, full-window background behind the whole page (not only the hero); it keeps drifting (~30fps) after the hero scrolls away and leans toward the pointer anywhere |
+| Main panel | DESCRIPTION through KNOW MORE sit on one full-width frosted band (edge to edge): darker `rgba(3, 11, 14, .82)` tint and a faint blue top edge; text stays in the 880px column |
+| Band blur | Done in the smoke shader, not with `backdrop-filter`: below the band's top edge the smoke is drawn with only its 2 broadest noise layers, so it looks blurred. The band's position is passed to the shader each frame |
+| Real blur | Only the thin pinned header and the status bar: `rgba(6, 26, 32, .55)`, `blur(14px) saturate(140%)`, light top edge |
+| Why not real blur on the band | Measured: `backdrop-filter: blur(22px)` on the full-width band over moving smoke gave 17 slow frames in 200 (p95 33ms); an earlier panel version gave p95 50ms. Shader-side softening: steady 60fps |
+| Terminal | Solid background `#050c10` (no glass), so the terminal reads as its own window |
+| Fallback | Browsers without `backdrop-filter` get a near-solid header and status bar |
+
 ## Phone layout (2026-12-07)
 
 Checked every section at 390px and 360px wide; no sideways scrolling at either.
