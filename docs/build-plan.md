@@ -17,7 +17,7 @@ visitor ──> Netlify ──> Next.js app ────────────
                         │  /api/now-playing ──────────> Spotify API
                         │  /api/messages ─────────────> Resend (email to you)
                         │  /api/track (visits)
-                        └  /resume.pdf ───────────────> Netlify Blobs (the PDF)
+                        └  /resume.pdf ───────────────> MongoDB (the PDF, files collection)
 ```
 
 - **One app, one repo, one Netlify site.** Pages, admin and API routes are all Next.js; Netlify runs the server parts as functions.
@@ -39,7 +39,7 @@ visitor ──> Netlify ──> Next.js app ────────────
 | 10 | **Spotify: one refresh token stored in the database**, obtained once with a "Connect Spotify" button in the admin | It's your account only; the token lets the server ask Spotify what's playing without you signing in again |
 | 11 | **Analytics: own, cookieless** — a tiny beacon posts `{path, referrer}`; the server stores device type (from the user agent), never the IP | No cookie banner, no third party, real numbers only |
 | 12 | **Messages: saved first, emailed second** (Resend) | If the email fails, the message still exists in your inbox |
-| 13 | **Resume PDF in Netlify Blobs**, served at `/resume.pdf` | No extra account; the site's file system is read-only on Netlify |
+| 13 | **Resume PDF stored in MongoDB** (`files` collection), served at `/resume.pdf` | No extra account; the site's file system is read-only on Netlify. Chosen over Netlify Blobs in Phase 7 because Blobs can't run locally without Netlify's CLI, so it couldn't be tested before deploy; a resume is far below MongoDB's 16 MB document limit |
 | 14 | **Old URLs keep working**: `/about` and `/contact` redirect to the homepage sections | Links already shared (LinkedIn, resumes) don't break |
 
 ## Data model (MongoDB collections)
@@ -89,7 +89,7 @@ The existing `src/lib/seed.json` plus the mock projects become a **seed script**
 **You do:** create a Resend account and add the API key.
 
 ### Phase 7 — Resume and settings
-**Builds:** PDF upload in Settings to Netlify Blobs, `/resume.pdf`, analytics on/off.
+**Builds:** PDF upload in Settings (stored in MongoDB), `/resume.pdf`, analytics on/off.
 **Concepts:** file uploads with Server Actions · object storage · streaming a file response.
 
 ### Phase 8 — Now playing

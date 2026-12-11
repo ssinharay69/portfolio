@@ -9,10 +9,13 @@ import {
   Project,
   Command,
   Message,
+  StoredFile,
   jobHistory,
 } from '@/lib/db/models';
 import { COMMIT_PREFIXES } from './schemas';
 import type {
+  ResumeInfo,
+  SwitchesDraft,
   AboutDraft,
   CommandsDraft,
   EducationDraft,
@@ -185,4 +188,23 @@ export async function unreadCount(): Promise<number> {
   } catch {
     return 0;
   }
+}
+
+export async function loadSwitches(): Promise<SwitchesDraft> {
+  await ready();
+  const s = await Settings.findOne(
+    { key: 'site' },
+    { analyticsEnabled: 1, showNowPlaying: 1 }
+  ).lean();
+  return {
+    analyticsEnabled: s?.analyticsEnabled ?? true,
+    showNowPlaying: s?.showNowPlaying ?? true,
+  };
+}
+
+/** The uploaded resume's details (not its bytes), or null. */
+export async function loadResume(): Promise<ResumeInfo> {
+  await ready();
+  const f = await StoredFile.findOne({ key: 'resume' }, { data: 0 }).lean();
+  return f ? { name: f.name, size: f.size, uploadedAt: new Date(f.updatedAt).toISOString() } : null;
 }

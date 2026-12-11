@@ -236,6 +236,15 @@ export const commandsSchema = z
 export type CommandsDraft = z.infer<typeof commandsSchema>;
 export type CommandDraft = CommandsDraft['commands'][number];
 
+/* ---------- Settings ---------- */
+export const switchesSchema = z.object({
+  analyticsEnabled: z.boolean(),
+  showNowPlaying: z.boolean(),
+});
+export type SwitchesDraft = z.infer<typeof switchesSchema>;
+export const RESUME_MAX_BYTES = 4 * 1024 * 1024; // 4 MB: under Netlify's 6 MB request limit
+export type ResumeInfo = { name: string; size: number; uploadedAt: string } | null;
+
 /* ---------- shared result shape ---------- */
 export type FieldErrors = Record<string, string>; // "results.0.value" -> message
 export type SaveResult<T> =

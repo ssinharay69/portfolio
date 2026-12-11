@@ -7,3 +7,4 @@ export { Command, type CommandDoc, BUILT_IN_COMMANDS } from './command';
 export { Message, type MessageDoc, MESSAGE_TOPICS } from './message';
 export { Visit, type VisitDoc, DEVICES } from './visit';
 export { Secret, type SecretDoc } from './secret';
+export { StoredFile, type FileDoc } from './file';

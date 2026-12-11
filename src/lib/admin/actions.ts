@@ -1,4 +1,5 @@
 'use server';
+import { createHash } from 'node:crypto';
 import { updateTag } from 'next/cache';
 import { isValidObjectId, type Model } from 'mongoose';
 import type { z } from 'zod';
@@ -12,8 +13,11 @@ import {
   Project,
   Command,
   Message,
+  StoredFile,
 } from '@/lib/db/models';
 import {
+  loadResume,
+  loadSwitches,
   loadAbout,
   loadCommands,
   loadEducation,
@@ -30,6 +34,9 @@ import {
   profileSchema,
   projectsSchema,
   splitList,
+  switchesSchema,
+  RESUME_MAX_BYTES,
+  type ResumeInfo,
   type SaveResult,
 } from './schemas';
 
@@ -271,5 +278,75 @@ export async function deleteMessage(id: string): Promise<{ ok: boolean; message?
   } catch (err) {
     console.error('[admin] message delete failed', err);
     return { ok: false, message: 'The message could not be deleted. Try again.' };
+  }
+}
+
+/* ---------- Settings ---------- */
+export async function saveSwitches(input: unknown) {
+  const g = await guard(switchesSchema, input);
+  if ('ok' in g) return g;
+  try {
+    await Settings.updateOne({ key: 'site' }, { $set: g.data });
+    return done(loadSwitches);
+  } catch (err) {
+    return failure(err);
+  }
+}
+
+type ResumeResult = { ok: true; resume: ResumeInfo } | { ok: false; message: string };
+
+/** Upload or replace the resume. Checks it really is a PDF (by its first bytes), not just its name. */
+export async function uploadResume(form: FormData): Promise<ResumeResult> {
+  if (!(await currentAdmin()))
+    return { ok: false, message: 'Your session ended. Sign in again, then upload.' };
+  const file = form.get('file');
+  if (!(file instanceof File) || file.size === 0)
+    return { ok: false, message: 'Pick a PDF file first.' };
+  if (file.size > RESUME_MAX_BYTES)
+    return {
+      ok: false,
+      message: `That file is ${(file.size / 1048576).toFixed(1)} MB. The limit is 4 MB.`,
+    };
+  const data = Buffer.from(await file.arrayBuffer());
+  if (data.subarray(0, 5).toString('latin1') !== '%PDF-')
+    return { ok: false, message: 'That file is not a PDF.' };
+  try {
+    await connectDB();
+    const sha256 = createHash('sha256').update(data).digest('hex');
+    const name = file.name.slice(0, 200) || 'resume.pdf';
+    await StoredFile.updateOne(
+      { key: 'resume' },
+      { $set: { name, contentType: 'application/pdf', size: data.length, sha256, data } },
+      { upsert: true }
+    );
+    await Settings.updateOne(
+      { key: 'site' },
+      { $set: { resumeKey: sha256, updatedAt: new Date() } },
+      { timestamps: false }
+    );
+    updateTag('content');
+    return { ok: true, resume: await loadResume() };
+  } catch (err) {
+    console.error('[admin] resume upload failed', err);
+    return { ok: false, message: 'The upload failed on the server. Try again.' };
+  }
+}
+
+/** Remove the resume: /resume.pdf then answers 404 and the site hides its resume links. */
+export async function removeResume(): Promise<ResumeResult> {
+  if (!(await currentAdmin())) return { ok: false, message: 'Your session ended. Sign in again.' };
+  try {
+    await connectDB();
+    await StoredFile.deleteOne({ key: 'resume' });
+    await Settings.updateOne(
+      { key: 'site' },
+      { $set: { resumeKey: null, updatedAt: new Date() } },
+      { timestamps: false }
+    );
+    updateTag('content');
+    return { ok: true, resume: null };
+  } catch (err) {
+    console.error('[admin] resume remove failed', err);
+    return { ok: false, message: 'The resume could not be removed. Try again.' };
   }
 }

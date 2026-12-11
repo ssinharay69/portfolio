@@ -6,7 +6,7 @@ import { z } from 'zod';
  *
  * `server-only` makes the build fail if this file is ever imported by a Client Component,
  * so secrets like the database URI can't end up in the browser bundle.
- * Later phases add their keys here (Spotify, Netlify Blobs). Auth.js reads its own AUTH_* keys.
+ * Later phases add their keys here (Spotify). Auth.js reads its own AUTH_* keys.
  */
 /** An optional variable; an empty value (`KEY=`) counts as not set. */
 const maybe = <T extends z.ZodType>(s: T) =>

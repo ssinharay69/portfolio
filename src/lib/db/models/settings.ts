@@ -21,7 +21,7 @@ const settingsSchema = new Schema(
     description: { type: String, default: '', maxlength: 1000 },
     showNowPlaying: { type: Boolean, default: true },
     analyticsEnabled: { type: Boolean, default: true },
-    resumeKey: { type: String, default: null }, // Netlify Blobs key of the uploaded PDF (Phase 7)
+    resumeKey: { type: String, default: null }, // sha256 of the uploaded resume (files collection, key "resume"); null = none
   },
   { timestamps: true, collection: 'settings' },
 );
