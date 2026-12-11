@@ -156,7 +156,7 @@ export function SettingsEditor({
         <div className="g1">
           <Switch
             label="Count visitors"
-            hint="Anonymous page views for the Dashboard: no cookies, no IP addresses stored. Counting starts once analytics is built (Phase 9)."
+            hint="Anonymous page views for the Dashboard: no cookies, no IP addresses stored. Off means nothing new is recorded."
             checked={s.analyticsEnabled}
             onChange={(analyticsEnabled) => set({ analyticsEnabled })}
           />

@@ -1,16 +1,25 @@
-import { BarChart3 } from 'lucide-react';
 import Link from 'next/link';
+import { RANGES, loadAnalytics, type Range } from '@/lib/admin/analytics';
 import { unreadCount } from '@/lib/admin/load';
-import { getCommands, getExperience, getProjects, getResults } from '@/lib/data';
+import { getCommands, getExperience, getProjects, getResults, getSiteSettings } from '@/lib/data';
+import { Visitors } from './Visitors';
 
-/** Dashboard: real counts of what's on the site. Visitor analytics arrive in Phase 9. */
-export default async function Dashboard() {
-  const [projects, jobs, results, commands, unread] = await Promise.all([
+/** Dashboard: visitors (real page views only), messages, and what's on the site. */
+export default async function Dashboard({
+  searchParams,
+}: {
+  searchParams: Promise<{ range?: string }>;
+}) {
+  const asked = Number((await searchParams).range);
+  const range: Range = (RANGES as readonly number[]).includes(asked) ? (asked as Range) : 30;
+  const [projects, jobs, results, commands, unread, analytics, settings] = await Promise.all([
     getProjects({ includeArchived: true }),
     getExperience(),
     getResults({ visibleOnly: false }),
     getCommands(),
     unreadCount(),
+    loadAnalytics(range),
+    getSiteSettings(),
   ]);
   const featured = projects.filter((p) => p.featured && !p.archived).length;
   const stats = [
@@ -23,7 +32,7 @@ export default async function Dashboard() {
     <>
       <div className="ph">
         <h1>Dashboard</h1>
-        <p>What&apos;s on the site right now.</p>
+        <p>Visitors, messages and what&apos;s on the site right now.</p>
       </div>
       <div className="stats">
         {stats.map((s) => (
@@ -44,19 +53,7 @@ export default async function Dashboard() {
           </Link>
         </div>
       </section>
-      <section className="panel">
-        <div className="panel-h">
-          <h2>Visitors</h2>
-          <p>Page views, top pages and where visitors come from.</p>
-        </div>
-        <div className="panel-b empty">
-          <div className="ic">
-            <BarChart3 className="lucide" aria-hidden="true" />
-          </div>
-          <b>No visitor data yet</b>
-          Analytics start counting once Phase 9 is built.
-        </div>
-      </section>
+      <Visitors a={analytics} enabled={settings.analyticsEnabled} />
     </>
   );
 }
