@@ -3,7 +3,8 @@ import { Hammer } from 'lucide-react';
 import { SECTIONS, sectionBySlug } from '../../sections';
 
 export function generateStaticParams() {
-  return SECTIONS.filter((s) => s.slug).map((s) => ({ section: s.slug }));
+  // sections with an editor have their own route; this page covers the ones still to come
+  return SECTIONS.filter((s) => s.slug && s.phase > 5).map((s) => ({ section: s.slug }));
 }
 
 /** Placeholder for each section until its editor is built (the phase is named honestly). */

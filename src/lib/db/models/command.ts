@@ -1,8 +1,8 @@
 import 'server-only';
 import { Schema, model, models, type InferSchemaType, type Model } from 'mongoose';
+import { BUILT_IN_COMMANDS } from '@/lib/admin/schemas';
 
-/** The behaviour of these lives in code; the admin can only change their help text and button. */
-export const BUILT_IN_COMMANDS = ['help', 'clear', 'email', 'resume', 'projects', 'message'] as const;
+export { BUILT_IN_COMMANDS }; // one list, shared with the admin forms
 
 /** One KNOW MORE terminal command. Custom commands print `output` (one line per line; [label](url) = link). */
 const commandSchema = new Schema(

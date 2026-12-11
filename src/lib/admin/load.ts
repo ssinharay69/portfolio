@@ -1,0 +1,122 @@
+import 'server-only';
+import { connection } from 'next/server';
+import { connectDB } from '@/lib/db/connect';
+import { Settings, Result, Experience, Education, Project, Command } from '@/lib/db/models';
+import type { AboutDraft, CommandsDraft, EducationDraft, ExperienceDraft, ProfileDraft, ProjectsDraft } from './schemas';
+
+/**
+ * What the admin editors start from: always fresh (never cached) and complete, unlike the
+ * public readers in src/lib/data. Hidden results, archived projects, hidden commands and the
+ * real URLs of private projects are all included here, because the admin edits them.
+ * The actions return these same shapes after saving, so an editor reloads from one source.
+ */
+
+async function ready() {
+  await connection(); // per request, never prerendered
+  await connectDB();
+}
+
+export async function loadProfile(): Promise<ProfileDraft> {
+  await ready();
+  const s = await Settings.findOne({ key: 'site' }).lean();
+  if (!s) throw new Error('No site settings in the database. Run `npm run seed` to fill it.');
+  return {
+    name: s.name,
+    heroLine: s.heroLine ?? '',
+    email: s.email,
+    hireSubject: s.hireSubject ?? '',
+    freelanceSubject: s.freelanceSubject ?? '',
+    socials: (s.socials ?? []).map((l) => ({ label: l.label, url: l.url })),
+    brand: s.brand ?? 'Devfolio',
+    location: s.location ?? '',
+    seoTitle: s.seoTitle ?? '',
+    seoDescription: s.seoDescription ?? '',
+  };
+}
+
+export async function loadAbout(): Promise<AboutDraft> {
+  await ready();
+  const [s, rows] = await Promise.all([Settings.findOne({ key: 'site' }, { description: 1 }).lean(), Result.find().sort({ order: 1 }).lean()]);
+  return {
+    description: s?.description ?? '',
+    results: rows.map((r) => ({
+      id: String(r._id),
+      value: r.value,
+      was: r.was ?? '',
+      caption: r.caption,
+      countFrom: r.countFrom ?? null,
+      countTo: r.countTo ?? null,
+      visible: r.visible ?? true,
+    })),
+  };
+}
+
+export async function loadExperience(): Promise<ExperienceDraft> {
+  await ready();
+  const rows = await Experience.find().sort({ order: 1 }).lean();
+  return {
+    jobs: rows.map((j) => ({
+      id: String(j._id),
+      company: j.company,
+      role: j.role,
+      start: j.start,
+      end: j.end ?? '',
+      current: j.current ?? false,
+      prefix: (j.prefix ?? 'feat') as ExperienceDraft['jobs'][number]['prefix'],
+      message: j.message ?? '',
+      highlights: j.highlights ?? [],
+      tech: (j.tech ?? []).join(', '),
+    })),
+  };
+}
+
+export async function loadEducation(): Promise<EducationDraft> {
+  await ready();
+  const rows = await Education.find().sort({ order: 1 }).lean();
+  return {
+    degrees: rows.map((e) => ({
+      id: String(e._id),
+      institution: e.institution,
+      startYear: e.startYear,
+      endYear: e.endYear ?? null,
+      degree: e.degree,
+      note: e.note ?? '',
+    })),
+  };
+}
+
+export async function loadProjects(): Promise<ProjectsDraft> {
+  await ready();
+  const rows = await Project.find().sort({ order: 1 }).lean();
+  return {
+    projects: rows.map((p) => ({
+      id: String(p._id),
+      name: p.name,
+      kind: p.kind as ProjectsDraft['projects'][number]['kind'],
+      stack: p.stack ?? '',
+      description: p.description ?? '',
+      tech: (p.tech ?? []).join(', '),
+      liveUrl: p.liveUrl ?? '',
+      codeUrl: p.codeUrl ?? '',
+      private: p.private ?? false,
+      featured: p.featured ?? false,
+      archived: p.archived ?? false,
+    })),
+  };
+}
+
+export async function loadCommands(): Promise<CommandsDraft> {
+  await ready();
+  const rows = await Command.find().sort({ order: 1 }).lean();
+  return {
+    commands: rows.map((c) => ({
+      id: String(c._id),
+      name: c.name,
+      help: c.help ?? '',
+      output: c.output ?? '',
+      builtIn: c.builtIn ?? false,
+      showButton: c.showButton ?? false,
+      hidden: c.hidden ?? false,
+    })),
+  };
+}

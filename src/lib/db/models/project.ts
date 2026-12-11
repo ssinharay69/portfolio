@@ -1,7 +1,8 @@
 import 'server-only';
 import { Schema, model, models, type InferSchemaType, type Model } from 'mongoose';
+import { PROJECT_KINDS } from '@/lib/admin/schemas';
 
-export const PROJECT_KINDS = ['work', 'side', 'college'] as const;
+export { PROJECT_KINDS }; // one list, shared with the admin forms
 
 /** One project row. `featured` = on the homepage (exactly 4); `archived` = hidden from the site. */
 const projectSchema = new Schema(

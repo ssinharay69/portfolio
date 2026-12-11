@@ -1,4 +1,4 @@
-import { BarChart3, Info } from 'lucide-react';
+import { BarChart3 } from 'lucide-react';
 import { getCommands, getExperience, getProjects, getResults } from '@/lib/data';
 
 /** Dashboard: real counts of what's on the site. Visitor analytics arrive in Phase 9. */
@@ -13,10 +13,6 @@ export default async function Dashboard() {
   ];
   return (
     <>
-      <div className="note">
-        <Info className="lucide" aria-hidden="true" />
-        Editors for each section arrive in Phase 5. Until then this panel shows what is in the database.
-      </div>
       <div className="ph">
         <h1>Dashboard</h1>
         <p>What&apos;s on the site right now.</p>

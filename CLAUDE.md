@@ -30,12 +30,12 @@ Purpose: get hired, build a personal brand, attract freelance work.
 - Tailwind CSS 4 (`src/styles/globals.css`), shadcn-style UI in `src/components/ui`
 - framer-motion
 - MongoDB + Mongoose (`src/lib/mongodb.ts`, `src/lib/models`); skipped when `MONGODB_URI` unset
-- NextAuth v5 beta installed but not yet configured (admin is currently unauthenticated)
+- Auth.js (NextAuth v5 beta): GitHub sign-in, allowlist `ADMIN_GITHUB_LOGINS`; `src/proxy.ts` + panel layout guard `/admin`
 - Hosting: Netlify
 
 ## Layout
 - `src/app/(site)` public pages; `src/app/admin` admin; `src/app/api` routes
-- `src/lib/mock/Project.js` currently feeds public projects (not the DB)
+- Public pages read MongoDB via `src/lib/data` (cached, tag `content`); admin editors use `src/lib/admin` (zod schemas, uncached loads, Server Actions that call `updateTag('content')`)
 
 ## Commands
 Use Node 24 (`nvm use 24`); some shells default to Node 15 / npm 7, which rewrites the lockfile to v2.

@@ -1,7 +1,8 @@
 import 'server-only';
 import { Schema, model, models, type InferSchemaType, type Model } from 'mongoose';
+import { COMMIT_PREFIXES } from '@/lib/admin/schemas';
 
-export const COMMIT_PREFIXES = ['feat', 'perf', 'fix', 'refactor', 'init', 'docs'] as const;
+export { COMMIT_PREFIXES }; // one list, shared with the admin forms
 
 /** One job in HISTORY. Months are "YYYY-MM" strings: the site shows months, never days. */
 const experienceSchema = new Schema(
