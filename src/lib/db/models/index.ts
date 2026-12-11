@@ -1,6 +1,6 @@
 export { Settings, type SettingsDoc } from './settings';
 export { Result, type ResultDoc } from './result';
-export { Experience, type ExperienceDoc, COMMIT_PREFIXES } from './experience';
+export { Experience, type ExperienceDoc, jobHistory } from './experience';
 export { Education, type EducationDoc } from './education';
 export { Project, type ProjectDoc, PROJECT_KINDS } from './project';
 export { Command, type CommandDoc, BUILT_IN_COMMANDS } from './command';

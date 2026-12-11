@@ -1,8 +1,24 @@
 import 'server-only';
 import { connection } from 'next/server';
 import { connectDB } from '@/lib/db/connect';
-import { Settings, Result, Experience, Education, Project, Command } from '@/lib/db/models';
-import type { AboutDraft, CommandsDraft, EducationDraft, ExperienceDraft, ProfileDraft, ProjectsDraft } from './schemas';
+import {
+  Settings,
+  Result,
+  Experience,
+  Education,
+  Project,
+  Command,
+  jobHistory,
+} from '@/lib/db/models';
+import { COMMIT_PREFIXES } from './schemas';
+import type {
+  AboutDraft,
+  CommandsDraft,
+  EducationDraft,
+  ExperienceDraft,
+  ProfileDraft,
+  ProjectsDraft,
+} from './schemas';
 
 /**
  * What the admin editors start from: always fresh (never cached) and complete, unlike the
@@ -36,7 +52,10 @@ export async function loadProfile(): Promise<ProfileDraft> {
 
 export async function loadAbout(): Promise<AboutDraft> {
   await ready();
-  const [s, rows] = await Promise.all([Settings.findOne({ key: 'site' }, { description: 1 }).lean(), Result.find().sort({ order: 1 }).lean()]);
+  const [s, rows] = await Promise.all([
+    Settings.findOne({ key: 'site' }, { description: 1 }).lean(),
+    Result.find().sort({ order: 1 }).lean(),
+  ]);
   return {
     description: s?.description ?? '',
     results: rows.map((r) => ({
@@ -54,19 +73,25 @@ export async function loadAbout(): Promise<AboutDraft> {
 export async function loadExperience(): Promise<ExperienceDraft> {
   await ready();
   const rows = await Experience.find().sort({ order: 1 }).lean();
+  const known = (p: string) =>
+    (COMMIT_PREFIXES as readonly string[]).includes(p)
+      ? (p as (typeof COMMIT_PREFIXES)[number])
+      : 'feat';
   return {
-    jobs: rows.map((j) => ({
-      id: String(j._id),
-      company: j.company,
-      role: j.role,
-      start: j.start,
-      end: j.end ?? '',
-      current: j.current ?? false,
-      prefix: (j.prefix ?? 'feat') as ExperienceDraft['jobs'][number]['prefix'],
-      message: j.message ?? '',
-      highlights: j.highlights ?? [],
-      tech: (j.tech ?? []).join(', '),
-    })),
+    jobs: rows.map((j) => {
+      const { roles, commits } = jobHistory(j);
+      return {
+        id: String(j._id),
+        company: j.company,
+        roles,
+        commits: commits.map((c) => ({ prefix: known(c.prefix), message: c.message })),
+        start: j.start,
+        end: j.end ?? '',
+        current: j.current ?? false,
+        highlights: j.highlights ?? [],
+        tech: (j.tech ?? []).join(', '),
+      };
+    }),
   };
 }
 

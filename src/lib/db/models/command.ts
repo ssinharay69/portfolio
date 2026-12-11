@@ -1,5 +1,6 @@
 import 'server-only';
-import { Schema, model, models, type InferSchemaType, type Model } from 'mongoose';
+import { Schema, type InferSchemaType } from 'mongoose';
+import { defineModel } from './define';
 import { BUILT_IN_COMMANDS } from '@/lib/admin/schemas';
 
 export { BUILT_IN_COMMANDS }; // one list, shared with the admin forms
@@ -19,4 +20,4 @@ const commandSchema = new Schema(
 );
 
 export type CommandDoc = InferSchemaType<typeof commandSchema>;
-export const Command = (models.Command as Model<CommandDoc> | undefined) ?? model('Command', commandSchema);
+export const Command = defineModel<CommandDoc>('Command', commandSchema);

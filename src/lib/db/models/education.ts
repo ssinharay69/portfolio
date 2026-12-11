@@ -1,5 +1,6 @@
 import 'server-only';
-import { Schema, model, models, type InferSchemaType, type Model } from 'mongoose';
+import { Schema, type InferSchemaType } from 'mongoose';
+import { defineModel } from './define';
 
 const educationSchema = new Schema(
   {
@@ -14,4 +15,4 @@ const educationSchema = new Schema(
 );
 
 export type EducationDoc = InferSchemaType<typeof educationSchema>;
-export const Education = (models.Education as Model<EducationDoc> | undefined) ?? model('Education', educationSchema);
+export const Education = defineModel<EducationDoc>('Education', educationSchema);

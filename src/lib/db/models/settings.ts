@@ -1,5 +1,6 @@
 import 'server-only';
-import { Schema, model, models, type InferSchemaType, type Model } from 'mongoose';
+import { Schema, type InferSchemaType } from 'mongoose';
+import { defineModel } from './define';
 
 /** The single site document: hero, contact, brand, SEO, description, switches. Always key "site". */
 const socialSchema = new Schema({ label: { type: String, required: true }, url: { type: String, required: true } }, { _id: false });
@@ -26,4 +27,4 @@ const settingsSchema = new Schema(
 );
 
 export type SettingsDoc = InferSchemaType<typeof settingsSchema>;
-export const Settings = (models.Settings as Model<SettingsDoc> | undefined) ?? model('Settings', settingsSchema);
+export const Settings = defineModel<SettingsDoc>('Settings', settingsSchema);

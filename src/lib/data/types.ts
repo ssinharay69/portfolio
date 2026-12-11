@@ -32,8 +32,8 @@ export type Job = {
   start: string; // "YYYY-MM"
   end: string | null;
   current: boolean;
-  prefix: string;
-  message: string;
+  roles: { title: string; start: string }[]; // newest first; roles[0].title === role
+  commits: { prefix: string; message: string }[];
   highlights: string[];
   tech: string[];
 };

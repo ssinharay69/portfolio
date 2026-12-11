@@ -1,5 +1,6 @@
 import 'server-only';
-import { Schema, model, models, type InferSchemaType, type Model } from 'mongoose';
+import { Schema, type InferSchemaType } from 'mongoose';
+import { defineModel } from './define';
 
 export const MESSAGE_TOPICS = ['hire', 'freelance', 'hello'] as const;
 
@@ -18,4 +19,4 @@ const messageSchema = new Schema(
 );
 
 export type MessageDoc = InferSchemaType<typeof messageSchema>;
-export const Message = (models.Message as Model<MessageDoc> | undefined) ?? model('Message', messageSchema);
+export const Message = defineModel<MessageDoc>('Message', messageSchema);

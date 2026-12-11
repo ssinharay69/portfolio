@@ -1,5 +1,6 @@
 import 'server-only';
-import { Schema, model, models, type InferSchemaType, type Model } from 'mongoose';
+import { Schema, type InferSchemaType } from 'mongoose';
+import { defineModel } from './define';
 import { PROJECT_KINDS } from '@/lib/admin/schemas';
 
 export { PROJECT_KINDS }; // one list, shared with the admin forms
@@ -23,4 +24,4 @@ const projectSchema = new Schema(
 );
 
 export type ProjectDoc = InferSchemaType<typeof projectSchema>;
-export const Project = (models.Project as Model<ProjectDoc> | undefined) ?? model('Project', projectSchema);
+export const Project = defineModel<ProjectDoc>('Project', projectSchema);

@@ -1,5 +1,6 @@
 import 'server-only';
-import { Schema, model, models, type InferSchemaType, type Model } from 'mongoose';
+import { Schema, type InferSchemaType } from 'mongoose';
+import { defineModel } from './define';
 
 /** One row under DESCRIPTION, e.g. "602ms, was 1.88s". `from`/`to` drive the count-up; empty = no animation. */
 const resultSchema = new Schema(
@@ -16,4 +17,4 @@ const resultSchema = new Schema(
 );
 
 export type ResultDoc = InferSchemaType<typeof resultSchema>;
-export const Result = (models.Result as Model<ResultDoc> | undefined) ?? model('Result', resultSchema);
+export const Result = defineModel<ResultDoc>('Result', resultSchema);

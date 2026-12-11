@@ -97,6 +97,12 @@ html:has(.df) { -webkit-text-size-adjust: 100%; background: #0a0a0a; }
 .commit .body li { padding-left: 2ch; text-indent: -2ch; max-width: 64ch; }
 .commit .body li::before { content: '- '; color: var(--dim); }
 .commit .stack { margin: 0; color: var(--blue-lt); font-size: 13px; max-width: 64ch; }
+/* promotions inside a job, like tags in a git log; the .body li dash rule doesn't apply here */
+.commit .body ul.roles { margin-bottom: 10px; }
+.commit .body .roles li { padding-left: 0; text-indent: 0; color: var(--text-2); }
+.commit .body .roles li::before { content: none; }
+.commit .roles .when { display: inline-block; min-width: 9ch; color: var(--dim); font-variant-numeric: tabular-nums; }
+.commit .roles b { color: var(--blue-lt); font-weight: 500; } /* blue = information */
 .resume { margin: 18px 0 0; color: var(--dim); }
 
 /* EDUCATION */

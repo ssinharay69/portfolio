@@ -42,14 +42,32 @@ export function History({ jobs, hasResume }: { jobs: Job[]; hasResume: boolean }
               <span className="when">{jobDates(j.start, j.end, j.current)}</span>
               <span className="co">{j.company}</span>
               <span className="role">{j.role}</span>
-              {j.message ? (
-                <span className="msg">
-                  <b>{j.prefix}:</b> {j.message}
+              {j.commits.map((c, i) => (
+                <span className="msg" key={i}>
+                  <b>{c.prefix}:</b> {c.message}
                 </span>
-              ) : null}
+              ))}
               <span className="toggle" aria-hidden="true" />
             </summary>
             <div className="body">
+              {j.roles.length > 1 ? (
+                <ul className="roles" aria-label={`Roles at ${j.company}`}>
+                  {j.roles.map((r, i) => (
+                    <li key={i}>
+                      <span className="when">{r.start}</span>
+                      {i === j.roles.length - 1 ? (
+                        <>
+                          <b>init:</b> joined as {r.title}
+                        </>
+                      ) : (
+                        <>
+                          <b>tag:</b> promoted to {r.title}
+                        </>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               {j.highlights.length > 0 ? (
                 <ul>
                   {j.highlights.map((h, i) => (

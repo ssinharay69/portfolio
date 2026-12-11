@@ -1,7 +1,7 @@
 import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 import { connectDB } from '@/lib/db/connect';
-import { Settings, Result, Experience, Education, Project, Command } from '@/lib/db/models';
+import { Settings, Result, Experience, Education, Project, Command, jobHistory } from '@/lib/db/models';
 import type { SiteSettings, ResultItem, Job, Degree, ProjectItem, ProjectKind, TerminalCommand } from './types';
 
 export type * from './types';
@@ -76,8 +76,7 @@ export async function getExperience(): Promise<Job[]> {
     start: j.start,
     end: j.end ?? null,
     current: j.current ?? false,
-    prefix: j.prefix ?? 'feat',
-    message: j.message ?? '',
+    ...jobHistory(j),
     highlights: j.highlights ?? [],
     tech: j.tech ?? [],
   }));

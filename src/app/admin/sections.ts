@@ -5,7 +5,7 @@ export const SECTIONS: Section[] = [
   { slug: '', label: 'Dashboard', icon: 'layout-dashboard', group: null, intro: 'Visitors, messages and what changed recently.', phase: 9 },
   { slug: 'profile', label: 'Profile', icon: 'user-round', group: 'Content', intro: 'Name, hero line, email, social links, location and SEO.', phase: 5 },
   { slug: 'about', label: 'About', icon: 'align-left', group: 'Content', intro: 'The DESCRIPTION paragraph and the result numbers under it.', phase: 5 },
-  { slug: 'experience', label: 'Experience', icon: 'briefcase', group: 'Content', intro: 'Jobs in HISTORY: dates, commit line, highlights and stack.', phase: 5 },
+  { slug: 'experience', label: 'Experience', icon: 'briefcase', group: 'Content', intro: 'Jobs in HISTORY: dates, roles and promotions, commit lines, highlights and stack.', phase: 5 },
   { slug: 'education', label: 'Education', icon: 'graduation-cap', group: 'Content', intro: 'Degrees shown under EDUCATION.', phase: 5 },
   { slug: 'projects', label: 'Projects', icon: 'folder-git-2', group: 'Content', intro: 'Every project: featured on the homepage, archived, order and links.', phase: 5 },
   { slug: 'terminal', label: 'Terminal', icon: 'square-terminal', group: 'Content', intro: 'Commands in the KNOW MORE terminal and what they print.', phase: 5 },

@@ -34,8 +34,9 @@ export const results = [
 
 export const experience = [
   {
-    company: 'HashedIn by Deloitte', role: 'Software Engineer I', start: '2024-07', end: null, current: true, prefix: 'feat',
-    message: 'React 15 to 18 migration, Storybook component library',
+    company: 'HashedIn by Deloitte', role: 'Software Engineer I', start: '2024-07', end: null, current: true,
+    roles: [{ title: 'Software Engineer I', start: '2024-07' }],
+    commits: [{ prefix: 'feat', message: 'React 15 to 18 migration, Storybook component library' }],
     highlights: [
       'Migrated the CALHEERS medical insurance portal from React 15 to React 18',
       'Replaced Flux with Redux Toolkit and Thunk',
@@ -47,8 +48,9 @@ export const experience = [
     tech: ['React 18', 'Redux Toolkit', 'TypeScript', 'React Hook Form', 'Vite', 'Ant Design', 'Material UI', 'Storybook', 'SonarQube'],
   },
   {
-    company: 'The Digital Group Inc.', role: 'Associate Software Engineer', start: '2023-12', end: '2024-05', current: false, prefix: 'perf',
-    message: 'page load 1.88s to 602ms, reusable data-entry package',
+    company: 'The Digital Group Inc.', role: 'Associate Software Engineer', start: '2023-12', end: '2024-05', current: false,
+    roles: [{ title: 'Associate Software Engineer', start: '2023-12' }],
+    commits: [{ prefix: 'perf', message: 'page load 1.88s to 602ms, reusable data-entry package' }],
     highlights: [
       'Optimised Webpack builds and lazy-loaded heavy components',
       'Built a note-taking app with reminders and drag-and-drop',
@@ -58,8 +60,9 @@ export const experience = [
     tech: ['React', 'Webpack', 'Ag-Grid', 'Slate.js', 'dnd-kit', 'Material UI', 'Verdaccio', 'NestJS', 'GraphQL'],
   },
   {
-    company: 'Kreeti Technologies', role: 'Trainee Software Engineer', start: '2023-02', end: '2023-11', current: false, prefix: 'init',
-    message: 'Rails and React features with accessible UI',
+    company: 'Kreeti Technologies', role: 'Trainee Software Engineer', start: '2023-02', end: '2023-11', current: false,
+    roles: [{ title: 'Trainee Software Engineer', start: '2023-02' }],
+    commits: [{ prefix: 'init', message: 'Rails and React features with accessible UI' }],
     highlights: [
       'Built full-stack features with Ruby on Rails',
       'Wrote REST APIs and PostgreSQL-backed features',

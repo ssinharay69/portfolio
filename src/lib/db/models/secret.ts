@@ -1,5 +1,6 @@
 import 'server-only';
-import { Schema, model, models, type InferSchemaType, type Model } from 'mongoose';
+import { Schema, type InferSchemaType } from 'mongoose';
+import { defineModel } from './define';
 
 /**
  * Tokens the server needs (e.g. the Spotify refresh token, Phase 8). Kept apart from content,
@@ -14,4 +15,4 @@ const secretSchema = new Schema(
 );
 
 export type SecretDoc = InferSchemaType<typeof secretSchema>;
-export const Secret = (models.Secret as Model<SecretDoc> | undefined) ?? model('Secret', secretSchema);
+export const Secret = defineModel<SecretDoc>('Secret', secretSchema);

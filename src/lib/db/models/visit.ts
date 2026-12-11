@@ -1,5 +1,6 @@
 import 'server-only';
-import { Schema, model, models, type InferSchemaType, type Model } from 'mongoose';
+import { Schema, type InferSchemaType } from 'mongoose';
+import { defineModel } from './define';
 
 export const DEVICES = ['desktop', 'phone', 'tablet', 'other'] as const;
 
@@ -15,4 +16,4 @@ const visitSchema = new Schema(
 );
 
 export type VisitDoc = InferSchemaType<typeof visitSchema>;
-export const Visit = (models.Visit as Model<VisitDoc> | undefined) ?? model('Visit', visitSchema);
+export const Visit = defineModel<VisitDoc>('Visit', visitSchema);
