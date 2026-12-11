@@ -18,6 +18,8 @@ function describe(d: NowPlaying) {
   switch (d.state) {
     case 'playing':
       return `now playing: ${d.track.title} — ${d.track.artists}`;
+    case 'paused':
+      return `paused: ${d.track.title} — ${d.track.artists}`;
     case 'recent':
       return `last played: ${d.track.title} — ${d.track.artists}`;
     case 'offline':

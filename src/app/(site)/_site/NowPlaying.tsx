@@ -23,7 +23,8 @@ function delay(d: Data | null) {
 
 /**
  * The status bar's Spotify line, from /api/now-playing: what's playing, else the last track,
- * else "spotify unreachable". Never a sample track. Checks only while the tab is visible.
+ * else "spotify unreachable" (only after 3 failed checks in a row). Never a sample track.
+ * Checks only while the tab is visible.
  * Without JS it shows nothing; with reduced motion the little bars stay still.
  */
 export function NowPlaying() {
@@ -32,6 +33,7 @@ export function NowPlaying() {
   useEffect(() => {
     let stop = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let misses = 0; // offline answers in a row: one blip keeps the last track on screen
     const load = async () => {
       clearTimeout(timer);
       let next: Data | null = null;
@@ -42,7 +44,8 @@ export function NowPlaying() {
         } catch {
           next = { state: 'offline' };
         }
-        if (!stop) setData(next);
+        misses = next.state === 'offline' ? misses + 1 : 0;
+        if (!stop && (next.state !== 'offline' || misses >= 3)) setData(next);
       }
       if (!stop) timer = setTimeout(load, delay(next));
     };
@@ -78,6 +81,10 @@ export function NowPlaying() {
         <i />
       </span>
       <span className="k">now playing:</span> {title}
+    </span>
+  ) : data.state === 'paused' ? (
+    <span className="np">
+      <span className="k">paused:</span> {title}
     </span>
   ) : (
     <span className="np">

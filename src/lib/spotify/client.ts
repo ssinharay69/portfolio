@@ -20,6 +20,7 @@ const K = {
   access: 'spotify:access',
   state: 'spotify:state',
   account: 'spotify:account',
+  seen: 'spotify:seen', // the last track this site saw playing, and when
 };
 
 export function spotifyConfigured() {
@@ -131,6 +132,7 @@ export async function finishConnect(params: URLSearchParams, origin: string): Pr
     })
   );
   cache = null;
+  lastGood = null;
   return back('connected');
 }
 
@@ -138,6 +140,7 @@ export async function disconnect() {
   await connectDB();
   await Secret.deleteMany({ key: { $in: Object.values(K) } });
   cache = null;
+  lastGood = null;
 }
 
 export async function account(): Promise<{ name: string; connectedAt: string } | null> {
@@ -210,7 +213,7 @@ const toTrack = (t: SpotifyTrack): Track => ({
 async function api(path: string, token: string) {
   const res = await fetch(`https://api.spotify.com/v1${path}`, {
     headers: { Authorization: `Bearer ${token}` },
-    signal: AbortSignal.timeout(6000),
+    signal: AbortSignal.timeout(8000),
     cache: 'no-store',
   });
   if (res.status === 204) return null;
@@ -218,7 +221,18 @@ async function api(path: string, token: string) {
   return res.json();
 }
 
-/** Ask Spotify: playing now → else last played → else offline. Never invents a track. */
+type Now = {
+  is_playing?: boolean;
+  progress_ms?: number;
+  item?: (SpotifyTrack & { type?: string }) | null;
+} | null;
+type Recent = { items?: { track: SpotifyTrack; played_at: string }[] } | null;
+
+/**
+ * Ask Spotify: playing → paused (the track still loaded) → last played → offline.
+ * Both endpoints are asked at once, so one slow answer doesn't double the wait.
+ * Never invents a track.
+ */
 async function lookup(): Promise<{ data: NowPlaying; error?: string }> {
   await connectDB();
   let token: string | null;
@@ -228,40 +242,85 @@ async function lookup(): Promise<{ data: NowPlaying; error?: string }> {
     return { data: { state: 'offline' }, error: (err as Error).message };
   }
   if (!token) return { data: { state: 'off' } };
+  const [nowR, recentR] = await Promise.allSettled([
+    api('/me/player/currently-playing', token) as Promise<Now>,
+    api('/me/player/recently-played?limit=1', token) as Promise<Recent>,
+  ]);
+  if (nowR.status === 'rejected') {
+    // can't tell what's playing: don't guess from the history, let the caller keep the last answer
+    const error = (nowR.reason as Error).message;
+    console.error('[spotify]', error);
+    return { data: { state: 'offline' }, error };
+  }
+  const now = nowR.value;
+  const item = now?.item && now.item.type !== 'episode' ? now.item : null;
+  if (now?.is_playing && item) {
+    const track = toTrack(item);
+    await rememberSeen(track);
+    return {
+      data: {
+        state: 'playing',
+        track,
+        progressMs: now.progress_ms ?? 0,
+        durationMs: item.duration_ms ?? 0,
+      },
+    };
+  }
+  if (item) return { data: { state: 'paused', track: toTrack(item) } };
+
+  // Nothing active. Spotify's history only lists a song once it has been played through (or
+  // for a while), so a song you stopped halfway can be missing from it. Use whichever is newer:
+  // the history's top song, or the last song this site itself saw playing.
+  const last = recentR.status === 'fulfilled' ? recentR.value?.items?.[0] : undefined;
+  const seen = await readSeen();
+  if (seen && (!last || new Date(seen.at) > new Date(last.played_at))) {
+    return { data: { state: 'recent', track: seen.track, playedAt: seen.at } };
+  }
+  if (last)
+    return { data: { state: 'recent', track: toTrack(last.track), playedAt: last.played_at } };
+  return { data: { state: 'offline' } };
+}
+
+type Seen = { track: Track; at: string };
+
+async function readSeen(): Promise<Seen | null> {
   try {
-    const now = (await api('/me/player/currently-playing', token)) as {
-      is_playing?: boolean;
-      progress_ms?: number;
-      item?: SpotifyTrack & { type?: string };
-    } | null;
-    if (now?.is_playing && now.item && now.item.type !== 'episode') {
-      return {
-        data: {
-          state: 'playing',
-          track: toTrack(now.item),
-          progressMs: now.progress_ms ?? 0,
-          durationMs: now.item.duration_ms ?? 0,
-        },
-      };
-    }
-    const recent = (await api('/me/player/recently-played?limit=1', token)) as {
-      items?: { track: SpotifyTrack; played_at: string }[];
-    } | null;
-    const last = recent?.items?.[0];
-    if (last)
-      return { data: { state: 'recent', track: toTrack(last.track), playedAt: last.played_at } };
-    return { data: { state: 'offline' } };
-  } catch (err) {
-    console.error('[spotify]', (err as Error).message);
-    return { data: { state: 'offline' }, error: (err as Error).message };
+    return JSON.parse((await getSecret(K.seen)) ?? 'null') as Seen | null;
+  } catch {
+    return null;
   }
 }
 
-/** At most one Spotify lookup per 5 seconds per server instance, however many visitors ask. */
+/** Stored in the database (not memory) because Netlify starts fresh server instances often. */
+let seenCache: Seen | null = null;
+async function rememberSeen(track: Track) {
+  const same =
+    seenCache && seenCache.track.title === track.title && seenCache.track.artists === track.artists;
+  if (same && Date.now() - new Date(seenCache!.at).getTime() < 30_000) return; // at most every 30 s per song
+  seenCache = { track, at: new Date().toISOString() };
+  await setSecret(K.seen, JSON.stringify(seenCache));
+}
+
+/**
+ * At most one Spotify lookup per 5 seconds per server instance, however many visitors ask.
+ * If Spotify has a brief hiccup, the last good answer (up to 5 minutes old) is served instead
+ * of "unreachable", so one slow request doesn't wipe the status bar.
+ */
 const TTL = 5_000;
+const GRACE = 5 * 60_000;
 let cache: { at: number; value: Promise<{ data: NowPlaying; error?: string }> } | null = null;
+let lastGood: { at: number; data: NowPlaying } | null = null;
 
 export function nowPlaying() {
-  if (!cache || Date.now() - cache.at > TTL) cache = { at: Date.now(), value: lookup() };
+  if (!cache || Date.now() - cache.at > TTL) {
+    cache = {
+      at: Date.now(),
+      value: lookup().then((r) => {
+        if (r.data.state !== 'offline') lastGood = { at: Date.now(), data: r.data };
+        else if (lastGood && Date.now() - lastGood.at < GRACE) return { ...r, data: lastGood.data };
+        return r;
+      }),
+    };
+  }
   return cache.value;
 }
