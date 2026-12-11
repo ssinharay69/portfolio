@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import { BarChart3 } from 'lucide-react';
+import { BarChart3, Monitor, Smartphone, Tablet } from 'lucide-react';
 import { RANGES, type Analytics } from '@/lib/admin/analytics';
+import { cx } from '@/lib/cx';
 
 const fmt = new Intl.NumberFormat('en-IN');
 const shortDay = (key: string) =>
@@ -9,39 +10,55 @@ const shortDay = (key: string) =>
     month: 'short',
     timeZone: 'UTC',
   });
+const pct = (n: number, total: number) => `${Math.round((n / Math.max(1, total)) * 100)}%`;
 
-function change(now: number, before: number) {
-  if (before === 0) return now === 0 ? 'no change' : 'new this period';
-  const pct = Math.round(((now - before) / before) * 100);
-  return `${pct >= 0 ? '+' : ''}${pct}% vs previous ${pct === 0 ? '' : 'period'}`.trim();
+/** "+40% vs previous 30 days", or a plain sentence when there's nothing to compare with. */
+function change(now: number, before: number, range: number) {
+  if (before === 0) return { text: `none in the ${range} days before`, tone: '' };
+  const p = Math.round(((now - before) / before) * 100);
+  return {
+    text: `${p > 0 ? '+' : ''}${p}% vs previous ${range} days`,
+    tone: p > 0 ? 'up' : p < 0 ? 'down' : '',
+  };
 }
 
-/** Ranked list with a thin bar behind each row (one hue: it shows magnitude, not identity). */
+const DEVICE_ICONS = { desktop: Monitor, phone: Smartphone, tablet: Tablet } as const;
+
+/** Ranked list: label, count and share, with a thin bar under each row (one hue = magnitude). */
 function TopList({
   title,
   rows,
   total,
   label,
+  icon,
 }: {
   title: string;
   rows: Analytics['pages'];
   total: number;
   label?: (k: string) => string;
+  icon?: (k: string) => React.ReactNode;
 }) {
   const max = Math.max(1, ...rows.map((r) => r.n));
   return (
-    <div className="top">
+    <div className="toplist">
       <h3>{title}</h3>
       {rows.length ? (
         <ol>
           {rows.map((r) => (
-            <li
-              key={r.key}
-              title={`${fmt.format(r.n)} views · ${Math.round((r.n / total) * 100)}%`}
-            >
-              <span className="bar" style={{ width: `${(r.n / max) * 100}%` }} aria-hidden="true" />
-              <span className="name">{label ? label(r.key) : r.key}</span>
-              <span className="n">{fmt.format(r.n)}</span>
+            <li key={r.key}>
+              <div className="row">
+                <span className="name">
+                  {icon?.(r.key)}
+                  {label ? label(r.key) : r.key}
+                </span>
+                <span className="n">
+                  {fmt.format(r.n)}
+                  <span className="share">{pct(r.n, total)}</span>
+                </span>
+              </div>
+              <span className="track" aria-hidden="true">
+                <span className="fill" style={{ width: `${(r.n / max) * 100}%` }} />
+              </span>
             </li>
           ))}
         </ol>
@@ -55,33 +72,27 @@ function TopList({
 export function Visitors({ a, enabled }: { a: Analytics; enabled: boolean }) {
   const max = Math.max(1, ...a.days.map((d) => d.n));
   const peak = a.days.reduce((m, d) => (d.n > m.n ? d : m), a.days[0]);
-  const mid = a.days[Math.floor(a.days.length / 2)];
+  const today = a.days[a.days.length - 1];
+  const delta = change(a.total, a.previous, a.range);
+  const ticks = [0, Math.floor((a.days.length - 1) / 2), a.days.length - 1];
 
   return (
-    <section className="panel">
+    <section className="panel visitors">
       <div className="panel-h vis-h">
         <div>
           <h2>Visitors</h2>
-          <p>
-            {`Page views in the last ${a.range} days. No cookies or IP addresses; your own visits while signed in aren't counted.`}
-          </p>
+          <p>{`Real page views only. No cookies or IP addresses; your own visits while signed in aren't counted.`}</p>
         </div>
         <nav className="seg" aria-label="Date range">
           {RANGES.map((r) => (
-            <Link
-              key={r}
-              href={`/admin?range=${r}`}
-              aria-pressed={a.range === r}
-              aria-current={a.range === r ? 'page' : undefined}
-              scroll={false}
-            >
-              {r} days
+            <Link key={r} href={`/admin?range=${r}`} aria-pressed={a.range === r} scroll={false}>
+              {`${r} days`}
             </Link>
           ))}
         </nav>
       </div>
       {!enabled ? (
-        <p className="hint" style={{ padding: '10px 20px 0' }}>
+        <p className="hint vis-off">
           Counting is switched off in Settings, so no new visits are recorded.
         </p>
       ) : null}
@@ -91,7 +102,7 @@ export function Visitors({ a, enabled }: { a: Analytics; enabled: boolean }) {
           <div className="ic">
             <BarChart3 className="lucide" aria-hidden="true" />
           </div>
-          <b>No visits in the last {a.range} days</b>
+          <b>{`No visits in the last ${a.range} days`}</b>
           Page views appear here as people open the site.
         </div>
       ) : (
@@ -100,27 +111,34 @@ export function Visitors({ a, enabled }: { a: Analytics; enabled: boolean }) {
             <div>
               <div className="k">Page views</div>
               <div className="v">{fmt.format(a.total)}</div>
-              <div className="k">{change(a.total, a.previous)}</div>
+              <div className={cx('d', delta.tone)}>{delta.text}</div>
+            </div>
+            <div>
+              <div className="k">Today</div>
+              <div className="v">{fmt.format(today.n)}</div>
+              <div className="d">{shortDay(today.key)}</div>
             </div>
             <div>
               <div className="k">Busiest day</div>
               <div className="v">{fmt.format(peak.n)}</div>
-              <div className="k">{shortDay(peak.key)}</div>
+              <div className="d">{shortDay(peak.key)}</div>
             </div>
             <div>
-              <div className="k">Per day</div>
+              <div className="k">Daily average</div>
               <div className="v">{(a.total / a.range).toFixed(1)}</div>
-              <div className="k">average</div>
+              <div className="d">{`over ${a.range} days`}</div>
             </div>
           </div>
 
           <figure className="daychart">
             <figcaption>Page views per day</figcaption>
             <div className="plot">
-              <span className="ymax" aria-hidden="true">
-                {fmt.format(max)}
-              </span>
-              <div className={`cols${a.range > 30 ? 'dense' : ''}`}>
+              <div className="grid" aria-hidden="true">
+                <span data-v={fmt.format(max)} />
+                <span data-v={max % 2 === 0 ? fmt.format(max / 2) : ''} />
+                <span data-v="0" />
+              </div>
+              <div className={cx('cols', a.range > 30 && 'dense')}>
                 {a.days.map((d) => (
                   <div
                     className="col"
@@ -132,36 +150,18 @@ export function Visitors({ a, enabled }: { a: Analytics; enabled: boolean }) {
                       <span className="bar" style={{ height: `${(d.n / max) * 100}%` }} />
                     ) : null}
                     <span className="tip" aria-hidden="true">
-                      <b>{fmt.format(d.n)}</b> {d.n === 1 ? 'view' : 'views'} · {shortDay(d.key)}
+                      <b>{fmt.format(d.n)}</b>
+                      {` ${d.n === 1 ? 'view' : 'views'} · ${shortDay(d.key)}`}
                     </span>
                   </div>
                 ))}
               </div>
             </div>
             <div className="xaxis" aria-hidden="true">
-              <span>{shortDay(a.days[0].key)}</span>
-              <span>{shortDay(mid.key)}</span>
-              <span>{shortDay(a.days[a.days.length - 1].key)}</span>
+              {ticks.map((i) => (
+                <span key={i}>{i === a.days.length - 1 ? 'Today' : shortDay(a.days[i].key)}</span>
+              ))}
             </div>
-            <details className="as-table">
-              <summary>Show as a table</summary>
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">Day</th>
-                    <th scope="col">Views</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {a.days.map((d) => (
-                    <tr key={d.key}>
-                      <td>{shortDay(d.key)}</td>
-                      <td>{d.n}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </details>
           </figure>
 
           <div className="tops">
@@ -170,9 +170,18 @@ export function Visitors({ a, enabled }: { a: Analytics; enabled: boolean }) {
               title="Where visitors came from"
               rows={a.referrers}
               total={a.total}
-              label={(k) => k || 'direct / unknown'}
+              label={(k) => k || 'Direct / unknown'}
             />
-            <TopList title="Devices" rows={a.devices} total={a.total} />
+            <TopList
+              title="Devices"
+              rows={a.devices}
+              total={a.total}
+              label={(k) => k[0].toUpperCase() + k.slice(1)}
+              icon={(k) => {
+                const Icon = DEVICE_ICONS[k as keyof typeof DEVICE_ICONS];
+                return Icon ? <Icon className="lucide" aria-hidden="true" /> : null;
+              }}
+            />
           </div>
         </div>
       )}

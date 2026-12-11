@@ -1,4 +1,5 @@
 'use client';
+import { cx } from '@/lib/cx';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { AudioLines, Copy, Unplug } from 'lucide-react';
@@ -64,7 +65,7 @@ export function NowPlayingAdmin({ configured, account, live, redirect, result }:
     <>
       {note ? (
         <p
-          className={`hint${note.bad ? 'bad' : ''}`}
+          className={cx('hint', note.bad && 'bad')}
           role="status"
           style={{ margin: '0 0 14px', fontSize: 13 }}
         >

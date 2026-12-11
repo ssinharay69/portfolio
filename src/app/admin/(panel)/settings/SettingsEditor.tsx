@@ -1,4 +1,5 @@
 'use client';
+import { cx } from '@/lib/cx';
 import { useRef, useState, useTransition } from 'react';
 import { ExternalLink, FileText, Trash2, Upload } from 'lucide-react';
 import { removeResume, saveSwitches, uploadResume } from '@/lib/admin/actions';
@@ -115,7 +116,7 @@ export function SettingsEditor({
                 Open
               </a>
             ) : null}
-            <label className={`btn btn-s${busy ? 'is-busy' : ''}`}>
+            <label className={cx('btn btn-s', busy && 'is-busy')}>
               <Upload className="lucide" aria-hidden="true" />
               {resume ? 'Replace' : 'Upload PDF'}
               <input
@@ -142,11 +143,7 @@ export function SettingsEditor({
           </div>
         </div>
         {note ? (
-          <p
-            className={`hint${note.bad ? 'bad' : ''}`}
-            role="status"
-            style={{ margin: '10px 0 0' }}
-          >
+          <p className={cx('hint', note.bad && 'bad')} role="status" style={{ margin: '10px 0 0' }}>
             {note.text}
           </p>
         ) : null}

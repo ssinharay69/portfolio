@@ -4,8 +4,8 @@ import { usePathname } from 'next/navigation';
 
 /**
  * Counts one page view per page, privately:
- * - no cookie, no ID, no IP stored: just the page path, where the visitor came from (the site's
- *   host only, first page only) and a rough device type;
+ * - no cookie, no ID, no IP stored: just the page path, where the visitor came from (a ?ref= tag
+ *   or the referring site's host, first page only) and a rough device type;
  * - skipped entirely when analytics is off in Settings, and for visitors whose browser asks not
  *   to be tracked (Do Not Track / Global Privacy Control);
  * - sent with navigator.sendBeacon, which never delays the page and survives navigating away.
@@ -14,6 +14,27 @@ function device(): 'desktop' | 'phone' | 'tablet' {
   if (!matchMedia('(pointer: coarse)').matches) return 'desktop';
   const short = Math.min(screen.width, screen.height);
   return short < 600 ? 'phone' : 'tablet';
+}
+
+/**
+ * A tag on the shared link wins: /?ref=resume, or ?utm_source=linkedin. Apps (WhatsApp, email,
+ * the LinkedIn app) and PDFs don't tell the browser where a click came from, so a tag is the
+ * only way to know. Only the tag word is kept, then it is removed from the address bar so it
+ * isn't copied along when the visitor shares the page.
+ */
+function linkTag() {
+  const url = new URL(location.href);
+  const raw = url.searchParams.get('ref') ?? url.searchParams.get('utm_source');
+  if (raw === null) return null;
+  url.searchParams.delete('ref');
+  url.searchParams.delete('utm_source');
+  history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+  const tag = raw
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, '-')
+    .slice(0, 40);
+  return tag || null;
 }
 
 function externalReferrer() {
@@ -40,7 +61,7 @@ export function Beacon({ enabled }: { enabled: boolean }) {
     lastSent = { path, at: Date.now() };
     const body = JSON.stringify({
       path,
-      referrer: first.current ? externalReferrer() : null,
+      referrer: first.current ? (linkTag() ?? externalReferrer()) : null,
       device: device(),
     });
     first.current = false;
