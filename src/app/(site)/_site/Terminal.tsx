@@ -93,19 +93,78 @@ export function Terminal({ email, socials, commands, projects, hasResume }: Prop
       });
     };
 
-    // ---------- message: a short guided prompt (sending is switched on in Phase 6) ----------
+    // ---------- message: a short guided prompt, then POST /api/messages ----------
     const STEPS = [
       { key: 'name', ask: 'name:', check: (v: string) => (v.trim() ? '' : 'name: add your name') },
-      { key: 'email', ask: 'email:', check: (v: string) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) ? '' : 'email: use an address like name@domain.com') },
-      { key: 'about', ask: 'about (hire / freelance / hello):', check: (v: string) => (['hire', 'freelance', 'hello'].includes(v.trim().toLowerCase()) ? '' : 'about: type hire, freelance or hello') },
-      { key: 'message', ask: 'message:', check: (v: string) => (v.trim().length >= 10 ? '' : 'message: write at least a sentence') },
-      { key: 'confirm', ask: 'send it? (y/n)', check: (v: string) => (/^(y|n|yes|no)$/i.test(v.trim()) ? '' : 'type y or n') },
+      {
+        key: 'email',
+        ask: 'email:',
+        check: (v: string) =>
+          /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())
+            ? ''
+            : 'email: use an address like name@domain.com',
+      },
+      {
+        key: 'about',
+        ask: 'about (hire / freelance / hello):',
+        check: (v: string) =>
+          ['hire', 'freelance', 'hello'].includes(v.trim().toLowerCase())
+            ? ''
+            : 'about: type hire, freelance or hello',
+      },
+      {
+        key: 'message',
+        ask: 'message:',
+        check: (v: string) => (v.trim().length >= 10 ? '' : 'message: write at least a sentence'),
+      },
+      {
+        key: 'confirm',
+        ask: 'send it? (y/n)',
+        check: (v: string) => (/^(y|n|yes|no)$/i.test(v.trim()) ? '' : 'type y or n'),
+      },
     ];
     let flow: { step: number; data: Record<string, string> } | null = null;
     const askStep = () => (ps1.textContent = STEPS[flow!.step].ask);
     const endFlow = () => {
       flow = null;
       ps1.textContent = PS1;
+    };
+    const honeypot = box.querySelector<HTMLInputElement>('input[name="website"]')!;
+    let sending = false;
+    const send = async (d: Record<string, string>) => {
+      sending = true;
+      const status = line(span('sending…', 'dim'));
+      try {
+        const res = await fetch('/api/messages', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: d.name,
+            email: d.email,
+            about: d.about.toLowerCase(),
+            text: d.message,
+            website: honeypot.value,
+          }),
+        });
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        status.remove();
+        if (res.ok) line([span('sent. ', 'ok'), `thanks, ${d.name}. i'll reply to ${d.email}.`]);
+        else
+          line([
+            span(`${(body.error ?? 'could not send.').toLowerCase()} `, 'err'),
+            span('you can email me: ', 'dim'),
+            link(email, mailto(email)),
+          ]);
+      } catch {
+        status.remove();
+        line([
+          span('could not reach the server. ', 'err'),
+          span('you can email me: ', 'dim'),
+          link(email, mailto(email)),
+        ]);
+      } finally {
+        sending = false;
+      }
     };
     const stepInput = (value: string) => {
       const step = STEPS[flow!.step];
@@ -115,9 +174,10 @@ export function Terminal({ email, socials, commands, projects, hasResume }: Prop
       flow!.data[step.key] = value.trim();
       flow!.step += 1;
       if (flow!.step < STEPS.length) return void askStep();
-      if (/^n/i.test(flow!.data.confirm)) line(span('not sent. nothing was saved.', 'dim'));
-      else line([span('messages from here are not switched on yet, so nothing was sent. please email me: ', 'dim'), link(email, mailto(email))]);
+      const data = flow!.data;
       endFlow();
+      if (/^n/i.test(data.confirm)) line(span('not sent. nothing was saved.', 'dim'));
+      else void send(data);
     };
 
     // ---------- commands ----------
@@ -132,7 +192,10 @@ export function Terminal({ email, socials, commands, projects, hasResume }: Prop
           await navigator.clipboard.writeText(email);
           line([span('copied ', 'ok'), email]);
         } catch {
-          line([span('could not reach the clipboard. here it is: ', 'dim'), link(email, mailto(email))]);
+          line([
+            span('could not reach the clipboard. here it is: ', 'dim'),
+            link(email, mailto(email)),
+          ]);
         }
       },
       resume() {
@@ -142,7 +205,11 @@ export function Terminal({ email, socials, commands, projects, hasResume }: Prop
       projects() {
         projects.forEach((p) => {
           const href = p.liveUrl ?? p.codeUrl;
-          line([span(p.kind, 'k'), href ? link(`${p.name}/`, href) : `${p.name}/`, href ? '' : span('  private', 'dim')]);
+          line([
+            span(p.kind, 'k'),
+            href ? link(`${p.name}/`, href) : `${p.name}/`,
+            href ? '' : span('  private', 'dim'),
+          ]);
         });
         line(['all projects: ', link('/projects', '/projects')]);
       },
@@ -163,6 +230,7 @@ export function Terminal({ email, socials, commands, projects, hasResume }: Prop
     const run = async (raw: string) => {
       const value = raw.replace(/\s+$/, '');
       if (flow) return stepInput(value);
+      if (sending) return void line(span('still sending the message…', 'dim'));
       echo(value);
       if (!value.trim()) return;
       history.push(value);
@@ -171,7 +239,12 @@ export function Terminal({ email, socials, commands, projects, hasResume }: Prop
       const key = ALIASES[name.toLowerCase()] ?? name.toLowerCase();
       const cmd = byName.get(key);
       if (key === 'sudo' && cmd && args.join(' ') !== 'hire-me') {
-        return void line(span('visitor is not in the sudoers file. this incident will be reported (to no one).', 'dim'));
+        return void line(
+          span(
+            'visitor is not in the sudoers file. this incident will be reported (to no one).',
+            'dim'
+          )
+        );
       }
       if (cmd?.builtIn && BUILTIN[key]) return void (await BUILTIN[key]());
       if (cmd) return printStored(cmd.output);
@@ -188,7 +261,7 @@ export function Terminal({ email, socials, commands, projects, hasResume }: Prop
         input.dispatchEvent(new Event('input'));
         run(v);
       },
-      on,
+      on
     );
 
     input.addEventListener(
@@ -196,7 +269,9 @@ export function Terminal({ email, socials, commands, projects, hasResume }: Prop
       (e) => {
         if (e.key === 'Tab' && !flow && input.value) {
           e.preventDefault();
-          const names = visible.map((c) => c.name).filter((n) => n.startsWith(input.value.toLowerCase()));
+          const names = visible
+            .map((c) => c.name)
+            .filter((n) => n.startsWith(input.value.toLowerCase()));
           if (names.length === 1) input.value = names[0];
           else if (names.length > 1) {
             echo(input.value);
@@ -215,7 +290,10 @@ export function Terminal({ email, socials, commands, projects, hasResume }: Prop
           out.replaceChildren();
         } else if (e.key.toLowerCase() === 'c' && e.ctrlKey && !getSelection()?.toString()) {
           e.preventDefault();
-          line([span(`${flow ? STEPS[flow.step].ask : PS1} `, 'ps1'), span(`${input.value}^C`, 'in')]);
+          line([
+            span(`${flow ? STEPS[flow.step].ask : PS1} `, 'ps1'),
+            span(`${input.value}^C`, 'in'),
+          ]);
           input.value = '';
           if (flow) {
             line(span('cancelled.', 'dim'));
@@ -223,7 +301,7 @@ export function Terminal({ email, socials, commands, projects, hasResume }: Prop
           }
         }
       },
-      on,
+      on
     );
 
     // ---------- block caret: monospace, so x = cursor index × char width − scroll ----------
@@ -240,7 +318,9 @@ export function Terminal({ email, socials, commands, projects, hasResume }: Prop
       const i = input.selectionStart ?? input.value.length;
       tcaret.style.transform = `translateX(${Math.max(0, i * charW - input.scrollLeft)}px)`;
     };
-    (['input', 'keyup', 'click', 'select', 'focus'] as const).forEach((ev) => input.addEventListener(ev, () => requestAnimationFrame(placeCaret), on));
+    (['input', 'keyup', 'click', 'select', 'focus'] as const).forEach((ev) =>
+      input.addEventListener(ev, () => requestAnimationFrame(placeCaret), on)
+    );
     input.addEventListener(
       'input',
       () => {
@@ -248,7 +328,7 @@ export function Terminal({ email, socials, commands, projects, hasResume }: Prop
         clearTimeout(typingTimer);
         typingTimer = setTimeout(() => tcaret.classList.remove('typing'), 600);
       },
-      on,
+      on
     );
     document.fonts.ready.then(() => {
       setCharW();
@@ -279,9 +359,11 @@ export function Terminal({ email, socials, commands, projects, hasResume }: Prop
         e.stopPropagation();
         setMin(!box.classList.contains('min'));
       },
-      on,
+      on
     );
-    box.querySelector('.shell-bar')!.addEventListener('click', () => box.classList.contains('min') && setMin(false), on);
+    box
+      .querySelector('.shell-bar')!
+      .addEventListener('click', () => box.classList.contains('min') && setMin(false), on);
     try {
       if (localStorage.getItem('devfolio-shell-min') === '1') setMin(true, false);
     } catch {}
@@ -290,10 +372,15 @@ export function Terminal({ email, socials, commands, projects, hasResume }: Prop
     box.addEventListener(
       'pointerenter',
       (e) => {
-        if (box.classList.contains('min') || e.pointerType !== 'mouse' || getSelection()?.toString()) return;
+        if (
+          box.classList.contains('min') ||
+          e.pointerType !== 'mouse' ||
+          getSelection()?.toString()
+        )
+          return;
         input.focus({ preventScroll: true });
       },
-      on,
+      on
     );
     box.addEventListener(
       'click',
@@ -301,7 +388,7 @@ export function Terminal({ email, socials, commands, projects, hasResume }: Prop
         if ((e.target as Element).closest('a, button') || getSelection()?.toString()) return;
         input.focus({ preventScroll: true });
       },
-      on,
+      on
     );
 
     // clickable commands are typed out quickly, then run (instant with reduced motion)
@@ -325,10 +412,17 @@ export function Terminal({ email, socials, commands, projects, hasResume }: Prop
       typing = false;
       await run(cmd);
     };
-    box.querySelectorAll<HTMLButtonElement>('.chips button').forEach((b) => b.addEventListener('click', () => typeAndRun(b.dataset.cmd!), on));
+    box
+      .querySelectorAll<HTMLButtonElement>('.chips button')
+      .forEach((b) => b.addEventListener('click', () => typeAndRun(b.dataset.cmd!), on));
     window.addEventListener('df:run', (e) => typeAndRun((e as CustomEvent<string>).detail), on);
 
-    const today = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    const today = new Date().toLocaleDateString('en-GB', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
     out.replaceChildren();
     line(span(`Last login: ${today} on devfolio`, 'dim'));
     line('type help, or click a command below.');
@@ -363,7 +457,13 @@ export function Terminal({ email, socials, commands, projects, hasResume }: Prop
         <span aria-hidden="true">visitor@devfolio: ~</span>
         <span className="bar-r">
           <span aria-hidden="true">zsh</span>
-          <button type="button" className="shell-min" aria-expanded="true" aria-controls="shell-body" aria-label="Minimise terminal" />
+          <button
+            type="button"
+            className="shell-min"
+            aria-expanded="true"
+            aria-controls="shell-body"
+            aria-label="Minimise terminal"
+          />
         </span>
       </div>
       <div className="shell-body" id="shell-body">
@@ -373,7 +473,12 @@ export function Terminal({ email, socials, commands, projects, hasResume }: Prop
             {PS1}
           </label>
           <span className="shell-field">
-            <input id="shell-input" spellCheck={false} autoCapitalize="off" aria-describedby="shell-help" />
+            <input
+              id="shell-input"
+              spellCheck={false}
+              autoCapitalize="off"
+              aria-describedby="shell-help"
+            />
             <span className="tcaret" aria-hidden="true" />
           </span>
         </form>
@@ -387,8 +492,16 @@ export function Terminal({ email, socials, commands, projects, hasResume }: Prop
             ))}
         </div>
       </div>
+      {/* honeypot: hidden from people and screen readers; bots that fill every field give themselves away */}
+      <div className="hp" aria-hidden="true">
+        <label>
+          Website
+          <input name="website" tabIndex={-1} autoComplete="off" defaultValue="" />
+        </label>
+      </div>
       <p id="shell-help" className="sr-only">
-        Type a command and press Enter. Type help to list commands. Tab completes, arrow keys recall history.
+        Type a command and press Enter. Type help to list commands. Tab completes, arrow keys recall
+        history.
       </p>
     </div>
   );

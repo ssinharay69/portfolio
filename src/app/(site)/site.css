@@ -229,3 +229,6 @@ html:has(.df) { -webkit-text-size-adjust: 100%; background: #0a0a0a; }
   .status > span { padding: 0 10px; }
   .status .loc { display: none; }
 }
+
+/* terminal honeypot: off-screen, not display:none (some bots skip hidden fields) */
+.shell .hp { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }

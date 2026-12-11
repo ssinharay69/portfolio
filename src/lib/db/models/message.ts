@@ -2,9 +2,11 @@ import 'server-only';
 import { Schema, type InferSchemaType } from 'mongoose';
 import { defineModel } from './define';
 
-export const MESSAGE_TOPICS = ['hire', 'freelance', 'hello'] as const;
+import { MESSAGE_TOPICS } from '@/lib/messages/schema';
 
-/** A message sent with the terminal's `message` command (Phase 6). */
+export { MESSAGE_TOPICS };
+
+/** A message sent with the terminal's `message` command. */
 const messageSchema = new Schema(
   {
     name: { type: String, required: true, maxlength: 120 },
@@ -14,8 +16,10 @@ const messageSchema = new Schema(
     read: { type: Boolean, default: false, index: true },
     archived: { type: Boolean, default: false },
     emailed: { type: Boolean, default: false }, // did the notification email go out?
+    // sha256 of the sender's IP + AUTH_SECRET: lets the rate limit count repeat senders without storing the IP itself
+    ipHash: { type: String, default: null, index: true },
   },
-  { timestamps: true, collection: 'messages' },
+  { timestamps: true, collection: 'messages' }
 );
 
 export type MessageDoc = InferSchemaType<typeof messageSchema>;

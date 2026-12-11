@@ -4,7 +4,7 @@ import { SECTIONS, sectionBySlug } from '../../sections';
 
 export function generateStaticParams() {
   // sections with an editor have their own route; this page covers the ones still to come
-  return SECTIONS.filter((s) => s.slug && s.phase > 5).map((s) => ({ section: s.slug }));
+  return SECTIONS.filter((s) => s.slug && s.phase > 6).map((s) => ({ section: s.slug }));
 }
 
 /** Placeholder for each section until its editor is built (the phase is named honestly). */

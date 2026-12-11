@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { ExternalLink, Github, LogOut } from 'lucide-react';
 import { currentAdmin, signOut } from '@/auth';
+import { unreadCount } from '@/lib/admin/load';
 import { Crumbs, SideNav } from './SideNav';
 
 /**
@@ -12,6 +13,7 @@ import { Crumbs, SideNav } from './SideNav';
 async function Gate({ children }: { children: React.ReactNode }) {
   const admin = await currentAdmin();
   if (!admin) redirect('/admin/sign-in');
+  const unread = await unreadCount();
 
   async function doSignOut() {
     'use server';
@@ -30,11 +32,15 @@ async function Gate({ children }: { children: React.ReactNode }) {
             <span>Admin</span>
           </div>
         </div>
-        <SideNav />
+        <SideNav counts={{ messages: unread }} />
         <div className="me">
           <div className="av">
-            {/* eslint-disable-next-line @next/next/no-img-element -- tiny GitHub avatar, no optimisation needed */}
-            {admin.image ? <img src={admin.image} alt="" width={30} height={30} /> : <Github className="lucide" aria-hidden="true" />}
+            {admin.image ? (
+              // eslint-disable-next-line @next/next/no-img-element -- tiny GitHub avatar, no optimisation needed
+              <img src={admin.image} alt="" width={30} height={30} />
+            ) : (
+              <Github className="lucide" aria-hidden="true" />
+            )}
           </div>
           <div className="who">
             Signed in with GitHub<b>{admin.login}</b>

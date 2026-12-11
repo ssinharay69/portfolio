@@ -8,6 +8,7 @@ import {
   Education,
   Project,
   Command,
+  Message,
   jobHistory,
 } from '@/lib/db/models';
 import { COMMIT_PREFIXES } from './schemas';
@@ -144,4 +145,44 @@ export async function loadCommands(): Promise<CommandsDraft> {
       hidden: c.hidden ?? false,
     })),
   };
+}
+
+export type MessageRow = {
+  id: string;
+  name: string;
+  email: string;
+  about: string;
+  text: string;
+  read: boolean;
+  archived: boolean;
+  emailed: boolean;
+  createdAt: string; // ISO
+};
+
+/** Every message, newest first (the inbox and archive are filtered in the page). */
+export async function loadMessages(): Promise<MessageRow[]> {
+  await ready();
+  const rows = await Message.find().sort({ createdAt: -1 }).limit(500).lean();
+  return rows.map((m) => ({
+    id: String(m._id),
+    name: m.name,
+    email: m.email,
+    about: m.about,
+    text: m.text,
+    read: m.read ?? false,
+    archived: m.archived ?? false,
+    emailed: m.emailed ?? false,
+    createdAt: new Date(m.createdAt).toISOString(),
+  }));
+}
+
+/** Unread messages in the inbox, for the sidebar badge. 0 if the database can't be reached. */
+export async function unreadCount(): Promise<number> {
+  await connection();
+  try {
+    await connectDB();
+    return await Message.countDocuments({ read: false, archived: false });
+  } catch {
+    return 0;
+  }
 }

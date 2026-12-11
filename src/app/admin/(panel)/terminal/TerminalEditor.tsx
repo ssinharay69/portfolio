@@ -13,7 +13,7 @@ const BUILT_IN_NOTE: Record<string, string> = {
   email: 'Copies your email address (from Profile) to the clipboard.',
   resume: 'Links the resume PDF. Uploading arrives with Settings in Phase 7; until then it says the resume isn’t uploaded.',
   projects: 'Lists the featured projects from Projects.',
-  message: 'Asks for a name, email and message. Saving to Messages arrives in Phase 6; until then it points visitors to your email.',
+  message: 'Asks for a name, email, topic and message, then saves it to Messages (and emails you when Resend is set up).',
 };
 const blank: CommandDraft = { name: '', help: '', output: '', builtIn: false, showButton: false, hidden: false };
 
