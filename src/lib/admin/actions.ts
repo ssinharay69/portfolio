@@ -350,3 +350,16 @@ export async function removeResume(): Promise<ResumeResult> {
     return { ok: false, message: 'The resume could not be removed. Try again.' };
   }
 }
+
+/* ---------- Now playing ---------- */
+export async function disconnectSpotify(): Promise<{ ok: boolean; message?: string }> {
+  if (!(await currentAdmin())) return { ok: false, message: 'Your session ended. Sign in again.' };
+  try {
+    const { disconnect } = await import('@/lib/spotify/client');
+    await disconnect();
+    return { ok: true };
+  } catch (err) {
+    console.error('[admin] spotify disconnect failed', err);
+    return { ok: false, message: 'Could not disconnect. Try again.' };
+  }
+}

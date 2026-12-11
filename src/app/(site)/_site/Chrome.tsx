@@ -1,13 +1,16 @@
 import Link from 'next/link';
 import type { SiteSettings } from '@/lib/data';
 import { isoDay } from './format';
+import { NowPlaying } from './NowPlaying';
 
 /** The man-page header: section name, the brand mark (home link), the manual name. */
 export function ManHead({ section, right }: { section: string; right: string }) {
   return (
     <header className="manhead glass">
       <span>{section}</span>
-      <Link href="/" aria-label="Devfolio home">&lt;Devfolio /&gt;</Link>
+      <Link href="/" aria-label="Devfolio home">
+        &lt;Devfolio /&gt;
+      </Link>
       <span>{right}</span>
     </header>
   );
@@ -26,15 +29,12 @@ export function ManFoot({ settings, page }: { settings: SiteSettings; page: stri
   );
 }
 
-/**
- * The vim-like status line. Live "now playing" is built in Phase 8 (Spotify).
- * Until then it says plainly that it isn't connected: no sample or fake track.
- */
+/** The vim-like status line, with the live Spotify line when it's switched on in Settings. */
 export function StatusBar({ settings }: { settings: SiteSettings }) {
   return (
     <div className="status glass">
       <span className="mode">NORMAL</span>
-      <span className="grow">{settings.showNowPlaying ? 'now playing: spotify not connected yet' : ''}</span>
+      <span className="grow">{settings.showNowPlaying ? <NowPlaying /> : null}</span>
       {settings.location ? <span className="loc">{settings.location}</span> : null}
     </div>
   );

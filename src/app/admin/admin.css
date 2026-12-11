@@ -229,3 +229,9 @@ body:has(.dfa) { margin: 0; background: #0b0b0c; }
 .dfa .file-in { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
 .hint.bad { color: var(--red); }
 .g1 { display: grid; gap: 18px; }
+
+/* now playing setup */
+.steps { margin: 0; padding-left: 20px; display: grid; gap: 10px; color: var(--text-2); }
+.steps a { color: var(--blue-2); }
+.copy-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.copy-row code { background: var(--field); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; overflow-wrap: anywhere; }
