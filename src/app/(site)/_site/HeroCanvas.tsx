@@ -2,15 +2,27 @@
 import { useEffect, useRef } from 'react';
 
 /**
- * The page-wide smoke (a small WebGL noise shader) and the ASCII 3D `</>` mark in the hero.
+ * The ASCII 3D `</>` mark in the hero.
  * three.js is loaded only here, after the page is interactive, so it never blocks first paint.
- * - No WebGL: both canvases stay empty and the static CSS gradient shows instead.
+ *
+ * How it draws, all on the GPU (no pixel read-back, no per-character canvas calls):
+ * 1. the 3D mark renders into a tiny target, one pixel per character cell;
+ * 2. a full-screen shader turns each cell's brightness into a character from a glyph atlas,
+ *    tinted green to blue, and pushes characters away from the pointer.
+ *
+ * - No WebGL: the canvas stays empty; the hero text stands on its own.
  * - Reduced motion: one still frame; the light follows the pointer but nothing animates.
- * - Off screen: the mark stops rendering; the smoke drifts at ~30fps.
+ * - Off screen or tab hidden: nothing renders.
  */
+const CHARS = ' .:-=+*#%@';
+const TINTS = 8;
+const CW = 7; // character cell, CSS px
+const CH = 12;
+const SCATTER = 120; // pointer push radius, CSS px
+const PUSH = 38; // how far characters fly at the centre, CSS px (fits the shader's ±6 × ±4 cell search)
+
 export function HeroCanvas({ label }: { label: string }) {
-  const smokeRef = useRef<HTMLCanvasElement>(null);
-  const asciiRef = useRef<HTMLCanvasElement>(null);
+  const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     let disposed = false;
@@ -21,12 +33,9 @@ export function HeroCanvas({ label }: { label: string }) {
         import('three/examples/jsm/loaders/FontLoader.js'),
         import('three/examples/jsm/geometries/TextGeometry.js'),
       ]);
-      const smokeCanvas = smokeRef.current;
-      const out = asciiRef.current;
-      if (disposed || !smokeCanvas || !out) return;
+      const out = ref.current;
+      if (disposed || !out) return;
       const stage = out.parentElement as HTMLElement;
-      const ctx = out.getContext('2d');
-      if (!ctx) return;
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const ac = new AbortController();
       const on = { signal: ac.signal };
@@ -34,83 +43,19 @@ export function HeroCanvas({ label }: { label: string }) {
       const vis = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
       vis.observe(stage);
 
-      /* ---------- smoke: fbm noise shader, rendered small and scaled up ---------- */
-      const gl = smokeCanvas.getContext('webgl', { antialias: false, alpha: false, premultipliedAlpha: false });
-      let smokeU: Record<'r' | 't' | 'm' | 'bt', WebGLUniformLocation | null> | null = null;
-      if (gl) {
-        const vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }';
-        const fs = `precision mediump float;
-          uniform vec2 r; uniform float t; uniform vec2 m; uniform float bt;
-          float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
-          float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
-            return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
-          float fbm(vec2 p){ float v=0., a=.5; for(int k=0;k<5;k++){ v+=a*n(p); p=p*2.03+vec2(1.7,9.2); a*=.5; } return v; }
-          float fbm2(vec2 p){ float v=0., a=.5; for(int k=0;k<2;k++){ v+=a*n(p); p=p*2.03+vec2(1.7,9.2); a*=.5; } return v*1.33; }
-          void main(){
-            vec2 uv = gl_FragCoord.xy / r; vec2 q = uv * vec2(r.x/r.y, 1.) * 1.6;
-            q += (m - .5) * .35;
-            float soft = 1. - smoothstep(bt - .015, bt + .015, uv.y);
-            float a = mix(fbm(q + vec2(t*.06, -t*.035)), fbm2(q*.7 + vec2(t*.06, -t*.035)), soft);
-            float b = mix(fbm(q*1.3 + vec2(-t*.05, t*.04) + a*1.8), fbm2(q*.9 + vec2(-t*.05, t*.04) + a*1.2), soft);
-            vec3 base  = vec3(.016,.078,.098);
-            vec3 green = vec3(.03,.42,.21);
-            vec3 blue  = vec3(.02,.36,.5);
-            float g = smoothstep(.3,.85, a) * (1.15 - uv.x*.55);
-            float bl = smoothstep(.32,.9, b) * (.55 + uv.x*.7);
-            vec3 c = base + green*g + blue*bl;
-            c *= .85 + .15*smoothstep(0.,.6, uv.y);
-            gl_FragColor = vec4(c, 1.);
-          }`;
-        const sh = (type: number, src: string) => {
-          const s = gl.createShader(type)!;
-          gl.shaderSource(s, src);
-          gl.compileShader(s);
-          return s;
-        };
-        const prog = gl.createProgram()!;
-        gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs));
-        gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
-        gl.linkProgram(prog);
-        gl.useProgram(prog);
-        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-        const loc = gl.getAttribLocation(prog, 'p');
-        gl.enableVertexAttribArray(loc);
-        gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-        smokeU = { r: gl.getUniformLocation(prog, 'r'), t: gl.getUniformLocation(prog, 't'), m: gl.getUniformLocation(prog, 'm'), bt: gl.getUniformLocation(prog, 'bt') };
-      }
-      const SMOKE_SCALE = 0.25;
-      const band = document.querySelector('.band');
-      let mx = 0.5;
-      let my = 0.5;
-      let smx = 0.5;
-      let smy = 0.5;
-      const drawSmoke = (time: number) => {
-        if (!gl || !smokeU) return;
-        smx += (mx - smx) * 0.03;
-        smy += (my - smy) * 0.03;
-        gl.uniform2f(smokeU.r, smokeCanvas.width, smokeCanvas.height);
-        gl.uniform1f(smokeU.t, time);
-        gl.uniform2f(smokeU.m, smx, smy);
-        const top = band ? band.getBoundingClientRect().top : innerHeight;
-        gl.uniform1f(smokeU.bt, Math.min(1, Math.max(0, 1 - top / innerHeight)));
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
-      };
-
-      /* ---------- 3D mark, rendered into a tiny target: one pixel per character cell ---------- */
       let renderer: InstanceType<typeof THREE.WebGLRenderer>;
       try {
-        renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'high-performance' });
+        renderer = new THREE.WebGLRenderer({ canvas: out, antialias: false, alpha: true, powerPreference: 'high-performance' });
       } catch {
-        // no WebGL for the mark: keep whatever smoke we have, skip the ASCII
-        const still = () => drawSmoke(12);
-        still();
         cleanup = () => {
           ac.abort();
           vis.disconnect();
         };
-        return;
+        return; // no WebGL: leave the canvas empty
       }
+      renderer.setClearColor(0x000000, 0);
+
+      /* ---------- the 3D scene ---------- */
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
       camera.position.set(0, 0, 14);
@@ -121,35 +66,42 @@ export function HeroCanvas({ label }: { label: string }) {
       scene.add(light, blue, new THREE.AmbientLight(0x0b3a40, 0.25));
 
       let mesh: InstanceType<typeof THREE.Mesh> | null = null;
-      const heroX = () => (innerWidth < 640 ? 0 : innerWidth < 1100 ? 1.6 : 3.2);
+      let markW = 1;
+      let markH = 1;
+      /**
+       * Size and place the mark as a share of the hero, so it keeps the same proportion on every screen.
+       * Wide hero: about half its width, right of centre. Tall hero (phones): most of the width,
+       * centred in the space above the name.
+       */
       const placeMark = () => {
         if (!mesh) return;
-        const phone = innerWidth < 640;
-        mesh.position.set(heroX(), phone ? 2.2 : 0, 0);
-        mesh.scale.setScalar(phone ? 0.62 : 1);
+        const visH = 2 * Math.tan((camera.fov * Math.PI) / 360) * camera.position.z; // world units at z = 0
+        const visW = visH * camera.aspect;
+        const wide = camera.aspect >= 1.15;
+        const scale = wide
+          ? Math.min((visW * 0.5) / markW, (visH * 0.62) / markH)
+          : Math.min((visW * 0.86) / markW, (visH * 0.4) / markH);
+        mesh.scale.setScalar(scale);
+        if (wide) mesh.position.set(visW * 0.16, visH * 0.04, 0);
+        else mesh.position.set(0, visH * 0.2, 0);
       };
 
-      /* ---------- glyph atlas: characters × colour tints, drawn once ---------- */
-      const CHARS = ' .:-=+*#%@';
-      const TINTS = 8;
-      const CW = 7;
-      const CH = 12;
-      const family = getComputedStyle(stage).fontFamily;
+      /* ---------- glyph atlas: characters across, tints down ---------- */
+      const atlasCanvas = document.createElement('canvas');
+      const atlas = new THREE.CanvasTexture(atlasCanvas);
+      atlas.flipY = false;
+      atlas.generateMipmaps = false;
+      atlas.minFilter = THREE.LinearFilter;
+      atlas.magFilter = THREE.LinearFilter;
       const G = [0x34, 0xd3, 0x99];
       const B = [0x4c, 0xc4, 0xe4];
-      let atlas: HTMLCanvasElement;
-      let dpr = 1;
-      let cols = 0;
-      let rows = 0;
-      let target: import("three").WebGLRenderTarget | null = null;
-      let pixels = new Uint8Array(0);
-      const buildAtlas = () => {
-        atlas = document.createElement('canvas');
-        atlas.width = CHARS.length * CW * dpr;
-        atlas.height = TINTS * CH * dpr;
-        const a = atlas.getContext('2d')!;
-        a.scale(dpr, dpr);
-        a.font = `600 11px ${family}`;
+      const buildAtlas = (dpr: number) => {
+        atlasCanvas.width = CHARS.length * CW * dpr;
+        atlasCanvas.height = TINTS * CH * dpr;
+        const a = atlasCanvas.getContext('2d')!;
+        a.setTransform(dpr, 0, 0, dpr, 0, 0);
+        a.clearRect(0, 0, CHARS.length * CW, TINTS * CH);
+        a.font = `600 11px ${getComputedStyle(stage).fontFamily}`;
         a.textBaseline = 'middle';
         a.textAlign = 'center';
         for (let ti = 0; ti < TINTS; ti++) {
@@ -157,86 +109,124 @@ export function HeroCanvas({ label }: { label: string }) {
           a.fillStyle = `rgb(${G.map((g, i) => Math.round(g + (B[i] - g) * k)).join(',')})`;
           for (let ci = 1; ci < CHARS.length; ci++) a.fillText(CHARS[ci], ci * CW + CW / 2, ti * CH + CH / 2 + 1);
         }
+        atlas.needsUpdate = true;
       };
+
+      /* ---------- the ASCII pass ---------- */
+      let target = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+      const uniforms = {
+        tScene: { value: target.texture },
+        tAtlas: { value: atlas },
+        grid: { value: new THREE.Vector2(1, 1) }, // cols, rows
+        cell: { value: new THREE.Vector2(CW, CH) },
+        size: { value: new THREE.Vector2(1, 1) }, // stage, CSS px
+        dpr: { value: 1 },
+        ptr: { value: new THREE.Vector2(-1e4, -1e4) }, // CSS px, top-left origin
+        pull: { value: 0 },
+      };
+      const quad = new THREE.Mesh(
+        new THREE.PlaneGeometry(2, 2),
+        new THREE.ShaderMaterial({
+          uniforms,
+          transparent: true,
+          premultipliedAlpha: true, // the shader outputs premultiplied colour
+          depthTest: false,
+          depthWrite: false,
+          vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+          fragmentShader: `
+            uniform sampler2D tScene; uniform sampler2D tAtlas;
+            uniform vec2 grid; uniform vec2 cell; uniform vec2 size; uniform float dpr;
+            uniform vec2 ptr; uniform float pull;
+            const float NC = ${CHARS.length}.0; const float NT = ${TINTS}.0;
+            const float R = ${SCATTER}.0; const float PUSH = ${PUSH}.0;
+
+            // the character for cell c, sampled at 'local' (0..1 inside the cell); premultiplied colour
+            vec4 glyph(vec2 c, vec2 local) {
+              if (c.x < 0. || c.y < 0. || c.x >= grid.x || c.y >= grid.y) return vec4(0.);
+              vec3 s = texture2D(tScene, vec2((c.x + .5) / grid.x, 1. - (c.y + .5) / grid.y)).rgb;
+              float lum = dot(s, vec3(.3, .59, .11));
+              if (lum < .035) return vec4(0.);
+              float ci = min(NC - 1., 1. + floor(pow(lum, .8) * (NC - 1.)));
+              float ti = min(NT - 1., floor(s.b / (s.g + s.b + .004) * 1.6 * (NT - 1.) + .5));
+              vec4 g = texture2D(tAtlas, vec2((ci + local.x) / NC, (ti + local.y) / NT));
+              float a = g.a * (.45 + .55 * min(1., lum * 1.4));
+              return vec4(g.rgb * a, a);
+            }
+            // how far the pointer shoves the character whose cell centre is at q
+            vec2 shove(vec2 q) {
+              vec2 d = q - ptr; float dist = length(d);
+              if (dist >= R || dist < .5) return vec2(0.);
+              return d / dist * pow(1. - dist / R, 2.) * PUSH * pull;
+            }
+
+            void main(){
+              vec2 p = vec2(gl_FragCoord.x, size.y * dpr - gl_FragCoord.y) / dpr;   // CSS px, top-left origin
+              vec2 c0 = floor(p / cell);
+              vec4 col = vec4(0.);
+              if (pull < .01 || length(p - ptr) > R + PUSH + cell.x) {
+                col = glyph(c0, fract(p / cell));
+              } else {
+                // near the pointer whole characters fly outward: find any neighbour cell that landed here
+                for (int j = -4; j <= 4; j++) {
+                  for (int i = -6; i <= 6; i++) {
+                    vec2 c = c0 + vec2(float(i), float(j));
+                    vec2 o = c * cell;
+                    vec2 q = p - o - shove(o + cell * .5);
+                    if (q.x < 0. || q.y < 0. || q.x >= cell.x || q.y >= cell.y) continue;
+                    vec4 g = glyph(c, q / cell);
+                    if (g.a > col.a) col = g;
+                  }
+                }
+              }
+              if (col.a < .01) discard;
+              gl_FragColor = col;
+            }`,
+        }),
+      );
+      const asciiScene = new THREE.Scene();
+      asciiScene.add(quad);
+      const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
       const resize = () => {
         const r = stage.getBoundingClientRect();
-        dpr = Math.min(devicePixelRatio || 1, 2);
-        out.width = Math.round(r.width * dpr);
-        out.height = Math.round(r.height * dpr);
-        smokeCanvas.width = Math.max(64, Math.round(innerWidth * SMOKE_SCALE));
-        smokeCanvas.height = Math.max(64, Math.round(innerHeight * SMOKE_SCALE));
-        if (gl) gl.viewport(0, 0, smokeCanvas.width, smokeCanvas.height);
-        cols = Math.ceil(r.width / CW);
-        rows = Math.ceil(r.height / CH);
-        target?.dispose();
-        target = new THREE.WebGLRenderTarget(cols, rows);
-        pixels = new Uint8Array(cols * rows * 4);
+        const dpr = Math.min(devicePixelRatio || 1, 2);
+        renderer.setPixelRatio(dpr);
+        renderer.setSize(r.width, r.height, false);
+        const cols = Math.ceil(r.width / CW);
+        const rows = Math.ceil(r.height / CH);
+        target.dispose();
+        target = new THREE.WebGLRenderTarget(cols, rows, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+        uniforms.tScene.value = target.texture;
+        uniforms.grid.value.set(cols, rows);
+        uniforms.size.value.set(r.width, r.height);
+        uniforms.dpr.value = dpr;
         camera.aspect = r.width / r.height;
         camera.updateProjectionMatrix();
         placeMark();
-        buildAtlas();
+        buildAtlas(dpr);
       };
 
-      /* ---------- pointer: the mark tilts toward it and its characters scatter around it ---------- */
+      /* ---------- pointer: the light follows it and characters scatter around it ---------- */
       let px = -1e4;
       let py = -1e4;
       let spx = -1e4;
       let spy = -1e4;
       let inside = false;
       let pull = 0;
-      let tiltTX = 0;
-      let tiltTY = 0;
-      let tiltX = 0;
-      let tiltY = 0;
       let tx = 6;
       let ty = 4;
 
-      const drawAscii = () => {
-        if (!target) return;
-        renderer.setRenderTarget(target);
-        renderer.render(scene, camera);
-        renderer.readRenderTargetPixels(target, 0, 0, cols, rows, pixels);
-        renderer.setRenderTarget(null);
-        ctx.clearRect(0, 0, out.width, out.height);
-        const sw = CW * dpr;
-        const shh = CH * dpr;
-        const active = pull > 0.01;
-        for (let y = 0; y < rows; y++) {
-          const row = (rows - 1 - y) * cols * 4;
-          const cy = y * CH + CH / 2;
-          for (let x = 0; x < cols; x++) {
-            const i = row + x * 4;
-            const r = pixels[i];
-            const g = pixels[i + 1];
-            const b = pixels[i + 2];
-            const lum = (0.3 * r + 0.59 * g + 0.11 * b) / 255;
-            if (lum < 0.035) continue;
-            const cx = x * CW + CW / 2;
-            let ox = 0;
-            let oy = 0;
-            const ci = Math.min(CHARS.length - 1, 1 + Math.floor(Math.pow(lum, 0.8) * (CHARS.length - 1)));
-            const ti = Math.min(TINTS - 1, Math.round((b / (g + b + 1)) * 1.6 * (TINTS - 1)));
-            if (active) {
-              const dx = cx - spx;
-              const dy = cy - spy;
-              const d = Math.hypot(dx, dy) || 1;
-              if (d < 95) {
-                const f = Math.pow(1 - d / 95, 2) * 26 * pull;
-                ox = (dx / d) * f;
-                oy = (dy / d) * f;
-              }
-            }
-            ctx.globalAlpha = 0.45 + 0.55 * Math.min(1, lum * 1.4);
-            ctx.drawImage(atlas, ci * sw, ti * shh, sw, shh, Math.round((x * CW + ox) * dpr), Math.round((y * CH + oy) * dpr), sw, shh);
-          }
-        }
-        ctx.globalAlpha = 1;
-      };
       const frame = (now: number) => {
         const t = now / 1000;
-        if (mesh) mesh.rotation.set(Math.sin(t * 0.6) * 0.25 + tiltX, t * 0.5 + tiltY, 0);
-        drawSmoke(reduce ? 12 : t);
-        drawAscii();
+        if (mesh) mesh.rotation.set(Math.sin(t * 0.6) * 0.25, t * 0.5, 0);
+        uniforms.ptr.value.set(spx, spy);
+        uniforms.pull.value = pull;
+        renderer.setRenderTarget(target);
+        renderer.clear();
+        renderer.render(scene, camera);
+        renderer.setRenderTarget(null);
+        renderer.clear();
+        renderer.render(asciiScene, flat);
       };
 
       stage.addEventListener(
@@ -254,8 +244,6 @@ export function HeroCanvas({ label }: { label: string }) {
             spx = px;
             spy = py;
           }
-          tiltTY = (u - 0.5) * 0.9;
-          tiltTX = (v - 0.5) * 0.6;
           if (reduce) {
             light.position.set(tx, ty, 10);
             frame(performance.now());
@@ -267,17 +255,8 @@ export function HeroCanvas({ label }: { label: string }) {
         'pointerleave',
         () => {
           inside = false;
-          tiltTX = tiltTY = 0;
         },
         on,
-      );
-      addEventListener(
-        'pointermove',
-        (e) => {
-          mx = e.clientX / innerWidth;
-          my = 1 - e.clientY / innerHeight;
-        },
-        { passive: true, signal: ac.signal },
       );
       addEventListener(
         'resize',
@@ -290,26 +269,16 @@ export function HeroCanvas({ label }: { label: string }) {
 
       let raf = 0;
       let last = 0;
-      let lastSmoke = 0;
       const tick = (now: number) => {
         raf = requestAnimationFrame(tick);
-        if (!visible) {
-          if (now - lastSmoke > 33) {
-            lastSmoke = now;
-            drawSmoke(now / 1000);
-          }
-          return;
-        }
-        if (now - last < 24) return;
+        if (!visible || document.hidden) return;
+        if (now - last < 16) return; // cap at ~60fps on high-refresh screens
         last = now;
-        lastSmoke = now;
         light.position.x += (tx - light.position.x) * 0.1;
         light.position.y += (ty - light.position.y) * 0.1;
         pull += ((inside ? 1 : 0) - pull) * 0.12;
         spx += (px - spx) * 0.35;
         spy += (py - spy) * 0.35;
-        tiltX += (tiltTX - tiltX) * 0.08;
-        tiltY += (tiltTY - tiltY) * 0.08;
         frame(now);
       };
 
@@ -317,13 +286,17 @@ export function HeroCanvas({ label }: { label: string }) {
       frame(performance.now());
       document.fonts.ready.then(() => {
         if (disposed) return;
-        buildAtlas();
+        buildAtlas(uniforms.dpr.value);
         frame(performance.now());
       });
       new FontLoader().load('/fonts/helvetiker_bold.typeface.json', (font) => {
         if (disposed) return;
         const geo = new TextGeometry('</>', { font, size: 3, height: 1.4, curveSegments: 8, bevelEnabled: true, bevelThickness: 0.25, bevelSize: 0.12, bevelSegments: 3 });
         geo.center();
+        geo.computeBoundingBox();
+        const box = geo.boundingBox!;
+        markW = box.max.x - box.min.x;
+        markH = box.max.y - box.min.y;
         mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0 }));
         placeMark();
         scene.add(mesh);
@@ -335,12 +308,15 @@ export function HeroCanvas({ label }: { label: string }) {
         cancelAnimationFrame(raf);
         ac.abort();
         vis.disconnect();
-        target?.dispose();
-        renderer.dispose();
+        target.dispose();
+        atlas.dispose();
+        quad.geometry.dispose();
+        (quad.material as InstanceType<typeof THREE.Material>).dispose();
         if (mesh) {
           mesh.geometry.dispose();
           (mesh.material as InstanceType<typeof THREE.Material>).dispose();
         }
+        renderer.dispose();
       };
     })();
     return () => {
@@ -349,10 +325,5 @@ export function HeroCanvas({ label }: { label: string }) {
     };
   }, []);
 
-  return (
-    <>
-      <canvas ref={smokeRef} className="smoke" aria-hidden="true" />
-      <canvas ref={asciiRef} className="ascii-canvas" role="img" aria-label={label} />
-    </>
-  );
+  return <canvas ref={ref} className="ascii-canvas" role="img" aria-label={label} />;
 }

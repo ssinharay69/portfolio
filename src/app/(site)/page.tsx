@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getCommands, getEducation, getExperience, getProjects, getResults, getSiteSettings } from '@/lib/data';
 import { ManFoot, ManHead, StatusBar } from './_site/Chrome';
+import { CharField } from './_site/CharField';
 import { HeroCanvas } from './_site/HeroCanvas';
 import { HeroFlags, type Flag } from './_site/HeroFlags';
 import { ProjectList } from './_site/ProjectList';
@@ -37,7 +38,8 @@ export default async function Home() {
       <ManHead section="DEVFOLIO(1)" right="User Commands" />
 
       <section className="stage" aria-label="Introduction">
-        <HeroCanvas label={`A rotating 3D ${settings.brand} mark, the characters less-than, slash, greater-than, drawn in ASCII over drifting blue and green smoke. Move your cursor to light it.`} />
+        <CharField />
+        <HeroCanvas label={`A rotating 3D ${settings.brand} mark, the characters less-than, slash, greater-than, drawn in ASCII. Move your cursor to light it.`} />
         <div className="over">
           <div className="who">
             <h1 className="name">
@@ -48,7 +50,7 @@ export default async function Home() {
             <HeroFlags cmdName={first.toLowerCase()} flags={flags} idle={settings.heroLine} />
           </div>
           <p className="hint" aria-hidden="true">
-            move the cursor to move the light
+            move the cursor through the dots
           </p>
         </div>
       </section>
