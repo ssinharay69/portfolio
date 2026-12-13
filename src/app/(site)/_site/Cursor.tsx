@@ -1,14 +1,11 @@
 'use client';
 import { useEffect, useRef } from 'react';
 
-const TEXT = 'p, li, dd, dt, .what, .msg, .role, .name, .page-title';
-
 /**
  * Context-aware caret cursor, mouse only (touch and keyboard users never see it).
  * - over a link or button: a green label saying what a click does (open, compose, run…)
- * - over text: a thin I-beam
  * - inside the terminal: hidden, the terminal's own block caret takes over
- * - elsewhere: a block that snaps to the character grid
+ * - everywhere else, text included: a block that snaps to the character grid
  * Moves with transform only, so it never triggers layout.
  */
 export function Cursor() {
@@ -45,11 +42,6 @@ export function Cursor() {
       }
       caret.textContent = '';
       if (t.closest('.shell')) return void setMode('off');
-      if (t.closest(TEXT)) {
-        setMode('ibeam');
-        caret.style.transform = `translate(${Math.round(x / cw) * cw}px, ${Math.floor(y / ch) * ch}px)`;
-        return;
-      }
       setMode('');
       caret.style.transform = `translate(${Math.floor(x / cw) * cw}px, ${Math.floor(y / ch) * ch}px)`;
     };

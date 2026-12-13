@@ -7,6 +7,16 @@
 body:has(.df) { margin: 0; background: #0a0a0a; }
 html:has(.df) { -webkit-text-size-adjust: 100%; background: #0a0a0a; }
 
+/* selection: the green "action" colour, like a highlighted block in a terminal */
+.df ::selection { background: #34d399; color: #04170b; }
+
+/* scrollbars: thin, teal thumb on black, matching the page lines */
+html:has(.df), .df * { scrollbar-width: thin; scrollbar-color: #1d4a57 #0a0a0a; }
+html:has(.df)::-webkit-scrollbar, .df ::-webkit-scrollbar { width: 10px; height: 10px; }
+html:has(.df)::-webkit-scrollbar-track, .df ::-webkit-scrollbar-track { background: #0a0a0a; }
+html:has(.df)::-webkit-scrollbar-thumb, .df ::-webkit-scrollbar-thumb { background: #1d4a57; border: 3px solid #0a0a0a; border-radius: 0; }
+html:has(.df)::-webkit-scrollbar-thumb:hover, .df ::-webkit-scrollbar-thumb:hover { background: #05a3ca; }
+
 .df {
   --plum: #0a0a0a;
   --bone: #f5f5f5;
@@ -197,10 +207,9 @@ html:has(.df) { -webkit-text-size-adjust: 100%; background: #0a0a0a; }
 .caret { position: fixed; left: 0; top: 0; will-change: transform; width: 1ch; height: 1.25em; background: var(--blue); mix-blend-mode: difference; pointer-events: none; z-index: 30; display: none; font: 300 15px var(--mono); font-variation-settings: 'wdth' 87.5; transition: width 120ms; }
 .caret.wide { width: auto; padding: 0 .5ch; background: var(--amber); mix-blend-mode: normal; color: #04170b; line-height: 1.25em; font-weight: 600; font-size: 12px; }
 .caret.off { opacity: 0; }
-.caret.ibeam { width: 2px; background: var(--blue-lt); mix-blend-mode: normal; }
 .df.has-caret .caret { display: block; }
 @media (hover: hover) and (pointer: fine) {
-  .df.has-caret, .df.has-caret a, .df.has-caret button, .df.has-caret input, .df.has-caret summary { cursor: none; }
+  .df.has-caret, .df.has-caret * { cursor: none; }
 }
 
 @media (hover: none) { .ls-hint { display: none; } }

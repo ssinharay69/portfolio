@@ -7,6 +7,10 @@ const CW = 16; // cell width, CSS px (matches the dot grid in site.css)
 const CH = 22; // cell height, CSS px
 const RADIUS = 200; // how far the pointer reaches, CSS px
 const GREEN = [52, 211, 153];
+const ANCHOR_R = 110; // the steady glow above-right of the name
+const GHOST_R = 140; // the random glows
+const GHOST_MS = 900; // how long a ghost stroke lasts
+const GHOST_EVERY = [1500, 3000]; // ms between ghost strokes
 const BLUE = [76, 196, 228];
 
 /**
@@ -18,7 +22,13 @@ const BLUE = [76, 196, 228];
  * - only lit cells are drawn, from a pre-rendered glyph atlas (no fillText per frame);
  * - only the area that was lit is cleared; the loop stops when everything has faded.
  *
- * Reduced motion: no trail; cells light only under the pointer. Touch: tap or drag lights it.
+ * Hints that it's interactive, without any pointer:
+ * - a steady glow centred on the end of the name, breathing slowly;
+ * - every couple of seconds a "ghost cursor" sweeps a short stroke somewhere in the hero
+ *   (paused while the real pointer is in the hero).
+ *
+ * Reduced motion: no trail and no ghosts; the steady glow is drawn once, still.
+ * Touch: tap or drag lights it. Off screen or tab hidden: nothing runs.
  * No JS: the dot grid still shows, unlit.
  */
 export function CharField() {
@@ -48,6 +58,11 @@ export function CharField() {
     let inside = false;
     let raf = 0;
     let last = 0;
+    let visible = true;
+    let anchor: { x: number; y: number } | null = null;
+    type Ghost = { x: number; y: number; dx: number; dy: number; t0: number };
+    let ghosts: Ghost[] = [];
+    let nextGhost = 0;
 
     const buildAtlas = () => {
       atlas.width = RAMP.length * CW * dpr;
@@ -77,29 +92,67 @@ export function CharField() {
       dirty = null;
       ctx.setTransform(1, 0, 0, 1, 0, 0); // draw in device px, straight from the atlas
       buildAtlas();
+      placeAnchor();
+    };
+
+    /** The top-right corner of the name's first line (measured on the text itself, not the h1 box). */
+    const placeAnchor = () => {
+      const name = stage.querySelector('.name');
+      if (!name) return void (anchor = null);
+      const range = document.createRange();
+      range.selectNodeContents(name);
+      const line = range.getClientRects()[0];
+      if (!line) return void (anchor = null);
+      const r = stage.getBoundingClientRect();
+      // centred on the end of the first line, near its top, so the glow wraps the name's corner
+      anchor = { x: line.right - r.left, y: line.top - r.top + line.height * 0.2 };
     };
 
     /** Lights cells near the pointer, draws lit cells, fades them. Returns true while any stay lit. */
-    const step = () => {
-      if (inside) {
-        const x0 = Math.max(0, Math.floor((spx - RADIUS) / CW));
-        const x1 = Math.min(cols - 1, Math.floor((spx + RADIUS) / CW));
-        const y0 = Math.max(0, Math.floor((spy - RADIUS) / CH));
-        const y1 = Math.min(rows - 1, Math.floor((spy + RADIUS) / CH));
-        for (let y = y0; y <= y1; y++) {
-          for (let x = x0; x <= x1; x++) {
-            const d = Math.hypot(x * CW + CW / 2 - spx, y * CH + CH / 2 - spy);
-            if (d >= RADIUS) continue;
-            const i = y * cols + x;
-            const e = Math.pow(1 - d / RADIUS, 1.6);
-            if (e > energy[i]) energy[i] = e;
-            if (!isActive[i] && energy[i] >= 0.02) {
-              isActive[i] = 1;
-              active.push(i);
-            }
+    /** Raise the energy of cells within `radius` of (cx, cy), up to `peak` at the centre. */
+    const light = (cx: number, cy: number, radius: number, peak = 1) => {
+      const x0 = Math.max(0, Math.floor((cx - radius) / CW));
+      const x1 = Math.min(cols - 1, Math.floor((cx + radius) / CW));
+      const y0 = Math.max(0, Math.floor((cy - radius) / CH));
+      const y1 = Math.min(rows - 1, Math.floor((cy + radius) / CH));
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const d = Math.hypot(x * CW + CW / 2 - cx, y * CH + CH / 2 - cy);
+          if (d >= radius) continue;
+          const i = y * cols + x;
+          const e = peak * Math.pow(1 - d / radius, 1.6);
+          if (e > energy[i]) energy[i] = e;
+          if (!isActive[i] && energy[i] >= 0.02) {
+            isActive[i] = 1;
+            active.push(i);
           }
         }
       }
+    };
+
+    /** The steady glow and the ghost strokes. */
+    const ambient = (now: number) => {
+      if (anchor) light(anchor.x, anchor.y, ANCHOR_R, reduce ? 0.8 : 0.72 + 0.14 * Math.sin(now / 700));
+      if (reduce) return;
+      if (!inside && now >= nextGhost) {
+        const r = stage.getBoundingClientRect();
+        const a = Math.random() * Math.PI * 2;
+        const len = 90 + Math.random() * 120;
+        ghosts.push({ x: 60 + Math.random() * (r.width - 120), y: 50 + Math.random() * (r.height * 0.6), dx: Math.cos(a) * len, dy: Math.sin(a) * len, t0: now });
+        nextGhost = now + GHOST_EVERY[0] + Math.random() * (GHOST_EVERY[1] - GHOST_EVERY[0]);
+      }
+      ghosts = ghosts.filter((g) => {
+        const p = (now - g.t0) / GHOST_MS;
+        if (p >= 1) return false;
+        const ease = 1 - Math.pow(1 - p, 2); // slows down at the end, like a hand
+        light(g.x + g.dx * ease, g.y + g.dy * ease, GHOST_R, 0.85 * Math.sin(Math.PI * Math.min(1, p * 1.4)) + 0.1);
+        return true;
+      });
+    };
+
+    const step = (now = performance.now()) => {
+      if (inside) light(spx, spy, RADIUS);
+      ambient(now);
 
       // clear only what was drawn last frame
       if (dirty) {
@@ -140,12 +193,13 @@ export function CharField() {
         last = now;
         spx += (px - spx) * 0.3;
         spy += (py - spy) * 0.3;
-        if (!step() && !inside) return; // everything faded: stop until the pointer comes back
+        step(now);
+        if (!visible || document.hidden) return; // paused until the hero is back in view
       }
       raf = requestAnimationFrame(tick);
     };
     const wake = () => {
-      if (!raf) raf = requestAnimationFrame(tick);
+      if (!raf && !reduce) raf = requestAnimationFrame(tick);
     };
 
     const move = (e: PointerEvent) => {
@@ -168,14 +222,27 @@ export function CharField() {
     stage.addEventListener('pointerleave', () => { inside = false; if (reduce) step(); }, on);
     stage.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') inside = false; }, on);
     addEventListener('resize', size, on);
+    document.addEventListener('visibilitychange', wake, on);
+    const vis = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      if (visible) wake();
+    });
+    vis.observe(stage);
 
     size();
+    nextGhost = performance.now() + 600;
     document.fonts.ready.then(() => {
-      if (!ac.signal.aborted) buildAtlas();
+      if (ac.signal.aborted) return;
+      buildAtlas();
+      placeAnchor(); // the name's width changes once its font loads
+      if (reduce) step();
     });
+    if (reduce) step();
+    else wake();
 
     return () => {
       ac.abort();
+      vis.disconnect();
       cancelAnimationFrame(raf);
     };
   }, []);
