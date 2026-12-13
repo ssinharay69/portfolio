@@ -6,7 +6,14 @@ import { ProjectList } from '../_site/ProjectList';
 
 export async function generateMetadata(): Promise<Metadata> {
   const s = await getSiteSettings();
-  return { title: { absolute: `projects — ${s.brand}` }, description: `Every project by ${s.name}: work, side and college.` };
+  const title = `projects — ${s.brand}`;
+  const description = `Every project by ${s.name}: work, side and college.`;
+  return {
+    title: { absolute: title },
+    description,
+    alternates: { canonical: '/projects' },
+    openGraph: { title, description, url: '/projects' },
+  };
 }
 
 /** Every non-archived project, filterable by kind. */

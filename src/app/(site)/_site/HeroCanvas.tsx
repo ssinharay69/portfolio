@@ -21,6 +21,18 @@ const CH = 12;
 const SCATTER = 120; // pointer push radius, CSS px
 const PUSH = 38; // how far characters fly at the centre, CSS px (fits the shader's ±6 × ±4 cell search)
 
+/** Can this browser make a WebGL context? Tested on a throwaway canvas, then released. */
+function hasWebGL() {
+  try {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl2') ?? c.getContext('webgl');
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return Boolean(gl);
+  } catch {
+    return false;
+  }
+}
+
 export function HeroCanvas({ label }: { label: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
@@ -28,6 +40,13 @@ export function HeroCanvas({ label }: { label: string }) {
     let disposed = false;
     let cleanup = () => {};
     (async () => {
+      // No WebGL or Data Saver on: skip three.js entirely (saves ~160 KB and its parse time).
+      if (!hasWebGL() || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+      // Wait for a quiet moment so the 3D mark never competes with the page becoming interactive.
+      await new Promise<void>((r) =>
+        'requestIdleCallback' in window ? requestIdleCallback(() => r(), { timeout: 2500 }) : setTimeout(r, 300)
+      );
+      if (disposed) return;
       const [THREE, { FontLoader }, { TextGeometry }] = await Promise.all([
         import('three'),
         import('three/examples/jsm/loaders/FontLoader.js'),

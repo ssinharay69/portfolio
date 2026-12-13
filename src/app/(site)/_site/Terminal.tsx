@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ProjectItem, SocialLink, TerminalCommand } from '@/lib/data/types';
 import { bareUrl, mailto } from './format';
+import { tokenizeStored } from './text';
 
 type Props = {
   email: string;
@@ -73,22 +74,13 @@ export function Terminal({ email, socials, commands, projects, hasResume }: Prop
     /** Stored output: [text](url) → link, `x` → highlighted, everything else plain text. */
     const printStored = (text: string) => {
       text.split('\n').forEach((row) => {
-        const parts: Part[] = [];
-        const re = /\[([^\]]+)\]\(([^)\s]+)\)|`([^`]+)`/g;
-        let last = 0;
-        for (let m = re.exec(row); m; m = re.exec(row)) {
-          if (m.index > last) parts.push(row.slice(last, m.index));
-          if (m[1] !== undefined) {
-            const href = m[2];
-            parts.push(/^(https?:|mailto:|\/)/.test(href) ? link(m[1], href) : m[1]);
-          } else {
-            const c = document.createElement('code');
-            c.textContent = m[3];
-            parts.push(c);
-          }
-          last = re.lastIndex;
-        }
-        if (last < row.length) parts.push(row.slice(last));
+        const parts: Part[] = tokenizeStored(row).map((t) => {
+          if (t.type === 'link') return link(t.text, t.href);
+          if (t.type === 'text') return t.text;
+          const c = document.createElement('code');
+          c.textContent = t.text;
+          return c;
+        });
         line(parts.length ? parts : '');
       });
     };

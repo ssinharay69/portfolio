@@ -244,3 +244,14 @@ html:has(.df) { -webkit-text-size-adjust: 100%; background: #0a0a0a; }
 .status .eq i:nth-child(3) { animation-delay: -.7s; }
 @keyframes eq { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
 @media (prefers-reduced-motion: reduce) { .status .eq i { animation: none; transform: scaleY(.6); } }
+
+/* ---------- 404 ---------- */
+.nf { min-height: calc(100vh - 52px); justify-content: center; }
+.nf .page-title { font-size: clamp(28px, 5vw, 56px); max-width: 18ch; }
+.nf-cmd { color: var(--bone); margin: 0 0 24px; }
+.nf-cmd .ps1 { color: var(--blue-lt); }
+.nf-text { color: var(--text-2); margin: 0 0 16px; }
+.nf-links { list-style: none; padding: 0; margin: 0; }
+.nf-links li { display: flex; gap: 2ch; padding: 6px 0; }
+.nf-links a { min-width: 14ch; font-weight: 500; }
+.nf-links span { color: var(--dim); }

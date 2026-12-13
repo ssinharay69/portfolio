@@ -12,7 +12,13 @@ import { mailto } from './_site/format';
 
 export async function generateMetadata(): Promise<Metadata> {
   const s = await getSiteSettings();
-  return { title: { absolute: s.seoTitle || `${s.brand} — ${s.name}` }, description: s.seoDescription };
+  const title = s.seoTitle || `${s.brand} — ${s.name}`;
+  return {
+    title: { absolute: title },
+    description: s.seoDescription,
+    alternates: { canonical: '/' },
+    openGraph: { title, description: s.seoDescription, url: '/' },
+  };
 }
 
 /** The homepage, laid out like a man page. Everything on it comes from the database. */
@@ -42,7 +48,7 @@ export default async function Home() {
         <HeroCanvas label={`A rotating 3D ${settings.brand} mark, the characters less-than, slash, greater-than, drawn in ASCII. Move your cursor to light it.`} />
         <div className="over">
           <div className="who">
-            <h1 className="name">
+            <h1 className="name" aria-label={settings.name}>
               {first}
               {rest.length ? <br /> : null}
               {rest.join(' ')}

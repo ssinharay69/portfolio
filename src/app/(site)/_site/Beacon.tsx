@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
+import { cleanTag } from './text';
 
 /**
  * Counts one page view per page, privately:
@@ -29,12 +30,7 @@ function linkTag() {
   url.searchParams.delete('ref');
   url.searchParams.delete('utm_source');
   history.replaceState(history.state, '', url.pathname + url.search + url.hash);
-  const tag = raw
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9._-]+/g, '-')
-    .slice(0, 40);
-  return tag || null;
+  return cleanTag(raw);
 }
 
 function externalReferrer() {
