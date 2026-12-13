@@ -2,6 +2,7 @@ import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 import { connectDB } from '@/lib/db/connect';
 import { Settings, Result, Experience, Education, Project, Command, jobHistory } from '@/lib/db/models';
+import { formatPlace } from '@/lib/admin/schemas';
 import type { SiteSettings, ResultItem, Job, Degree, ProjectItem, ProjectKind, TerminalCommand } from './types';
 
 export type * from './types';
@@ -37,7 +38,8 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     freelanceSubject: s.freelanceSubject ?? '',
     socials: (s.socials ?? []).map((l) => ({ label: l.label, url: l.url })),
     brand: s.brand ?? 'Devfolio',
-    location: s.location ?? '',
+    place: s.place ? { city: s.place.city, lat: s.place.lat, lon: s.place.lon } : null,
+    location: s.place ? formatPlace(s.place) : (s.location ?? ''), // older records only have the text
     seoTitle: s.seoTitle ?? '',
     seoDescription: s.seoDescription ?? '',
     description: s.description ?? '',

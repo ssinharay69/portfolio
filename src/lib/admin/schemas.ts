@@ -42,6 +42,18 @@ export const splitList = (s: string) =>
     .filter(Boolean);
 
 /* ---------- Profile ---------- */
+/** Where the owner is: picked with "Use my current location" in the admin, never typed. */
+export const placeSchema = z.object({
+  city: needed('City', 60),
+  lat: z.number().min(-90).max(90),
+  lon: z.number().min(-180).max(180),
+});
+export type Place = z.infer<typeof placeSchema>;
+
+/** The status-bar text for a place, e.g. "Pune 18.5°N". */
+export const formatPlace = (p: Place) =>
+  `${p.city} ${Math.abs(p.lat).toFixed(1)}°${p.lat < 0 ? 'S' : 'N'}`;
+
 export const profileSchema = z.object({
   name: needed('Name', 60),
   heroLine: text('Hero line', 120),
@@ -57,7 +69,8 @@ export const profileSchema = z.object({
     )
     .max(8, 'Up to 8 links'),
   brand: needed('Brand', 30),
-  location: text('Location', 40),
+  place: placeSchema.nullable(),
+  location: text('Location', 80), // status-bar text; rebuilt from `place` on save, older records keep theirs
   seoTitle: text('Page title', 70),
   seoDescription: text('Description', 160),
 });

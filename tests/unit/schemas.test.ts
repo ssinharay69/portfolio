@@ -62,7 +62,7 @@ describe('profileSchema and commandsSchema', () => {
   it('requires full https links for socials', () => {
     const base = {
       name: 'A', heroLine: '', email: 'a@b.co', hireSubject: 'h', freelanceSubject: 'f',
-      brand: 'Devfolio', location: '', seoTitle: '', seoDescription: '',
+      brand: 'Devfolio', place: null, location: '', seoTitle: '', seoDescription: '',
     };
     expect(profileSchema.safeParse({ ...base, socials: [{ label: 'GH', url: 'https://github.com/a' }] }).success).toBe(true);
     expect(errors(profileSchema.safeParse({ ...base, socials: [{ label: 'GH', url: 'github.com/a' }] }))).toHaveProperty('socials.0.url');
@@ -75,5 +75,13 @@ describe('profileSchema and commandsSchema', () => {
       'commands.1.name': 'Another command already has this name',
       'commands.2.name': 'That name belongs to a built-in command',
     });
+  });
+});
+
+describe('formatPlace', () => {
+  it('builds the status-bar text with the hemisphere', async () => {
+    const { formatPlace } = await import('@/lib/admin/schemas');
+    expect(formatPlace({ city: 'Pune', lat: 18.52, lon: 73.86 })).toBe('Pune 18.5°N');
+    expect(formatPlace({ city: 'Sydney', lat: -33.87, lon: 151.21 })).toBe('Sydney 33.9°S');
   });
 });

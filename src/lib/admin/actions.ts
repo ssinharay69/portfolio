@@ -31,6 +31,8 @@ import {
   educationSchema,
   experienceSchema,
   fieldErrors,
+  formatPlace,
+  type Place,
   profileSchema,
   projectsSchema,
   splitList,
@@ -112,10 +114,49 @@ export async function saveProfile(input: unknown) {
   const g = await guard(profileSchema, input);
   if ('ok' in g) return g;
   try {
-    await Settings.updateOne({ key: 'site' }, { $set: g.data });
+    const { place, location } = g.data;
+    await Settings.updateOne(
+      { key: 'site' },
+      { $set: { ...g.data, location: place ? formatPlace(place) : location } }
+    );
     return done(loadProfile);
   } catch (err) {
     return failure(err);
+  }
+}
+
+/**
+ * Turn the browser's coordinates into a city name with OpenStreetMap Nominatim (free, no key).
+ * Coordinates are rounded to 2 decimals (about 1 km) before they leave the server or are stored.
+ * One call per click, with a plain app User-Agent, as Nominatim's usage policy asks.
+ */
+export async function lookupCity(
+  lat: number,
+  lon: number
+): Promise<{ ok: true; place: Place } | { ok: false; message: string }> {
+  if (!(await currentAdmin())) return { ok: false, message: 'Your session ended. Sign in again.' };
+  const round = (n: number) => Math.round(n * 100) / 100;
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180)
+    return { ok: false, message: 'The browser sent an invalid position.' };
+  const [la, lo] = [round(lat), round(lon)];
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=en&lat=${la}&lon=${lo}`;
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'Devfolio-admin/1.0' },
+      signal: AbortSignal.timeout(8000),
+      cache: 'no-store',
+    });
+    if (!res.ok) throw new Error(`Nominatim ${res.status}`);
+    const a = ((await res.json()) as { address?: Record<string, string> }).address ?? {};
+    // Outside city limits OSM gives a subdistrict ("Mulshi Subdistrict"); the district is named
+    // after its city ("Pune District"), so use that before any village or county.
+    const district = a.state_district?.replace(/\s+(District|Division)$/i, '');
+    const city = a.city || a.town || district || a.village || a.county || a.state;
+    if (!city) return { ok: false, message: 'No city found for this position.' };
+    return { ok: true, place: { city: city.slice(0, 60), lat: la, lon: lo } };
+  } catch (err) {
+    console.error('[admin] city lookup failed', err);
+    return { ok: false, message: 'Could not look up the city name. Try again in a moment.' };
   }
 }
 

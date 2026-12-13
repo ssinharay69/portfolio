@@ -13,7 +13,8 @@ export type SiteSettings = {
   freelanceSubject: string;
   socials: SocialLink[];
   brand: string;
-  location: string;
+  place: { city: string; lat: number; lon: number } | null;
+  location: string; // status-bar text, e.g. "Pune 18.5°N"
   seoTitle: string;
   seoDescription: string;
   description: string;

@@ -12,7 +12,7 @@ import {
   StoredFile,
   jobHistory,
 } from '@/lib/db/models';
-import { COMMIT_PREFIXES } from './schemas';
+import { COMMIT_PREFIXES, formatPlace } from './schemas';
 import type {
   ResumeInfo,
   SwitchesDraft,
@@ -48,7 +48,8 @@ export async function loadProfile(): Promise<ProfileDraft> {
     freelanceSubject: s.freelanceSubject ?? '',
     socials: (s.socials ?? []).map((l) => ({ label: l.label, url: l.url })),
     brand: s.brand ?? 'Devfolio',
-    location: s.location ?? '',
+    place: s.place ? { city: s.place.city, lat: s.place.lat, lon: s.place.lon } : null,
+    location: s.place ? formatPlace(s.place) : (s.location ?? ''),
     seoTitle: s.seoTitle ?? '',
     seoDescription: s.seoDescription ?? '',
   };

@@ -5,6 +5,8 @@ import { defineModel } from './define';
 /** The single site document: hero, contact, brand, SEO, description, switches. Always key "site". */
 const socialSchema = new Schema({ label: { type: String, required: true }, url: { type: String, required: true } }, { _id: false });
 
+const placeSchema = new Schema({ city: { type: String, required: true }, lat: { type: Number, required: true }, lon: { type: Number, required: true } }, { _id: false });
+
 const settingsSchema = new Schema(
   {
     key: { type: String, required: true, unique: true, default: 'site' },
@@ -15,7 +17,8 @@ const settingsSchema = new Schema(
     freelanceSubject: { type: String, default: 'Freelance project' },
     socials: { type: [socialSchema], default: [] },
     brand: { type: String, default: 'Devfolio' },
-    location: { type: String, default: '' },
+    place: { type: placeSchema, default: null }, // set from the admin's "Use my current location"
+    location: { type: String, default: '' }, // status-bar text, e.g. "Pune 18.5°N"; derived from place when set
     seoTitle: { type: String, default: '', maxlength: 120 },
     seoDescription: { type: String, default: '', maxlength: 300 },
     description: { type: String, default: '', maxlength: 1000 },

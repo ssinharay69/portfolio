@@ -1,6 +1,7 @@
 'use client';
 import { saveProfile } from '@/lib/admin/actions';
-import { profileSchema, type ProfileDraft } from '@/lib/admin/schemas';
+import { formatPlace, profileSchema, type ProfileDraft } from '@/lib/admin/schemas';
+import { LocationPicker } from './LocationPicker';
 import { AddButton, DraftChrome, Field, Panel, Tools } from '../_ui/controls';
 import { move, removeAt, replaceAt, useDraft } from '../_ui/useDraft';
 
@@ -51,7 +52,7 @@ export function ProfileEditor({ initial }: { initial: ProfileDraft }) {
       <Panel title="Brand and footer">
         <div className="g2">
           <Field label="Brand" value={s.brand} onChange={(brand) => set({ brand })} hint="The <Devfolio /> mark in the header." error={d.err('brand')} />
-          <Field label="Location" value={s.location} onChange={(location) => set({ location })} hint="Right side of the status bar." error={d.err('location')} />
+          <LocationPicker place={s.place} location={s.location} onPick={(place) => set({ place, location: formatPlace(place) })} />
           <div className="f span2">
             <span className="hint">The &quot;updated&quot; date in the footer changes by itself whenever you save anything in the admin.</span>
           </div>

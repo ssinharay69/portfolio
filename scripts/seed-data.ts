@@ -17,6 +17,7 @@ export const settings = {
     { label: 'LinkedIn', url: 'https://www.linkedin.com/in/sayantan-sinharay' },
   ],
   brand: 'Devfolio',
+  place: { city: 'Pune', lat: 18.52, lon: 73.86 },
   location: 'Pune 18.5°N',
   seoTitle: 'Devfolio — Sayantan Sinharay, Frontend Engineer',
   seoDescription: 'Sayantan Sinharay is a frontend engineer building fast, accessible web interfaces with React and Next.js.',
