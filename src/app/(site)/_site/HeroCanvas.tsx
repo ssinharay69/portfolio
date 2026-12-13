@@ -11,11 +11,17 @@ import { cssRgb, onThemeChange } from './themeColor';
  * 2. a full-screen shader turns each cell's brightness into a character from a glyph atlas,
  *    tinted green to blue, and pushes characters away from the pointer.
  *
+ * Shading: a filmic tone curve spreads light over the whole character ramp; the side facing away
+ * is still drawn (sparse dots), a soft dot shadow falls down-right, and colour follows light
+ * (green highlights → blue shade, like the dot field). On the light theme density is reversed,
+ * pencil-style: lit faces are sparse, shade is dense.
+ *
  * - No WebGL: the canvas stays empty; the hero text stands on its own.
  * - Reduced motion: one still frame; the light follows the pointer but nothing animates.
  * - Off screen or tab hidden: nothing renders.
  */
-const CHARS = ' .:-=+*#%@';
+// darkest → brightest. No '-' or '=': on side walls they lined up into stripes.
+const CHARS = ' .:;+*x#%@';
 const TINTS = 8;
 const CW = 7; // character cell, CSS px
 const CH = 12;
@@ -79,11 +85,18 @@ export function HeroCanvas({ label }: { label: string }) {
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
       camera.position.set(0, 0, 14);
-      const light = new THREE.PointLight(0x34d399, 320, 0, 1.6);
+      // key: green, follows the pointer. Softer than before so faces keep a gradient instead of clipping.
+      const light = new THREE.PointLight(0x34d399, 130, 0, 1.6);
       light.position.set(6, 4, 10);
-      const blue = new THREE.DirectionalLight(0x05a3ca, 2.6);
+      // fill: blue from the lower left
+      const blue = new THREE.DirectionalLight(0x05a3ca, 1.6);
       blue.position.set(-8, -3, 6);
-      scene.add(light, blue, new THREE.AmbientLight(0x0b3a40, 0.25));
+      // sky/ground fill, so no surface goes fully black
+      const fill = new THREE.HemisphereLight(0x9fe8d8, 0x06222b, 0.3);
+      // rim from behind, so the silhouette and the far edges catch a little light
+      const rim = new THREE.DirectionalLight(0x4cc4e4, 1.2);
+      rim.position.set(2, 5, -9);
+      scene.add(light, blue, fill, rim);
 
       let mesh: InstanceType<typeof THREE.Mesh> | null = null;
       let markW = 1;
@@ -144,6 +157,7 @@ export function HeroCanvas({ label }: { label: string }) {
         dpr: { value: 1 },
         ptr: { value: new THREE.Vector2(-1e4, -1e4) }, // CSS px, top-left origin
         pull: { value: 0 },
+        paper: { value: document.documentElement.dataset.theme === 'light' ? 1 : 0 }, // light theme
       };
       const quad = new THREE.Mesh(
         new THREE.PlaneGeometry(2, 2),
@@ -157,21 +171,40 @@ export function HeroCanvas({ label }: { label: string }) {
           fragmentShader: `
             uniform sampler2D tScene; uniform sampler2D tAtlas;
             uniform vec2 grid; uniform vec2 cell; uniform vec2 size; uniform float dpr;
-            uniform vec2 ptr; uniform float pull;
+            uniform vec2 ptr; uniform float pull; uniform float paper;
             const float NC = ${CHARS.length}.0; const float NT = ${TINTS}.0;
             const float R = ${SCATTER}.0; const float PUSH = ${PUSH}.0;
+            const vec2 SHADOW = vec2(2., 1.); // drop shadow offset, in cells (right, down)
+
+            vec4 scene(vec2 c) {
+              if (c.x < 0. || c.y < 0. || c.x >= grid.x || c.y >= grid.y) return vec4(0.);
+              return texture2D(tScene, vec2((c.x + .5) / grid.x, 1. - (c.y + .5) / grid.y));
+            }
+            // filmic (ACES) curve: highlights roll off instead of clipping
+            float tone(float x) {
+              x = x * .9;
+              return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.);
+            }
+            vec4 ink(float ci, float ti, vec2 local, float a) {
+              vec4 g = texture2D(tAtlas, vec2((ci + local.x) / NC, (ti + local.y) / NT));
+              a *= g.a;
+              return vec4(g.rgb * a, a);
+            }
 
             // the character for cell c, sampled at 'local' (0..1 inside the cell); premultiplied colour
             vec4 glyph(vec2 c, vec2 local) {
-              if (c.x < 0. || c.y < 0. || c.x >= grid.x || c.y >= grid.y) return vec4(0.);
-              vec3 s = texture2D(tScene, vec2((c.x + .5) / grid.x, 1. - (c.y + .5) / grid.y)).rgb;
-              float lum = dot(s, vec3(.3, .59, .11));
-              if (lum < .035) return vec4(0.);
-              float ci = min(NC - 1., 1. + floor(pow(lum, .8) * (NC - 1.)));
-              float ti = min(NT - 1., floor(s.b / (s.g + s.b + .004) * 1.6 * (NT - 1.) + .5));
-              vec4 g = texture2D(tAtlas, vec2((ci + local.x) / NC, (ti + local.y) / NT));
-              float a = g.a * (.45 + .55 * min(1., lum * 1.4));
-              return vec4(g.rgb * a, a);
+              vec4 s = scene(c);
+              if (s.a < .5) {
+                // not the mark: a sparse dot shadow where the mark is up-left of here
+                if (scene(c - SHADOW).a < .5) return vec4(0.);
+                return ink(1., NT - 1., local, mix(.32, .4, paper));
+              }
+              float b = tone(dot(s.rgb, vec3(.3, .59, .11)));     // 0 shade .. 1 highlight
+              // light theme: shade is dense, capped below '%' '@', which turn into blots on paper
+              float dens = mix(b, (1. - b) * .78, paper);
+              float ci = clamp(1. + floor(dens * (NC - 1.)), 1., NC - 1.); // always at least '.'
+              float ti = floor((1. - b) * (NT - 1.) + .5);          // highlight green → shade blue
+              return ink(ci, ti, local, .5 + .5 * dens);
             }
             // how far the pointer shoves the character whose cell centre is at q
             vec2 shove(vec2 q) {
@@ -325,6 +358,7 @@ export function HeroCanvas({ label }: { label: string }) {
       });
       if (!reduce) raf = requestAnimationFrame(tick);
       const stopTheme = onThemeChange(() => {
+        uniforms.paper.value = document.documentElement.dataset.theme === 'light' ? 1 : 0;
         buildAtlas(uniforms.dpr.value);
         frame(performance.now());
       });
