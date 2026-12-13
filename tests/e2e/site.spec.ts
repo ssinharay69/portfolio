@@ -65,6 +65,37 @@ test.describe('accessibility', () => {
   }
 });
 
+test.describe('light theme', () => {
+  test('the switch flips the theme and remembers it', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.getByRole('button', { name: /switch to light theme/ }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  });
+
+  test('follows the device setting when nothing is saved', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  });
+
+  for (const path of ['/', '/projects']) {
+    test(`no serious axe violations in light theme on ${path}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: 'light' });
+      await page.goto(path);
+      await page.waitForLoadState('networkidle');
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      const bad = violations
+        .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+        .map((v) => `${v.id}: ${v.nodes.length} × ${v.nodes[0]?.target.join(' ')}`);
+      expect(bad).toEqual([]);
+    });
+  }
+});
+
 test.describe('fallbacks', () => {
   test.describe('without JavaScript', () => {
     test.use({ javaScriptEnabled: false });

@@ -4,22 +4,32 @@
  * Rule: green = you can act on it, blue = it tells you something.
  * Everything is scoped under .df so the admin (Tailwind) is untouched.
  */
-body:has(.df) { margin: 0; background: #0a0a0a; }
-html:has(.df) { -webkit-text-size-adjust: 100%; background: #0a0a0a; }
+/*
+ * Two themes. <html data-theme="dark|light"> is set before first paint by the script in
+ * src/app/layout.tsx (saved choice, else the device setting); ThemeToggle switches it.
+ * Every colour below is a token, so the light set only redefines tokens.
+ * The page background lives on <html> too, so scrollbars and overscroll match.
+ */
+html:has(.df) {
+  --page: #0a0a0a; --scroll-thumb: #1d4a57; --scroll-hover: #05a3ca;
+  -webkit-text-size-adjust: 100%; background: var(--page); color-scheme: dark;
+}
+html[data-theme="light"]:has(.df) { --page: #f7f7f4; --scroll-thumb: #b7c6cb; --scroll-hover: #0e7490; color-scheme: light; }
+body:has(.df) { margin: 0; background: var(--page); }
 
 /* selection: the green "action" colour, like a highlighted block in a terminal */
-.df ::selection { background: #34d399; color: #04170b; }
+.df ::selection { background: var(--sel-bg); color: var(--sel-fg); }
 
-/* scrollbars: thin, teal thumb on black, matching the page lines */
-html:has(.df), .df * { scrollbar-width: thin; scrollbar-color: #1d4a57 #0a0a0a; }
+/* scrollbars: thin, teal thumb on the page colour, matching the page lines */
+html:has(.df), .df * { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) var(--page); }
 html:has(.df)::-webkit-scrollbar, .df ::-webkit-scrollbar { width: 10px; height: 10px; }
-html:has(.df)::-webkit-scrollbar-track, .df ::-webkit-scrollbar-track { background: #0a0a0a; }
-html:has(.df)::-webkit-scrollbar-thumb, .df ::-webkit-scrollbar-thumb { background: #1d4a57; border: 3px solid #0a0a0a; border-radius: 0; }
-html:has(.df)::-webkit-scrollbar-thumb:hover, .df ::-webkit-scrollbar-thumb:hover { background: #05a3ca; }
+html:has(.df)::-webkit-scrollbar-track, .df ::-webkit-scrollbar-track { background: var(--page); }
+html:has(.df)::-webkit-scrollbar-thumb, .df ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border: 3px solid var(--page); border-radius: 0; }
+html:has(.df)::-webkit-scrollbar-thumb:hover, .df ::-webkit-scrollbar-thumb:hover { background: var(--scroll-hover); }
 
 .df {
   --plum: #0a0a0a;
-  --bone: #f5f5f5;
+  --bone: #f5f5f5;    /* main text */
   --text-2: #d1d1d1;
   --dim: #9ca3af;
   --amber: #34d399;   /* green: actions */
@@ -29,9 +39,53 @@ html:has(.df)::-webkit-scrollbar-thumb:hover, .df ::-webkit-scrollbar-thumb:hove
   --blue-deep: #062a3a;
   --line: #1d4a57;
   --row: #162a30;
+  --on-accent: #04170b;  /* text on a green fill */
+  --on-blue: #021a22;    /* text on a blue fill */
+  --panel: #08151a;      /* header, status bar */
+  --panel-hi: rgba(255, 255, 255, .06);
+  --band: rgba(3, 11, 14, .82);
+  --band-line: rgba(76, 196, 228, .14);
+  --dot: rgba(245, 245, 245, .09);
+  --hover: rgba(5, 163, 202, .08);
+  --shell-bg: #050c10;
+  --err: #f87171;
+  --status-line: #0b4a5c;
+  --sel-bg: #34d399; --sel-fg: #04170b;
+  --caret-blend: difference;
+  --glow-hot: #34d399;   /* dot field + ASCII mark, centre */
+  --glow-cool: #4cc4e4;  /* … edges */
   --mono: var(--font-site), ui-monospace, monospace;
   position: relative; min-height: 100vh;
   color: var(--bone); font: 300 15px/1.7 var(--mono); font-variation-settings: 'wdth' 87.5;
+}
+
+/* light theme: same roles, darker greens and blues so text stays readable on paper */
+html[data-theme="light"] .df {
+  --bone: #111417;
+  --text-2: #33393f;
+  --dim: #5f6770;
+  --amber: #047857;
+  --emerald: #059669;
+  --blue: #0e7490;
+  --blue-lt: #0b6b85;
+  --blue-deep: #d9eef3;
+  --line: #c9d6da;
+  --row: #e3eaec;
+  --on-accent: #ffffff;
+  --on-blue: #ffffff;
+  --panel: #ffffff;
+  --panel-hi: rgba(0, 0, 0, .04);
+  --band: rgba(247, 247, 244, .9);
+  --band-line: rgba(14, 116, 144, .18);
+  --dot: rgba(17, 20, 23, .16);
+  --hover: rgba(14, 116, 144, .07);
+  --shell-bg: #ffffff;
+  --err: #b91c1c;
+  --status-line: #c9d6da;
+  --sel-bg: #047857; --sel-fg: #ffffff;
+  --caret-blend: multiply;
+  --glow-hot: #047857;
+  --glow-cool: #0e7490;
 }
 .df *, .df *::before, .df *::after { box-sizing: border-box; }
 .df a { color: var(--amber); text-decoration: none; }
@@ -41,8 +95,8 @@ html:has(.df)::-webkit-scrollbar-thumb:hover, .df ::-webkit-scrollbar-thumb:hove
 
 /* solid panel: the page behind is flat black now, so a backdrop blur would cost every frame and show nothing */
 .glass {
-  background: #08151a;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
+  background: var(--panel);
+  box-shadow: inset 0 1px 0 var(--panel-hi);
 }
 
 .manhead { position: sticky; top: 0; z-index: 15; display: flex; justify-content: space-between; gap: 2ch; padding: 14px 24px; color: var(--blue-lt); font-size: 13px; }
@@ -53,7 +107,7 @@ html:has(.df)::-webkit-scrollbar-thumb:hover, .df ::-webkit-scrollbar-thumb:hove
 .field-canvas {
   position: absolute; inset: 0; width: 100%; height: 100%; display: block;
   /* the idle dot grid, one dot per 16×22 cell; script only draws the lit cells on top */
-  background: radial-gradient(circle at 50% 55%, rgba(245, 245, 245, .09) 0 1px, transparent 1.4px) 0 0 / 16px 22px;
+  background: radial-gradient(circle at 50% 55%, var(--dot) 0 1px, transparent 1.4px) 0 0 / 16px 22px;
 }
 .ascii-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .stage .over { position: absolute; left: 24px; bottom: 24px; right: 24px; display: flex; justify-content: space-between; align-items: end; gap: 24px; pointer-events: none; }
@@ -67,11 +121,11 @@ html:has(.df)::-webkit-scrollbar-thumb:hover, .df ::-webkit-scrollbar-thumb:hove
 .hero-syn .br { color: var(--dim); }
 .hero-syn .opt { white-space: nowrap; }
 .hero-syn .flag { color: var(--amber); font-weight: 500; padding: 2px 1px; }
-.hero-syn .flag:hover, .hero-syn .flag:focus-visible { background: var(--amber); color: #04170b; text-decoration: none; }
+.hero-syn .flag:hover, .hero-syn .flag:focus-visible { background: var(--amber); color: var(--on-accent); text-decoration: none; }
 .flag-desc { margin: 0; font-size: 12px; color: var(--blue-lt); min-height: 1.7em; }
 
 /* ---------- the frosted band that holds the page ---------- */
-.band { display: flex; flex-direction: column; min-height: 100vh; padding: 24px max(24px, calc((100% - 832px) / 2)) 44px; border-top: 1px solid rgba(76, 196, 228, .14); background: rgba(3, 11, 14, .82); }
+.band { display: flex; flex-direction: column; min-height: 100vh; padding: 24px max(24px, calc((100% - 832px) / 2)) 44px; border-top: 1px solid var(--band-line); background: var(--band); }
 .band.plain { padding-top: 8px; }
 .band > :nth-last-child(2) { margin-bottom: 56px; }
 .df h2 { font-weight: 700; font-size: 15px; letter-spacing: 0.06em; margin: 48px 0 8px; color: var(--bone); scroll-margin-top: 64px; }
@@ -127,7 +181,7 @@ html:has(.df)::-webkit-scrollbar-thumb:hover, .df ::-webkit-scrollbar-thumb:hove
 .ls-head { color: var(--dim); font-size: 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
 .proj { padding: 10px 6px; margin: 0 -6px; border-bottom: 1px solid var(--row); }
 .proj[hidden] { display: none; }
-.proj:hover, .proj:focus-within { background: rgba(5, 163, 202, .08); }
+.proj:hover, .proj:focus-within { background: var(--hover); }
 .proj .kind, .proj .stack-c { color: var(--blue-lt); }
 .proj .stack-c { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .proj .pname { font-weight: 600; }
@@ -154,14 +208,14 @@ html:has(.df)::-webkit-scrollbar-thumb:hover, .df ::-webkit-scrollbar-thumb:hove
 .cmd .br { color: var(--dim); }
 .cmd .opt { white-space: nowrap; }
 .filter { font: inherit; font-variation-settings: inherit; background: none; border: 0; padding: 2px 1px; color: var(--amber); cursor: pointer; }
-.filter[aria-pressed="true"] { background: var(--amber); color: #04170b; }
+.filter[aria-pressed="true"] { background: var(--amber); color: var(--on-accent); }
 .filter:hover, .filter:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
 .total { color: var(--blue-lt); font-size: 13px; margin: 18px 0 6px !important; }
 
 /* KNOW MORE: simulated terminal */
 .shell-static .ref { display: grid; grid-template-columns: 13ch minmax(0, 1fr); gap: 0 2ch; }
 .shell-static .ref span { color: var(--blue-lt); }
-.shell { border: 1px solid var(--line); max-width: 760px; border-radius: 6px; overflow: hidden; background: #050c10; }
+.shell { border: 1px solid var(--line); max-width: 760px; border-radius: 6px; overflow: hidden; background: var(--shell-bg); }
 .shell-bar { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 12px; border-bottom: 1px solid var(--line); color: var(--blue-lt); font-size: 12px; }
 .bar-r { display: flex; gap: 2ch; align-items: baseline; }
 .shell-min { font: inherit; font-variation-settings: inherit; background: none; border: 0; padding: 0; color: var(--amber); cursor: pointer; }
@@ -176,14 +230,14 @@ html:has(.df)::-webkit-scrollbar-thumb:hover, .df ::-webkit-scrollbar-thumb:hove
 .shell-out .ps1, .shell-in .ps1 { color: var(--blue-lt); }
 .shell-out .dim { color: var(--dim); }
 .shell-out .ok { color: var(--amber); }
-.shell-out .err { color: #f87171; }
+.shell-out .err { color: var(--err); }
 .shell-out .k { color: var(--amber); display: inline-block; min-width: 10ch; }
 .shell-out code { font: inherit; color: var(--amber); }
 .shell-in { display: flex; gap: 1ch; align-items: baseline; padding: 4px 14px 12px; font-size: 14px; }
 .shell-field { position: relative; flex: 1; min-width: 0; display: flex; }
 .df .shell-in input, .df .shell-in input:focus-visible { outline: none; }
 .shell-in input { flex: 1; min-width: 0; font: inherit; font-variation-settings: inherit; font-size: 16px; color: var(--bone); background: transparent; border: 0; outline: none; caret-color: transparent; padding: 0; }
-.tcaret { position: absolute; top: 50%; left: 0; height: 1.15em; width: 10px; margin-top: -.6em; background: var(--blue); mix-blend-mode: difference; pointer-events: none; animation: df-blink 1.05s steps(1) infinite; }
+.tcaret { position: absolute; top: 50%; left: 0; height: 1.15em; width: 10px; margin-top: -.6em; background: var(--blue); mix-blend-mode: var(--caret-blend); pointer-events: none; animation: df-blink 1.05s steps(1) infinite; }
 .tcaret.typing { animation: none; }
 .shell-in:not(:focus-within) .tcaret { background: transparent; outline: 1px solid var(--dim); mix-blend-mode: normal; animation: none; }
 @keyframes df-blink { 50% { opacity: 0; } }
@@ -198,14 +252,18 @@ html:has(.df)::-webkit-scrollbar-thumb:hover, .df ::-webkit-scrollbar-thumb:hove
 .manfoot { display: flex; justify-content: space-between; gap: 2ch; flex-wrap: wrap; margin-top: auto; padding: 12px 0 4px; border-top: 1px solid var(--line); color: var(--dim); font-size: 13px; }
 
 /* status bar (vim-like). Now playing arrives in Phase 8; until then it says so honestly. */
-.status { position: fixed; left: 0; right: 0; bottom: 0; height: 32px; display: flex; align-items: center; color: var(--bone); border-top: 1px solid #0b4a5c; font-size: 12px; font-weight: 500; z-index: 20; }
+.status { position: fixed; left: 0; right: 0; bottom: 0; height: 32px; display: flex; align-items: center; color: var(--bone); border-top: 1px solid var(--status-line); font-size: 12px; font-weight: 500; z-index: 20; }
 .status > span { padding: 0 14px; height: 100%; display: flex; align-items: center; }
-.status .mode { background: var(--blue); color: #021a22; font-weight: 700; }
+.status .mode { background: var(--blue); color: var(--on-blue); font-weight: 700; }
 .status .grow { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--dim); }
+.status .theme-slot { padding: 0 6px 0 0; }
+.theme-sw { font: inherit; font-variation-settings: inherit; background: none; border: 0; height: 100%; padding: 0 10px; color: var(--dim); cursor: pointer; white-space: nowrap; }
+.theme-sw b { color: var(--amber); font-weight: 600; }
+.theme-sw:hover b, .theme-sw:focus-visible b { text-decoration: underline; text-underline-offset: 4px; }
 
 /* context-aware cursor: a block caret that snaps to the character grid (mouse only) */
-.caret { position: fixed; left: 0; top: 0; will-change: transform; width: 1ch; height: 1.25em; background: var(--blue); mix-blend-mode: difference; pointer-events: none; z-index: 30; display: none; font: 300 15px var(--mono); font-variation-settings: 'wdth' 87.5; transition: width 120ms; }
-.caret.wide { width: auto; padding: 0 .5ch; background: var(--amber); mix-blend-mode: normal; color: #04170b; line-height: 1.25em; font-weight: 600; font-size: 12px; }
+.caret { position: fixed; left: 0; top: 0; will-change: transform; width: 1ch; height: 1.25em; background: var(--blue); mix-blend-mode: var(--caret-blend); pointer-events: none; z-index: 30; display: none; font: 300 15px var(--mono); font-variation-settings: 'wdth' 87.5; transition: width 120ms; }
+.caret.wide { width: auto; padding: 0 .5ch; background: var(--amber); mix-blend-mode: normal; color: var(--on-accent); line-height: 1.25em; font-weight: 600; font-size: 12px; }
 .caret.off { opacity: 0; }
 .df.has-caret .caret { display: block; }
 @media (hover: hover) and (pointer: fine) {

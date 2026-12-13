@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { SiteSettings } from '@/lib/data';
 import { isoDay } from './format';
 import { NowPlaying } from './NowPlaying';
+import { ThemeToggle } from '@/lib/theme/ThemeToggle';
 
 /** The man-page header: section name, the brand mark (home link), the manual name. */
 export function ManHead({ section, right }: { section: string; right: string }) {
@@ -36,6 +37,9 @@ export function StatusBar({ settings }: { settings: SiteSettings }) {
       <span className="mode">NORMAL</span>
       <span className="grow">{settings.showNowPlaying ? <NowPlaying /> : null}</span>
       {settings.location ? <span className="loc">{settings.location}</span> : null}
+      <span className="theme-slot">
+        <ThemeToggle variant="site" />
+      </span>
     </div>
   );
 }

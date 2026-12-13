@@ -23,6 +23,7 @@ export function Cursor() {
       if (el.classList.contains('shell-min')) return el.getAttribute('aria-expanded') === 'true' ? 'minimise' : 'restore';
       if (el.closest('.chips')) return 'run';
       if (el.classList.contains('filter')) return 'filter';
+      if (el.classList.contains('theme-sw')) return 'switch';
       if (el.tagName === 'BUTTON' || el.tagName === 'SUMMARY') return 'details';
       const href = (el as HTMLAnchorElement).href ?? '';
       if (href.startsWith('mailto:')) return 'compose';

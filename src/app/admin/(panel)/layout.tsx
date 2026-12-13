@@ -4,6 +4,7 @@ import { ExternalLink, Github, LogOut } from 'lucide-react';
 import { currentAdmin, signOut } from '@/auth';
 import { unreadCount } from '@/lib/admin/load';
 import { Crumbs, SideNav } from './SideNav';
+import { ThemeToggle } from '@/lib/theme/ThemeToggle';
 
 /**
  * Second lock: proxy.ts already redirects visitors without an admin session, but the panel
@@ -56,6 +57,7 @@ async function Gate({ children }: { children: React.ReactNode }) {
         <div className="top">
           <div className="top-in">
             <Crumbs />
+            <ThemeToggle variant="admin" />
             <a className="btn btn-q" href="/" target="_blank" rel="noreferrer">
               <ExternalLink className="lucide" aria-hidden="true" />
               View site

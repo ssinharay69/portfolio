@@ -1,17 +1,16 @@
 'use client';
 import { useEffect, useRef } from 'react';
+import { cssRgb, onThemeChange } from './themeColor';
 
 const RAMP = '.:-=+*#';
 const TINTS = 8;
 const CW = 16; // cell width, CSS px (matches the dot grid in site.css)
 const CH = 22; // cell height, CSS px
 const RADIUS = 200; // how far the pointer reaches, CSS px
-const GREEN = [52, 211, 153];
 const ANCHOR_R = 110; // the steady glow above-right of the name
 const GHOST_R = 140; // the random glows
 const GHOST_MS = 900; // how long a ghost stroke lasts
 const GHOST_EVERY = [1500, 3000]; // ms between ghost strokes
-const BLUE = [76, 196, 228];
 
 /**
  * The hero background: a faint grid of dots. Near the pointer they turn into : - = + * #,
@@ -72,6 +71,9 @@ export function CharField() {
       a.font = `500 11px ${getComputedStyle(stage).fontFamily}`;
       a.textAlign = 'center';
       a.textBaseline = 'middle';
+      // green centre → blue edge, from the theme's tokens (darker shades in the light theme)
+      const GREEN = cssRgb(stage, '--glow-hot', [52, 211, 153]);
+      const BLUE = cssRgb(stage, '--glow-cool', [76, 196, 228]);
       for (let t = 0; t < TINTS; t++) {
         const k = t / (TINTS - 1); // 0 = blue edge, 1 = green centre
         a.fillStyle = `rgb(${GREEN.map((g, i) => Math.round(BLUE[i] + (g - BLUE[i]) * k)).join(',')})`;
@@ -240,8 +242,14 @@ export function CharField() {
     if (reduce) step();
     else wake();
 
+    const stopTheme = onThemeChange(() => {
+      buildAtlas();
+      if (reduce) step();
+    });
+
     return () => {
       ac.abort();
+      stopTheme();
       vis.disconnect();
       cancelAnimationFrame(raf);
     };

@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef } from 'react';
+import { cssRgb, onThemeChange } from './themeColor';
 
 /**
  * The ASCII 3D `</>` mark in the hero.
@@ -112,9 +113,10 @@ export function HeroCanvas({ label }: { label: string }) {
       atlas.generateMipmaps = false;
       atlas.minFilter = THREE.LinearFilter;
       atlas.magFilter = THREE.LinearFilter;
-      const G = [0x34, 0xd3, 0x99];
-      const B = [0x4c, 0xc4, 0xe4];
       const buildAtlas = (dpr: number) => {
+        // green → blue, from the theme's tokens (darker shades in the light theme)
+        const G = cssRgb(stage, '--glow-hot', [0x34, 0xd3, 0x99]);
+        const B = cssRgb(stage, '--glow-cool', [0x4c, 0xc4, 0xe4]);
         atlasCanvas.width = CHARS.length * CW * dpr;
         atlasCanvas.height = TINTS * CH * dpr;
         const a = atlasCanvas.getContext('2d')!;
@@ -322,9 +324,14 @@ export function HeroCanvas({ label }: { label: string }) {
         frame(performance.now());
       });
       if (!reduce) raf = requestAnimationFrame(tick);
+      const stopTheme = onThemeChange(() => {
+        buildAtlas(uniforms.dpr.value);
+        frame(performance.now());
+      });
 
       cleanup = () => {
         cancelAnimationFrame(raf);
+        stopTheme();
         ac.abort();
         vis.disconnect();
         target.dispose();
