@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Devfolio — design samples</title>
+<style>
+  :root { --bg:#f3f4f2; --ink:#16181d; --dim:#6b6f78; --line:#d5d8d3; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 ui-sans-serif, system-ui, sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:64px 20px; }
+  h1 { font-size:28px; margin:0 0 8px; }
+  p { color:var(--dim); margin:0 0 32px; max-width:60ch; }
+  a.row { display:grid; grid-template-columns: 120px 1fr; gap:24px; padding:20px 0; border-top:1px solid var(--line); color:inherit; text-decoration:none; }
+  a.row:last-of-type { border-bottom:1px solid var(--line); }
+  a.row:hover strong, a.row:focus-visible strong { text-decoration:underline; }
+  .sw { height:64px; border-radius:4px; }
+  strong { display:block; font-size:18px; }
+  span { color:var(--dim); font-size:15px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Devfolio design samples</h1>
+  <p>Three directions for the redesign, each mixing 3D and ASCII differently. They use your real details. Open each one and note what you like or dislike, element by element.</p>
+
+  <a class="row" href="plotter.html">
+    <div class="sw" style="background:linear-gradient(90deg,#e3e8e6 0 60%,#2e3cf0 60% 70%,#14213d 70%)"></div>
+    <div><strong>A. Plotter</strong><span>Light, technical-drawing feel. A wireframe 3D “D” drawn like a pen plotter, coordinates on the cursor, work listed as a drawing register.</span></div>
+  </a>
+  <a class="row" href="terminal.html">
+    <div class="sw" style="background:linear-gradient(90deg,#1c1521 0 60%,#eadfcc 60% 80%,#f2a541 80%)"></div>
+    <div><strong>B. Man page</strong><span>Dark plum terminal. The whole page reads like a Unix manual entry, the hero is a live 3D object rendered in ASCII that your cursor lights, and now-playing sits in a status line.</span></div>
+  </a>
+  <a class="row" href="emerald.html">
+    <div class="sw" style="background:linear-gradient(90deg,#0a0a0a 0 45%,#052e16 45% 70%,#10b981 70% 85%,#34d399 85%)"></div>
+    <div><strong>D. Man page, in your colours</strong><span>The terminal layout from B using your current palette: emerald signal, the deep container green as the ASCII stage, near-black page.</span></div>
+  </a>
+  <a class="row" href="blue-green.html">
+    <div class="sw" style="background:linear-gradient(90deg,#0a0a0a 0 40%,#05a3ca 40% 65%,#062a3a 65% 75%,#34d399 75%)"></div>
+    <div><strong>E. Man page, blue and green</strong><span>Your two favourite colours with separate jobs: green for anything you can click, blue for information. The 3D mark is lit green by your cursor and blue from the side, so the ASCII blends between them.</span></div>
+  </a>
+  <a class="row" href="ultramarine.html">
+    <div class="sw" style="background:linear-gradient(90deg,#1f2bd8 0 70%,#f4f6ff 70% 90%,#ffe14d 90%)"></div>
+    <div><strong>C. Ultramarine</strong><span>Bold and graphic. Huge type on a saturated blue field, an ASCII globe that pins Pune, and project titles that scramble into code when you hover.</span></div>
+  </a>
+</main>
+</body>
+</html>

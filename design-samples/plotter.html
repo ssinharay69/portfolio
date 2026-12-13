@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Devfolio — Sayantan Sinharay (sample A: Plotter)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #e3e8e6;   /* cool drafting film */
+    --ink: #14213d;     /* deep ink blue */
+    --pen: #2e3cf0;     /* cobalt plotter pen */
+    --graphite: #5f6b78;
+    --rule: #b9c3c1;
+    --sans: 'Schibsted Grotesk', system-ui, sans-serif;
+    --mono: 'Azeret Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 17px/1.55 var(--sans);
+    /* faint 8px drafting grid */
+    background-image:
+      linear-gradient(var(--paper) 0 0),
+      repeating-linear-gradient(0deg, transparent 0 7px, rgba(20,33,61,.045) 7px 8px),
+      repeating-linear-gradient(90deg, transparent 0 7px, rgba(20,33,61,.045) 7px 8px);
+    background-blend-mode: normal, multiply, multiply;
+    background-size: 0 0, auto, auto;
+  }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--pen); outline-offset: 3px; }
+  .sheet { max-width: 1240px; margin: 0 auto; padding: 0 24px; border-left: 1px solid var(--rule); border-right: 1px solid var(--rule); min-height: 100vh; }
+
+  header.top { display: flex; justify-content: space-between; align-items: center; padding: 22px 0; border-bottom: 1px solid var(--ink); }
+  .logo { font: 500 16px var(--mono); text-decoration: none; }
+  .logo b { color: var(--pen); font-weight: 500; }
+  nav a { font: 400 14px var(--mono); text-decoration: none; margin-left: 22px; }
+  nav a:hover { color: var(--pen); }
+
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 32px; border-bottom: 1px solid var(--ink); }
+  .hero-text { padding: 72px 0 48px; display: flex; flex-direction: column; justify-content: space-between; gap: 48px; }
+  h1 { font-weight: 800; font-size: clamp(44px, 6.2vw, 88px); line-height: .95; letter-spacing: -0.035em; margin: 0; }
+  .lede { font-size: 20px; max-width: 34ch; margin: 0; color: var(--ink); }
+  .lede a { text-decoration-color: var(--pen); text-underline-offset: 4px; }
+  .figure { position: relative; border-left: 1px solid var(--rule); min-height: 520px; }
+  #plot { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  #plot:active { cursor: grabbing; }
+  .callout { position: absolute; font: 12px/1.4 var(--mono); color: var(--graphite); pointer-events: none; }
+  .callout.a { top: 18px; left: 18px; }
+  .callout.b { bottom: 18px; right: 18px; text-align: right; }
+
+  /* title block, like the corner of an engineering drawing */
+  .titleblock { display: grid; grid-template-columns: 2fr 1fr 1fr 1.4fr; border-bottom: 1px solid var(--ink); }
+  .titleblock > div { padding: 14px 16px; border-right: 1px solid var(--rule); }
+  .titleblock > div:last-child { border-right: 0; }
+  .tb-k { font: 12px var(--mono); color: var(--graphite); display: block; margin-bottom: 4px; }
+  .tb-v { font-weight: 500; }
+  .now { display: flex; gap: 10px; align-items: center; }
+  .now svg { flex: none; }
+  .sample { font: 11px var(--mono); color: var(--pen); }
+
+  section { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 32px; padding: 56px 0; border-bottom: 1px solid var(--rule); }
+  h2 { font-size: 20px; margin: 0; font-weight: 700; }
+  h2 small { display: block; font: 12px var(--mono); color: var(--graphite); margin-top: 6px; font-weight: 400; }
+
+  .proof { display: grid; grid-template-columns: auto 1fr; gap: 8px 28px; align-items: baseline; }
+  .big { font-weight: 800; font-size: clamp(40px, 5vw, 72px); letter-spacing: -0.03em; line-height: 1; }
+  .big s { color: var(--graphite); text-decoration-thickness: 3px; text-decoration-color: var(--pen); font-weight: 500; }
+  .proof p { margin: 0; max-width: 46ch; color: var(--ink); }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font: 12px var(--mono); color: var(--graphite); font-weight: 400; padding: 0 12px 10px 0; border-bottom: 1px solid var(--ink); }
+  td { padding: 16px 12px 16px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  td.rev { font: 13px var(--mono); color: var(--pen); width: 64px; }
+  td.when { font: 13px var(--mono); color: var(--graphite); white-space: nowrap; width: 150px; }
+  td .role { color: var(--graphite); display: block; font-size: 15px; }
+
+  .register a { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--rule); text-decoration: none; align-items: baseline; }
+  .register a:first-child { border-top: 1px solid var(--ink); }
+  .register .no { font: 13px var(--mono); color: var(--pen); }
+  .register strong { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+  .register span.d { display: block; color: var(--graphite); font-size: 15px; margin-top: 2px; }
+  .register .stack { font: 12px var(--mono); color: var(--graphite); text-align: right; }
+  .register a:hover strong { color: var(--pen); }
+
+  footer { display: flex; justify-content: space-between; align-items: end; gap: 24px; padding: 56px 0 40px; flex-wrap: wrap; }
+  footer .mail { font-weight: 800; font-size: clamp(28px, 4vw, 52px); letter-spacing: -0.03em; text-decoration: none; border-bottom: 3px solid var(--pen); line-height: 1.1; }
+  footer .links { font: 13px var(--mono); display: flex; gap: 20px; }
+
+  /* context-aware cursor: crosshair with live coordinates */
+  .xh { position: fixed; inset: 0; pointer-events: none; z-index: 50; display: none; }
+  .xh i { position: absolute; background: var(--pen); opacity: .35; }
+  .xh .h { left: 0; right: 0; height: 1px; }
+  .xh .v { top: 0; bottom: 0; width: 1px; }
+  .xh .tag { position: absolute; font: 11px var(--mono); color: var(--paper); background: var(--pen); padding: 2px 6px; white-space: nowrap; transform: translate(10px, 10px); }
+  @media (hover: hover) and (pointer: fine) {
+    .xh { display: block; }
+    body, a, #plot { cursor: none; }
+  }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; }
+    .figure { border-left: 0; border-top: 1px solid var(--rule); min-height: 360px; }
+    .hero-text { padding: 48px 0 32px; }
+    .titleblock { grid-template-columns: 1fr 1fr; }
+    .titleblock > div:nth-child(2) { border-right: 0; }
+    .titleblock > div:nth-child(-n+2) { border-bottom: 1px solid var(--rule); }
+    section { grid-template-columns: 1fr; gap: 20px; padding: 40px 0; }
+    td.when { width: auto; }
+    .register a { grid-template-columns: 44px minmax(0,1fr); }
+    .register .stack { grid-column: 2; text-align: left; }
+    nav a { margin-left: 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="xh" aria-hidden="true"><i class="h"></i><i class="v"></i><span class="tag">x 0  y 0</span></div>
+
+<div class="sheet">
+  <header class="top">
+    <a class="logo" href="#">&lt;<b>Devfolio</b> /&gt;</a>
+    <nav><a href="#work">Work</a><a href="#projects">Projects</a><a href="#contact">Contact</a></nav>
+  </header>
+
+  <div class="hero">
+    <div class="hero-text">
+      <h1>Sayantan Sinharay builds interfaces that load fast and stay accessible.</h1>
+      <p class="lede">Frontend engineer in Pune, currently at HashedIn by Deloitte. Open to full-time roles and <a href="#contact">freelance projects</a>.</p>
+    </div>
+    <div class="figure">
+      <canvas id="plot" aria-label="A wireframe letter D, the Devfolio mark, drawn like a pen plotter. Drag to rotate." role="img"></canvas>
+      <div class="callout a">fig. 1 — the Devfolio mark<br>drag to rotate</div>
+      <div class="callout b" id="angle">θ 0.0°</div>
+    </div>
+  </div>
+
+  <div class="titleblock">
+    <div><span class="tb-k">drawn by</span><span class="tb-v">Sayantan Sinharay, Frontend Engineer</span></div>
+    <div><span class="tb-k">location</span><span class="tb-v">Pune, India</span></div>
+    <div><span class="tb-k">since</span><span class="tb-v">2023</span></div>
+    <div><span class="tb-k">listening <span class="sample">(sample, not live)</span></span>
+      <span class="tb-v now"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="none" stroke="#2e3cf0"/><circle cx="7" cy="7" r="1.5" fill="#2e3cf0"/></svg>Song title — Artist</span></div>
+  </div>
+
+  <section>
+    <h2>Proof<small>The Digital Group, 2024</small></h2>
+    <div class="proof">
+      <div class="big"><s>1.88s</s> 602ms</div>
+      <p>Page load after rebuilding the Webpack setup and lazy-loading the heavy views. Same app, same features, a third of the wait.</p>
+    </div>
+  </section>
+
+  <section id="work">
+    <h2>Revisions<small>where I've worked</small></h2>
+    <table>
+      <thead><tr><th>rev</th><th>company</th><th>dates</th></tr></thead>
+      <tbody>
+        <tr><td class="rev">C</td><td>HashedIn by Deloitte<span class="role">Software Engineer I — React 15 to 18 migration of a healthcare portal, component library in Storybook</span></td><td class="when">Jul 2024 – now</td></tr>
+        <tr><td class="rev">B</td><td>The Digital Group Inc.<span class="role">Associate Software Engineer — build performance, a reusable data-entry package</span></td><td class="when">Dec 2023 – May 2024</td></tr>
+        <tr><td class="rev">A</td><td>Kreeti Technologies<span class="role">Trainee Software Engineer — Rails and React, accessible UI</span></td><td class="when">Feb – Nov 2023</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="projects">
+    <h2>Drawing register<small>selected projects</small></h2>
+    <div class="register">
+      <a href="#"><span class="no">D-01</span><span><strong>Weeb-World</strong><span class="d">An anime social feed built as a single-page app.</span></span><span class="stack">React, Redux</span></a>
+      <a href="#"><span class="no">D-02</span><span><strong>React Image Gallery</strong><span class="d">A lazy-loaded, keyboard-friendly gallery.</span></span><span class="stack">React, accessibility</span></a>
+      <a href="#"><span class="no">D-03</span><span><strong>CALHEERS migration</strong><span class="d">Moving a large insurance portal from React 15 to 18.</span></span><span class="stack">React 18, Redux Toolkit</span></a>
+      <a href="#"><span class="no">D-04</span><span><strong>Component library</strong><span class="d">Shared UI with Storybook docs across teams.</span></span><span class="stack">Storybook, TypeScript</span></a>
+    </div>
+  </section>
+
+  <footer id="contact">
+    <a class="mail" href="mailto:sayantansinharay@gmail.com">sayantansinharay@gmail.com</a>
+    <div class="links"><a href="https://github.com/Sayantansinharay451">GitHub</a><a href="https://www.linkedin.com/in/sayantan-sinharay">LinkedIn</a></div>
+  </footer>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+  import * as THREE from 'three';
+  import { FontLoader } from 'three/addons/loaders/FontLoader.js';
+  import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const canvas = document.getElementById('plot');
+  const angleEl = document.getElementById('angle');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+  camera.position.set(0, 0, 11);
+
+  const group = new THREE.Group();
+  scene.add(group);
+  let lines, total = 0, drawn = 0;
+
+  new FontLoader().load('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/fonts/helvetiker_bold.typeface.json', (font) => {
+    const geo = new TextGeometry('D', { font, size: 4, height: 1.6, curveSegments: 10, bevelEnabled: false });
+    geo.center();
+    const edges = new THREE.EdgesGeometry(geo, 18);
+    total = edges.attributes.position.count;
+    lines = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x2e3cf0 }));
+    group.add(lines);
+    // a second, faint pass for hidden-line feel
+    const ghost = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x14213d, transparent: true, opacity: .12, depthTest: false }));
+    group.add(ghost);
+    // floor ticks
+    const ticks = new THREE.GridHelper(12, 24, 0x14213d, 0x14213d);
+    ticks.material.transparent = true; ticks.material.opacity = .08;
+    ticks.position.y = -2.6; group.add(ticks);
+    drawn = reduce ? total : 0;
+    lines.geometry.setDrawRange(0, drawn);
+  });
+
+  let rotY = -0.5, rotX = 0.18, vel = reduce ? 0 : 0.0025, dragging = false, lx = 0, ly = 0;
+  canvas.addEventListener('pointerdown', e => { dragging = true; lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointerup', () => { dragging = false; });
+  canvas.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    rotY += (e.clientX - lx) * 0.008; rotX += (e.clientY - ly) * 0.006;
+    rotX = Math.max(-0.8, Math.min(0.8, rotX));
+    lx = e.clientX; ly = e.clientY;
+    if (reduce) render();
+  });
+
+  function resize() {
+    const r = canvas.getBoundingClientRect();
+    renderer.setSize(r.width, r.height, false);
+    camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+  }
+  addEventListener('resize', () => { resize(); render(); });
+  resize();
+
+  function render() {
+    group.rotation.set(rotX, rotY, 0);
+    renderer.render(scene, camera);
+    angleEl.textContent = `θ ${((rotY * 180 / Math.PI) % 360).toFixed(1)}°`;
+  }
+  function tick() {
+    if (lines && drawn < total) { drawn = Math.min(total, drawn + Math.ceil(total / 140)); lines.geometry.setDrawRange(0, drawn); }
+    if (!dragging) rotY += vel;
+    render();
+    requestAnimationFrame(tick);
+  }
+  if (reduce) { const wait = setInterval(() => { if (lines) { render(); clearInterval(wait); } }, 100); }
+  else tick();
+
+  // context-aware crosshair: coordinates on the page, a verb over links and the figure
+  const xh = document.querySelector('.xh'), h = xh.querySelector('.h'), v = xh.querySelector('.v'), tag = xh.querySelector('.tag');
+  addEventListener('pointermove', e => {
+    h.style.top = e.clientY + 'px'; v.style.left = e.clientX + 'px';
+    tag.style.left = e.clientX + 'px'; tag.style.top = e.clientY + 'px';
+    const t = e.target.closest('a, #plot');
+    if (t && t.id === 'plot') tag.textContent = dragging ? 'rotating' : 'drag to rotate';
+    else if (t && t.href && t.href.startsWith('mailto:')) tag.textContent = 'write to me';
+    else if (t) tag.textContent = 'open';
+    else tag.textContent = `x ${Math.round(e.pageX)}  y ${Math.round(e.pageY)}`;
+  });
+</script>
+</body>
+</html>

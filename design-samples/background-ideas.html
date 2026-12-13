@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Background ideas: character field + music line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,300..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a; --bone: #f5f5f5; --dim: #9ca3af;
+    --green: #34d399; --blue: #05a3ca; --blue-lt: #4cc4e4;
+    --mono: 'Martian Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--bone); font: 300 15px/1.7 var(--mono); font-variation-settings: 'wdth' 87.5; }
+
+  .manhead { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; padding: 14px 24px; font-size: 13px; color: var(--blue-lt); background: rgba(10,10,10,.85); }
+  .manhead b { color: var(--bone); font-weight: 400; }
+
+  /* ---------- hero ---------- */
+  .stage { position: relative; height: min(78vh, 720px); overflow: hidden; }
+  #field { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .mark { position: absolute; right: 14%; top: 22%; margin: 0; color: var(--blue-lt); font: 600 11px/12px var(--mono); white-space: pre; opacity: .9; pointer-events: none; }
+  .over { position: absolute; left: 24px; right: 24px; bottom: 24px; display: flex; justify-content: space-between; align-items: end; gap: 24px; pointer-events: none; }
+  .name { margin: 0; font-weight: 800; font-variation-settings: 'wdth' 112.5; font-size: clamp(30px, 5.6vw, 76px); line-height: 1; letter-spacing: -.02em; }
+  .syn { margin: 20px 0 6px; font-size: clamp(13px, 1.3vw, 16px); }
+  .syn .p { color: var(--blue-lt); } .syn .f { color: var(--green); font-weight: 500; } .syn .b { color: var(--dim); }
+  .sub { margin: 0; font-size: 12px; color: var(--blue-lt); }
+  .hint { margin: 0; font-size: 12px; color: var(--dim); text-align: right; }
+
+  .band { min-height: 60vh; padding: 40px max(24px, calc((100% - 832px) / 2)) 80px; border-top: 1px solid rgba(76,196,228,.14); }
+  .band h2 { font-size: 13px; font-weight: 700; letter-spacing: .04em; margin: 0 0 8px; }
+  .band p { margin: 0 0 0 50px; max-width: 60ch; color: #d1d1d1; }
+
+  /* ---------- status bar + the music line ---------- */
+  .status { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; height: 24px; display: flex; align-items: center; font-size: 11px; background: #0b1517; }
+  .status .mode { background: var(--blue); color: #021014; font-weight: 700; padding: 0 8px; height: 100%; display: flex; align-items: center; }
+  .status .np { padding: 0 12px; color: var(--dim); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .status .np b { color: var(--bone); font-weight: 400; }
+  .status .loc { padding: 0 12px; color: var(--bone); }
+  #line { position: fixed; left: 0; right: 0; bottom: 24px; z-index: 6; width: 100%; height: 14px; display: block; pointer-events: none; }
+
+  /* ---------- demo controls (not part of the design) ---------- */
+  .demo { position: fixed; top: 56px; right: 16px; z-index: 10; width: 250px; padding: 12px 14px; font-size: 11px; line-height: 1.5; color: var(--dim); background: #111; border: 1px solid #2a2a2a; }
+  .demo strong { display: block; color: var(--bone); font-weight: 600; margin-bottom: 6px; }
+  .demo .row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px; }
+  .demo button { font: inherit; color: var(--bone); background: #1b1b1b; border: 1px solid #333; padding: 3px 8px; cursor: pointer; }
+  .demo button[aria-pressed="true"] { background: var(--green); color: #04170b; border-color: var(--green); }
+  .demo p { margin: 0; }
+  @media (max-width: 640px) { .demo { top: auto; bottom: 48px; left: 12px; right: 12px; width: auto; } .mark { right: 50%; transform: translateX(50%); top: 10%; } }
+</style>
+</head>
+<body>
+
+<header class="manhead"><span>DEVFOLIO(1)</span><b>&lt;Devfolio /&gt;</b><span>User Commands</span></header>
+
+<section class="stage" id="stage">
+  <canvas id="field" aria-hidden="true"></canvas>
+<pre class="mark" aria-hidden="true">
+        ###        ##        ###
+      ###         ##           ###
+    ###          ##              ###
+  ###           ##                 ###
+    ###        ##                ###
+      ###     ##               ###
+        ###  ##              ###
+</pre>
+  <div class="over">
+    <div>
+      <h1 class="name">sayantan<br>sinharay</h1>
+      <p class="syn"><span class="p">$ sayantan</span> <span class="b">[</span><span class="f">--hire</span><span class="b">]</span> <span class="b">[</span><span class="f">--freelance</span><span class="b">]</span> <span class="b">[</span><span class="f">--say-hi</span><span class="b">]</span></p>
+      <p class="sub">frontend engineer, Pune. open to roles and freelance work.</p>
+    </div>
+    <p class="hint">move the cursor through the dots</p>
+  </div>
+</section>
+
+<main class="band">
+  <h2>DESCRIPTION</h2>
+  <p>Below the hero the page stays flat black. The character field lives only in the hero; the music line sits on the status bar and follows you down the page.</p>
+</main>
+
+<canvas id="line" aria-hidden="true"></canvas>
+<footer class="status">
+  <span class="mode">NORMAL</span>
+  <span class="np" id="np">now playing: <b>demo track</b> (simulated, no Spotify here)</span>
+  <span class="loc">Pune 18.5°N</span>
+</footer>
+
+<aside class="demo" aria-label="Demo controls">
+  <strong>Demo controls</strong>
+  <div class="row" id="modes">
+    <button data-mode="field">Field</button>
+    <button data-mode="line">Line</button>
+    <button data-mode="both" aria-pressed="true">Both</button>
+    <button data-mode="flat">Flat</button>
+  </div>
+  <div class="row">
+    <button id="play" aria-pressed="true">Music playing</button>
+  </div>
+  <p>The music is faked here: on the real site the line only moves while Spotify reports a track playing, and stays a flat hairline otherwise.</p>
+</aside>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let showField = true, showLine = true, playing = true;
+
+  /* =============== 1. character field =============== */
+  const stage = document.getElementById('stage');
+  const fc = document.getElementById('field');
+  const fx = fc.getContext('2d');
+  const RAMP = '.:-=+*#';
+  const CW = 16, CH = 22;           // one cell per character, airy spacing
+  const RADIUS = 120;               // how far the cursor reaches, px
+  let cols = 0, rows = 0, energy = new Float32Array(0), dpr = 1;
+  let px = -1e4, py = -1e4, spx = -1e4, spy = -1e4, inside = false;
+
+  const sizeField = () => {
+    const r = stage.getBoundingClientRect();
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    fc.width = r.width * dpr; fc.height = r.height * dpr;
+    cols = Math.ceil(r.width / CW); rows = Math.ceil(r.height / CH);
+    energy = new Float32Array(cols * rows);
+    fx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fx.font = `500 11px ${getComputedStyle(document.body).fontFamily}`;
+    fx.textAlign = 'center'; fx.textBaseline = 'middle';
+  };
+
+  const drawField = () => {
+    fx.clearRect(0, 0, fc.width / dpr, fc.height / dpr);   // clear in CSS px: the context is scaled by dpr
+    if (!showField) return;
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const i = y * cols + x;
+        const cx = x * CW + CW / 2, cy = y * CH + CH / 2;
+        if (inside) {
+          const d = Math.hypot(cx - spx, cy - spy);
+          if (d < RADIUS) energy[i] = Math.max(energy[i], Math.pow(1 - d / RADIUS, 1.6));
+        }
+        const e = energy[i];
+        if (e < 0.02) {
+          fx.fillStyle = 'rgba(245,245,245,0.07)';
+          fx.fillText('.', cx, cy);
+        } else {
+          const ch = RAMP[Math.min(RAMP.length - 1, Math.floor(e * RAMP.length))];
+          // green at the centre, cooling to blue at the edge (green = act, blue = info)
+          const g = [52, 211, 153], b = [76, 196, 228];
+          const c = g.map((v, k) => Math.round(b[k] + (v - b[k]) * e));
+          fx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${0.12 + e * 0.75})`;
+          fx.fillText(ch, cx, cy);
+        }
+        energy[i] *= 0.93;           // the trail fades over ~half a second
+      }
+    }
+  };
+
+  const onMove = (e) => {
+    const r = stage.getBoundingClientRect();
+    px = e.clientX - r.left; py = e.clientY - r.top; inside = true;
+    if (spx < -1e3) { spx = px; spy = py; }
+    if (reduce) { spx = px; spy = py; drawField(); }
+  };
+  stage.addEventListener('pointermove', onMove);
+  stage.addEventListener('pointerdown', onMove);          // touch: tap or drag lights it
+  stage.addEventListener('pointerleave', () => (inside = false));
+  stage.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') inside = false; });
+
+  /* =============== 2. music line =============== */
+  const lc = document.getElementById('line');
+  const lx = lc.getContext('2d');
+  let amp = 1;                       // eases between 0 (paused) and 1 (playing)
+  const sizeLine = () => {
+    lc.width = innerWidth * dpr; lc.height = 14 * dpr;
+    lx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  // stand-in for audio energy: a few slow sines, so it breathes instead of jitters
+  const level = (t, x) =>
+    0.55 * Math.sin(x * 0.018 + t * 2.1) * Math.sin(t * 1.3 + x * 0.004) +
+    0.30 * Math.sin(x * 0.051 - t * 3.4) +
+    0.15 * Math.sin(x * 0.11 + t * 5.0);
+  const drawLine = (t) => {
+    lx.clearRect(0, 0, lc.width / dpr, lc.height / dpr);
+    if (!showLine) return;
+    const w = innerWidth, mid = 13, h = 8 * amp;
+    const grad = lx.createLinearGradient(0, 0, w, 0);
+    grad.addColorStop(0, 'rgba(52,211,153,.0)');
+    grad.addColorStop(.15, 'rgba(52,211,153,.75)');
+    grad.addColorStop(.85, 'rgba(76,196,228,.75)');
+    grad.addColorStop(1, 'rgba(76,196,228,.0)');
+    lx.strokeStyle = grad; lx.lineWidth = 1;
+    lx.beginPath();
+    for (let x = 0; x <= w; x += 3) {
+      const env = Math.sin((x / w) * Math.PI);          // calm at the edges
+      const y = mid - Math.abs(level(t, x)) * h * env;
+      x === 0 ? lx.moveTo(x, y) : lx.lineTo(x, y);
+    }
+    lx.stroke();
+  };
+
+  /* =============== loop =============== */
+  let last = 0;
+  const tick = (now) => {
+    requestAnimationFrame(tick);
+    if (now - last < 30) return;     // ~33fps is plenty for both
+    last = now;
+    spx += (px - spx) * 0.3; spy += (py - spy) * 0.3;
+    amp += ((playing ? 1 : 0) - amp) * 0.08;
+    drawField();
+    drawLine(now / 1000);
+  };
+
+  const resize = () => { sizeField(); sizeLine(); drawField(); drawLine(0); };
+  addEventListener('resize', resize);
+  document.fonts.ready.then(resize);
+  resize();
+  if (!reduce) requestAnimationFrame(tick);
+  else { amp = 0; drawLine(0); }     // reduced motion: dots light only under the pointer, line stays flat
+
+  /* =============== demo controls =============== */
+  const modes = document.getElementById('modes');
+  modes.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const m = b.dataset.mode;
+    showField = m === 'field' || m === 'both';
+    showLine = m === 'line' || m === 'both';
+    modes.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    stage.querySelector('.hint').textContent = showField ? 'move the cursor through the dots' : '';
+    drawField(); drawLine(0);
+  });
+  const play = document.getElementById('play');
+  const np = document.getElementById('np');
+  play.addEventListener('click', () => {
+    playing = !playing;
+    play.setAttribute('aria-pressed', String(playing));
+    play.textContent = playing ? 'Music playing' : 'Music paused';
+    np.innerHTML = playing ? 'now playing: <b>demo track</b> (simulated, no Spotify here)' : 'now playing: nothing right now';
+  });
+})();
+</script>
+</body>
+</html>

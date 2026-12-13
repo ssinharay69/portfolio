@@ -1,16 +1,92 @@
-import HeroSection from './_components/HeroSection';
-import TechSpecsSection from './_components/TechSpecsSection';
-import WhatIDoSection from './_components/WhatIDoSection';
-import FeatureProjects from './_components/FeatureProjects';
-const HomePage: React.FC = () => {
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { getCommands, getEducation, getExperience, getProjects, getResults, getSiteSettings } from '@/lib/data';
+import { ManFoot, ManHead, StatusBar } from './_site/Chrome';
+import { CharField } from './_site/CharField';
+import { HeroCanvas } from './_site/HeroCanvas';
+import { HeroFlags, type Flag } from './_site/HeroFlags';
+import { ProjectList } from './_site/ProjectList';
+import { Description, Education, History } from './_site/Sections';
+import { Terminal } from './_site/Terminal';
+import { mailto } from './_site/format';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const s = await getSiteSettings();
+  const title = s.seoTitle || `${s.brand} — ${s.name}`;
+  return {
+    title: { absolute: title },
+    description: s.seoDescription,
+    alternates: { canonical: '/' },
+    openGraph: { title, description: s.seoDescription, url: '/' },
+  };
+}
+
+/** The homepage, laid out like a man page. Everything on it comes from the database. */
+export default async function Home() {
+  const [settings, results, jobs, degrees, featured, all, commands] = await Promise.all([
+    getSiteSettings(),
+    getResults(),
+    getExperience(),
+    getEducation(),
+    getProjects({ featured: true }),
+    getProjects(),
+    getCommands(),
+  ]);
+  const [first = '', ...rest] = settings.name.split(' ');
+  const flags: Flag[] = [
+    { label: '--hire', href: mailto(settings.email, settings.hireSubject), desc: 'email me about a full-time role' },
+    { label: '--freelance', href: mailto(settings.email, settings.freelanceSubject), desc: 'email me about a freelance project' },
+    { label: '--say-hi', href: '#know-more', desc: 'opens the terminal with my contact details', cmd: 'contact' },
+  ];
+
   return (
     <>
-      <HeroSection />
-      <TechSpecsSection />
-      <WhatIDoSection />
-      <FeatureProjects />
+      <ManHead section="DEVFOLIO(1)" right="User Commands" />
+
+      <section className="stage" aria-label="Introduction">
+        <CharField />
+        <HeroCanvas label={`A rotating 3D ${settings.brand} mark, the characters less-than, slash, greater-than, drawn in ASCII. Move your cursor to light it.`} />
+        <div className="over">
+          <div className="who">
+            <h1 className="name" aria-label={settings.name}>
+              {first}
+              {rest.length ? <br /> : null}
+              {rest.join(' ')}
+            </h1>
+            <HeroFlags cmdName={first.toLowerCase()} flags={flags} idle={settings.heroLine} />
+          </div>
+          <p className="hint" aria-hidden="true">
+            move the cursor through the dots
+          </p>
+        </div>
+      </section>
+
+      <main className="band">
+        <Description settings={settings} results={results} />
+        <History jobs={jobs} hasResume={settings.hasResume} />
+        <Education degrees={degrees} />
+
+        {featured.length > 0 ? (
+          <>
+            <h2 id="examples">EXAMPLES</h2>
+            <div className="ind">
+              <ProjectList projects={featured} />
+              <p className="ls-all">
+                <Link href="/projects">all projects ({all.length})</Link>
+              </p>
+            </div>
+          </>
+        ) : null}
+
+        <h2 id="know-more">KNOW MORE</h2>
+        <div className="ind">
+          <Terminal email={settings.email} socials={settings.socials} commands={commands} projects={featured} hasResume={settings.hasResume} />
+        </div>
+
+        <ManFoot settings={settings} page="DEVFOLIO(1)" />
+      </main>
+
+      <StatusBar settings={settings} />
     </>
   );
-};
-
-export default HomePage;
+}

@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>projects — Devfolio (sample archive)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,300..800&display=swap" rel="stylesheet">
+<style>
+  /* Same tokens and rules as sample E: green = you can act on it, blue = it tells you something */
+  :root {
+    --bg: #0a0a0a; --line: #1d4a57; --row: #162a30; --bone: #f5f5f5; --text-2: #d1d1d1; --dim: #9ca3af;
+    --green: #34d399; --blue: #05a3ca; --blue-lt: #4cc4e4;
+    --mono: 'Martian Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--bone); font: 300 15px/1.7 var(--mono); font-variation-settings: 'wdth' 87.5; }
+  a { color: var(--green); text-decoration: none; }
+  a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+  .manhead { display: flex; justify-content: space-between; gap: 2ch; padding: 14px 24px; color: var(--blue-lt); font-size: 13px; border-bottom: 1px solid #12262c; }
+  .manhead a { color: var(--bone); }
+  main { max-width: 960px; margin: 0 auto; padding: 24px 24px 64px; }
+  .back { display: inline-block; margin: 8px 0 32px; }
+
+  h1 { font-weight: 800; font-variation-settings: 'wdth' 112.5; font-size: clamp(34px, 7vw, 72px); line-height: 1; letter-spacing: -0.02em; margin: 0 0 18px; }
+
+  /* the filter line reads like the command that produced the list */
+  .cmd { margin: 0; }
+  .cmd .p { color: var(--blue-lt); }
+  .cmd b { color: var(--green); font-weight: 600; }
+  .cmd .br { color: var(--dim); }
+  .opt { white-space: nowrap; }
+  .filter { font: inherit; font-variation-settings: inherit; background: none; border: 0; padding: 2px 1px; color: var(--green); cursor: pointer; }
+  .filter[aria-pressed="true"] { background: var(--green); color: #04170b; }
+  .filter:hover, .filter:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
+  .total { color: var(--blue-lt); font-size: 13px; margin: 18px 0 6px; }
+
+  /* rows: identical to the homepage EXAMPLES list */
+  .ls-head, .proj { display: grid; grid-template-columns: 8ch minmax(0, 26ch) minmax(0, 1fr) auto; gap: 0 2ch; align-items: baseline; }
+  .ls-head { color: var(--dim); font-size: 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  .proj { padding: 10px 6px; margin: 0 -6px; border-bottom: 1px solid var(--row); }
+  .proj[hidden] { display: none; }
+  .proj:hover, .proj:focus-within { background: rgba(5, 163, 202, .08); }
+  .proj .kind, .proj .stack-c { color: var(--blue-lt); }
+  .proj .stack-c { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .proj .pname { font-weight: 600; }
+  .proj .pname.private { color: var(--bone); }
+  .proj .acts { white-space: nowrap; display: flex; gap: 1.5ch; align-items: baseline; }
+  .proj .priv { color: var(--dim); font-size: 13px; }
+  .more { font: inherit; font-variation-settings: inherit; background: none; border: 0; padding: 0; color: var(--green); cursor: pointer; }
+  .more::before { content: '[+]'; }
+  .more[aria-expanded="true"]::before { content: '[-]'; }
+  .more:hover, .more:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
+  .pdesc { grid-column: 3 / 5; color: var(--text-2); max-width: 64ch; padding-top: 8px; }
+  .pdesc[hidden] { display: none; }
+  .pdesc .stack { display: block; color: var(--blue-lt); font-size: 13px; margin-top: 4px; }
+  .ls-hint { color: var(--blue-lt); font-size: 12px; margin: 10px 0 0; min-height: 1.7em; }
+  .note { color: var(--blue-lt); font-size: 12px; }
+
+  .manfoot { display: flex; justify-content: space-between; gap: 2ch; flex-wrap: wrap; margin-top: 64px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--dim); font-size: 13px; }
+
+  /* cursor: the same snapping block as the homepage */
+  .caret { position: fixed; left: 0; top: 0; will-change: transform; width: 1ch; height: 1.25em; background: var(--blue); mix-blend-mode: difference; pointer-events: none; z-index: 30; display: none; font: 300 15px var(--mono); }
+  .caret.wide { width: auto; padding: 0 .5ch; background: var(--green); mix-blend-mode: normal; color: #04170b; line-height: 1.25em; font-weight: 600; font-size: 12px; }
+  .caret.ibeam { width: 2px; background: var(--blue-lt); mix-blend-mode: normal; }
+  @media (hover: hover) and (pointer: fine) { .caret { display: block; } body, a, button { cursor: none; } }
+  @media (hover: none) { .ls-hint { display: none; } }
+
+  @media (max-width: 640px) {
+    .manhead span:last-child { display: none; }
+    .ls-head { display: none; }
+    .proj { grid-template-columns: minmax(0, 1fr) auto; }
+    .proj .kind, .proj .stack-c { grid-column: 1; }
+    .proj .pname { grid-column: 1; grid-row: 1; }
+    .proj .acts { grid-column: 2; grid-row: 1; }
+    .pdesc { grid-column: 1 / 3; }
+  }
+</style>
+</head>
+<body>
+<div class="caret" aria-hidden="true"></div>
+
+<div class="manhead"><span>PROJECTS(1)</span><a href="blue-green.html">&lt;Devfolio /&gt;</a><span>Devfolio Manual</span></div>
+
+<main>
+  <a class="back" href="blue-green.html#examples">cd ..</a>
+  <h1>projects</h1>
+
+  <p class="cmd"><span class="p" aria-hidden="true">$</span> <b>ls</b> -l ~/projects
+    <span class="opt"><span class="br">[</span><button type="button" class="filter" data-kind="all" aria-pressed="true">--all</button><span class="br">]</span></span>
+    <span class="opt"><span class="br">[</span><button type="button" class="filter" data-kind="work" aria-pressed="false">--work</button><span class="br">]</span></span>
+    <span class="opt"><span class="br">[</span><button type="button" class="filter" data-kind="side" aria-pressed="false">--side</button><span class="br">]</span></span>
+    <span class="opt"><span class="br">[</span><button type="button" class="filter" data-kind="college" aria-pressed="false">--college</button><span class="br">]</span></span>
+  </p>
+  <p class="total" aria-live="polite">total 10</p>
+
+  <div class="ls" id="list">
+    <div class="ls-head" aria-hidden="true"><span>kind</span><span>stack</span><span>name</span><span></span></div>
+  </div>
+  <p class="ls-hint" aria-live="polite">hover a project to see where it goes</p>
+  <p class="note">sample: the real list, order and links come from /admin. Projects without a live link show details only.</p>
+
+  <footer class="manfoot"><span>Devfolio 2026</span><span>updated 2026-12-07</span><span>PROJECTS(1)</span></footer>
+</main>
+
+<script>
+  // Sample data from src/lib/mock/Project.js (NoteSphere's repeated description trimmed to one copy).
+  const PROJECTS = [
+    { kind: 'side', name: 'weeb-world', stack: 'React, Redux', live: 'https://weeb-world.netlify.app/',
+      desc: 'An anime social feed built as a single-page app: user feeds, interaction patterns and global state in Redux Toolkit, on one consistent UI system.', tech: 'React, Redux Toolkit, JavaScript, CSS, Netlify' },
+    { kind: 'side', name: 'react-image-gallery', stack: 'React, accessibility', live: 'https://react-image-gallery-project.netlify.app/',
+      desc: 'A lazy-loaded, accessible image gallery with progressive loading and an external API, built to stay fast on any device.', tech: 'React, JavaScript, accessibility, REST API' },
+    { kind: 'work', name: 'calheers-migration', stack: 'React 18, Redux Toolkit',
+      desc: 'Led the migration of the CALHEERS healthcare portal (500K+ users) from React 15 to 18, replacing Flux with Redux Toolkit, adding lazy loading and keeping it HIPAA-compliant.', tech: 'React 18, Redux Toolkit, TypeScript, i18n, SonarQube' },
+    { kind: 'work', name: 'component-library', stack: 'Storybook, TypeScript',
+      desc: 'A modular, theme-aware React component library documented in Storybook; made UI consistent across teams and cut feature delivery time by 40%.', tech: 'Storybook, React, TypeScript, CSS Modules' },
+    { kind: 'work', name: 'dna-employee-portal', stack: 'React 18, Ant Design',
+      desc: 'Modernised the internal DNA employee portal with React 18 and Ant Design, improving consistency, accessibility and performance and cutting maintenance by 30%.', tech: 'React 18, Ant Design, TypeScript, Vite' },
+    { kind: 'work', name: 'notesphere', stack: 'React, Slate.js, dnd-kit',
+      desc: 'An internal note-taking app with reminders, drag-and-drop, Slate-based rich text and multi-level indentation.', tech: 'React, Slate.js, dnd-kit, Material UI, Webpack' },
+    { kind: 'work', name: 'data-entry-package', stack: 'Ag-Grid, React',
+      desc: 'A private npm package on Ag-Grid, published through Verdaccio, that streamlined data entry across several internal apps.', tech: 'Ag-Grid, React, Verdaccio, Webpack' },
+    { kind: 'side', name: 'perflab', stack: 'Webpack, Lighthouse',
+      desc: 'A sandbox for frontend performance: Webpack optimisation, code-splitting, preloading, image compression and hydration timing.', tech: 'Webpack, React, Lighthouse, Chrome DevTools' },
+    { kind: 'side', name: 'portfolio-v1', stack: 'React, CSS',
+      desc: 'The first version of this site, from early career: animated transitions, project showcases and a custom UI theme.', tech: 'React, CSS, HTML' },
+    { kind: 'college', name: 'contests-manager', stack: 'Node.js, MongoDB, React',
+      desc: 'An app used at UEM Jaipur to run 150+ coding contests: participants, schedules and leaderboards.', tech: 'Node.js, Express, MongoDB, React' },
+  ];
+
+  const list = document.getElementById('list'), hint = document.querySelector('.ls-hint'), idle = hint.textContent;
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  PROJECTS.forEach((p, i) => {
+    const row = el('div', 'proj'); row.dataset.kind = p.kind;
+    row.dataset.hint = p.live ? 'opens the live site' : (p.kind === 'work' ? 'client work: details only' : 'no live link: details only');
+    row.append(el('span', 'kind', p.kind), el('span', 'stack-c', p.stack));
+    let name;
+    if (p.live) { name = el('a', 'pname', `${p.name}/`); name.href = p.live; name.target = '_blank'; name.rel = 'noreferrer'; name.dataset.hint = 'opens the live site'; }
+    else name = el('span', 'pname private', `${p.name}/`);
+    row.append(name);
+    const acts = el('span', 'acts');
+    if (p.live) { const a = el('a', '', 'live'); a.href = p.live; a.target = '_blank'; a.rel = 'noreferrer'; a.dataset.hint = 'opens the live site'; acts.append(a); }
+    else acts.append(el('span', 'priv', p.kind === 'work' ? 'private' : 'no link'));
+    const btn = el('button', 'more'); btn.type = 'button'; btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-controls', `d${i}`); btn.setAttribute('aria-label', `details for ${p.name}`); btn.dataset.hint = "shows what it is and how it's built";
+    acts.append(' ', btn); row.append(acts);
+    const d = el('div', 'pdesc', p.desc); d.id = `d${i}`; d.hidden = true; d.append(el('span', 'stack', p.tech)); row.append(d);
+    btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') === 'true'; btn.setAttribute('aria-expanded', String(!open)); d.hidden = open; });
+    const say = (t) => { hint.textContent = `${p.name}/  ${(t && t.dataset.hint) || row.dataset.hint}`; };
+    row.addEventListener('pointerover', (e) => say(e.target.closest('[data-hint]')));
+    row.addEventListener('focusin', (e) => say(e.target.closest('[data-hint]')));
+    row.addEventListener('pointerleave', () => { hint.textContent = idle; });
+    row.addEventListener('focusout', () => { hint.textContent = idle; });
+    list.append(row);
+  });
+
+  // filters: one flag at a time, like picking an option
+  const total = document.querySelector('.total');
+  document.querySelectorAll('.filter').forEach((f) => f.addEventListener('click', () => {
+    document.querySelectorAll('.filter').forEach((g) => g.setAttribute('aria-pressed', String(g === f)));
+    let n = 0;
+    list.querySelectorAll('.proj').forEach((r) => { const show = f.dataset.kind === 'all' || r.dataset.kind === f.dataset.kind; r.hidden = !show; if (show) n++; });
+    total.textContent = `total ${n}`;
+  }));
+
+  // cursor: snapping block, verb label over links and buttons, I-beam over text
+  const caret = document.querySelector('.caret'), cw = 9, ch = 19;
+  addEventListener('pointermove', (e) => {
+    const t = e.target, x = e.clientX, y = e.clientY, a = t.closest('a, button');
+    if (a) {
+      caret.className = 'caret wide';
+      caret.textContent = a.classList.contains('back') ? 'back' : a.classList.contains('filter') ? 'filter' : a.tagName === 'BUTTON' ? 'details' : 'open';
+      caret.style.transform = `translate(${x + 12}px, ${y - 8}px)`;
+      return;
+    }
+    caret.textContent = '';
+    if (t.closest('.pdesc, .note')) { caret.className = 'caret ibeam'; caret.style.transform = `translate(${Math.round(x / cw) * cw}px, ${Math.floor(y / ch) * ch}px)`; return; }
+    caret.className = 'caret';
+    caret.style.transform = `translate(${Math.floor(x / cw) * cw}px, ${Math.floor(y / ch) * ch}px)`;
+  }, { passive: true });
+</script>
+</body>
+</html>
