@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { scrollToId } from './SmoothScroll';
 
 export type Flag = { label: string; href: string; desc: string; cmd?: string };
 
@@ -37,8 +38,7 @@ export function HeroFlags({ cmdName, flags, idle }: { cmdName: string; flags: Fl
                   f.cmd
                     ? (e) => {
                         e.preventDefault();
-                        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-                        document.getElementById('know-more')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+                        scrollToId('know-more');
                         runInTerminal(f.cmd!);
                       }
                     : undefined

@@ -459,7 +459,7 @@ export function Terminal({ email, socials, commands, projects, hasResume }: Prop
         </span>
       </div>
       <div className="shell-body" id="shell-body">
-        <div className="shell-out" role="log" aria-live="polite" aria-label="Terminal output" />
+        <div className="shell-out" data-lenis-prevent role="log" aria-live="polite" aria-label="Terminal output" />
         <form className="shell-in" autoComplete="off">
           <label className="ps1" htmlFor="shell-input">
             {PS1}

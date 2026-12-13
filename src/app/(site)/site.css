@@ -21,6 +21,11 @@ body:has(.df) { margin: 0; background: var(--page); }
 .df ::selection { background: var(--sel-bg); color: var(--sel-fg); }
 
 /* scrollbars: thin, teal thumb on the page colour, matching the page lines */
+/* native smooth anchor jumps (no JS / touch); Lenis turns it off while it drives the scroll */
+html:has(.df) { scroll-behavior: smooth; }
+html.lenis, html.lenis body { height: auto; }
+html.lenis.lenis-smooth { scroll-behavior: auto !important; }
+@media (prefers-reduced-motion: reduce) { html:has(.df) { scroll-behavior: auto; } }
 html:has(.df), .df * { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) var(--page); }
 html:has(.df)::-webkit-scrollbar, .df ::-webkit-scrollbar { width: 10px; height: 10px; }
 html:has(.df)::-webkit-scrollbar-track, .df ::-webkit-scrollbar-track { background: var(--page); }
