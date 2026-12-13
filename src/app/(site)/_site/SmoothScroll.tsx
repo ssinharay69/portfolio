@@ -1,0 +1,97 @@
+'use client';
+
+import { useEffect } from 'react';
+import { usePathname } from 'next/navigation';
+import Lenis from 'lenis';
+
+/**
+ * Smooth wheel scrolling with a soft snap to each section.
+ *
+ * Snap points are the top of the page and every section heading (`.band h2`), placed below
+ * the sticky man-page header by the heading's own `scroll-margin-top`. When the wheel settles,
+ * the page glides on to the next heading in the direction of travel: a section shorter than
+ * the screen moves as one page, a longer one only snaps near its end. It never pulls back.
+ *
+ * Only runs with a mouse or trackpad and full motion. Touch, reduced motion and no-JS keep
+ * the browser's own scrolling (site.css adds `scroll-behavior: smooth` for anchor jumps).
+ * Elements marked `data-lenis-prevent` (the terminal output) scroll on their own.
+ */
+
+let lenis: Lenis | null = null;
+const ease = (x: number) => 1 - Math.pow(1 - x, 3);
+
+/** Scroll to an element through Lenis when it is running, else natively. */
+export function scrollToId(id: string) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (lenis) {
+    lenis.scrollTo(el, { offset: -parseFloat(getComputedStyle(el).scrollMarginTop || '0'), duration: 1.1, easing: ease });
+    return;
+  }
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+}
+
+export function SmoothScroll() {
+  const pathname = usePathname();
+
+  useEffect(() => {
+    const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!fine || reduce) return;
+
+    const l = new Lenis({ autoRaf: true, lerp: 0.1, wheelMultiplier: 1 });
+    lenis = l;
+
+    // Snap points: the page top and each heading, sitting below the sticky header.
+    let points: number[] = [0];
+    const place = () => {
+      const y = l.scroll;
+      const next = [0];
+      document.querySelectorAll<HTMLElement>('.band h2').forEach((h) => {
+        const margin = parseFloat(getComputedStyle(h).scrollMarginTop || '0');
+        next.push(Math.min(l.limit, Math.round(h.getBoundingClientRect().top + y - margin)));
+      });
+      points = [...new Set(next)].sort((a, b) => a - b);
+    };
+
+    // When the wheel settles, glide on to the next heading in the direction of travel.
+    // Never pulls back against the user, and leaves long sections free to read.
+    let dir = 0;
+    let timer = 0;
+    const settle = () => {
+      const t = l.targetScroll;
+      const ahead = dir > 0 ? points.find((v) => v > t + 2) : points.findLast((v) => v < t - 2);
+      const behind = dir > 0 ? points.findLast((v) => v <= t + 2) : points.find((v) => v >= t - 2);
+      if (ahead === undefined) return;
+      // a section shorter than the screen moves as one page; a longer one only snaps near its end
+      const gap = behind === undefined ? Infinity : Math.abs(ahead - behind);
+      if (gap > innerHeight * 0.9 && Math.abs(ahead - t) > innerHeight * 0.3) return;
+      l.scrollTo(ahead, { duration: 0.75, easing: ease });
+    };
+    const offWheel = l.on('virtual-scroll', (e) => {
+      if (e.event.type !== 'wheel') return;
+      if ((e.event.target as Element | null)?.closest?.('[data-lenis-prevent]')) return;
+      if (e.deltaY) dir = Math.sign(e.deltaY);
+      clearTimeout(timer);
+      timer = window.setTimeout(settle, 140);
+    });
+
+    place();
+    const ro = new ResizeObserver(() => {
+      l.resize();
+      place();
+    });
+    ro.observe(document.body);
+
+    return () => {
+      clearTimeout(timer);
+      offWheel();
+      ro.disconnect();
+      l.destroy();
+      if (lenis === l) lenis = null;
+    };
+  }, [pathname]);
+
+  return null;
+}
