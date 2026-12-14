@@ -52,10 +52,9 @@ export function ProfileEditor({ initial }: { initial: ProfileDraft }) {
       <Panel title="Brand and footer">
         <div className="g2">
           <Field label="Brand" value={s.brand} onChange={(brand) => set({ brand })} hint="The <Devfolio /> mark in the header." error={d.err('brand')} />
-          <LocationPicker place={s.place} location={s.location} onPick={(place) => set({ place, location: formatPlace(place) })} />
-          <div className="f span2">
-            <span className="hint">The &quot;updated&quot; date in the footer changes by itself whenever you save anything in the admin.</span>
-          </div>
+          <LocationPicker place={s.place} location={s.location} onPick={(place) => set({ place, location: formatPlace(place), timeZone: s.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone })} />
+          <Field label="Footer line" value={s.footerLine} onChange={(footerLine) => set({ footerLine })} max={80} hint="Shown as “// …” above “$ mail you”. Empty hides it." error={d.err('footerLine')} />
+          <Field label="Time zone" value={s.timeZone} onChange={(timeZone) => set({ timeZone })} hint="For the local time in the footer, e.g. Asia/Kolkata. Filled in from this device when you use your location. Empty hides it." error={d.err('timeZone')} />
         </div>
       </Panel>
 

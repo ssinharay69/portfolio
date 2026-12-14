@@ -19,6 +19,8 @@ export const settings = {
   brand: 'Devfolio',
   place: { city: 'Pune', lat: 18.52, lon: 73.86 },
   location: 'Pune 18.5°N',
+  footerLine: 'open to full-time roles and freelance work',
+  timeZone: 'Asia/Kolkata',
   seoTitle: 'Devfolio — Sayantan Sinharay, Frontend Engineer',
   seoDescription: 'Sayantan Sinharay is a frontend engineer building fast, accessible web interfaces with React and Next.js.',
   description:

@@ -44,12 +44,12 @@ export function SmoothScroll() {
     const l = new Lenis({ autoRaf: true, lerp: 0.1, wheelMultiplier: 1 });
     lenis = l;
 
-    // Snap points: the page top and each heading, sitting below the sticky header.
+    // Snap points: the page top, each heading and the sign-off, sitting below the sticky header.
     let points: number[] = [0];
     const place = () => {
       const y = l.scroll;
       const next = [0];
-      document.querySelectorAll<HTMLElement>('.band h2').forEach((h) => {
+      document.querySelectorAll<HTMLElement>('.band h2, .signoff').forEach((h) => {
         const margin = parseFloat(getComputedStyle(h).scrollMarginTop || '0');
         next.push(Math.min(l.limit, Math.round(h.getBoundingClientRect().top + y - margin)));
       });
