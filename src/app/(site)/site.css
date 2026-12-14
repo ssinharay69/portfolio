@@ -282,6 +282,7 @@ html[data-theme="light"] .df {
   .ind, .df dd { padding-left: 0; margin-left: 0; }
   .manhead > :nth-child(3) { display: none; }
   .stage { height: 62vh; }
+  .field-canvas { background-size: 11px 15px; } /* CharField's narrow cell */
   .hint { display: none; }
   .results { grid-template-columns: 1fr; gap: 4px; }
   .results .what { margin-bottom: 16px; }

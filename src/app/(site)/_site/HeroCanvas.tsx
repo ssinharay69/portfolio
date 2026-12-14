@@ -24,10 +24,11 @@ import { cssRgb, onThemeChange } from './themeColor';
 // darkest → brightest. No '-' or '=': on side walls they lined up into stripes.
 const CHARS = ' .:;+*x#%@';
 const TINTS = 8;
-const CW = 7; // character cell, CSS px
-const CH = 12;
+// character cell, CSS px. Phones get smaller cells so the mark keeps enough characters to read as 3D.
+const CELL = { wide: [7, 12], narrow: [5, 9] } as const;
+const NARROW = 640; // px, same breakpoint as site.css
 const SCATTER = 120; // pointer push radius, CSS px
-const PUSH = 38; // how far characters fly at the centre, CSS px (fits the shader's ±6 × ±4 cell search)
+const PUSH = 5.4; // how far characters fly at the centre, in cell widths (fits the shader's ±6 × ±4 cell search)
 
 /** Can this browser make a WebGL context? Tested on a throwaway canvas, then released. */
 function hasWebGL() {
@@ -63,6 +64,8 @@ export function HeroCanvas({ label }: { label: string }) {
       const out = ref.current;
       if (disposed || !out) return;
       const stage = out.parentElement as HTMLElement;
+      let CW: number = CELL.wide[0];
+      let CH: number = CELL.wide[1];
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const ac = new AbortController();
       const on = { signal: ac.signal };
@@ -136,7 +139,7 @@ export function HeroCanvas({ label }: { label: string }) {
         const a = atlasCanvas.getContext('2d')!;
         a.setTransform(dpr, 0, 0, dpr, 0, 0);
         a.clearRect(0, 0, CHARS.length * CW, TINTS * CH);
-        a.font = `600 11px ${getComputedStyle(stage).fontFamily}`;
+        a.font = `600 ${CW < CELL.wide[0] ? 8 : 11}px ${getComputedStyle(stage).fontFamily}`;
         a.textBaseline = 'middle';
         a.textAlign = 'center';
         for (let ti = 0; ti < TINTS; ti++) {
@@ -174,7 +177,8 @@ export function HeroCanvas({ label }: { label: string }) {
             uniform vec2 grid; uniform vec2 cell; uniform vec2 size; uniform float dpr;
             uniform vec2 ptr; uniform float pull; uniform float paper;
             const float NC = ${CHARS.length}.0; const float NT = ${TINTS}.0;
-            const float R = ${SCATTER}.0; const float PUSH = ${PUSH}.0;
+            const float R = ${SCATTER}.0;
+            #define PUSH (${PUSH} * cell.x)
             const vec2 SHADOW = vec2(2., 1.); // drop shadow offset, in cells (right, down)
 
             vec4 scene(vec2 c) {
@@ -245,6 +249,8 @@ export function HeroCanvas({ label }: { label: string }) {
       const resize = () => {
         const r = stage.getBoundingClientRect();
         const dpr = Math.min(devicePixelRatio || 1, 2);
+        [CW, CH] = r.width < NARROW ? CELL.narrow : CELL.wide;
+        uniforms.cell.value.set(CW, CH);
         renderer.setPixelRatio(dpr);
         renderer.setSize(r.width, r.height, false);
         const cols = Math.ceil(r.width / CW);
