@@ -7,5 +7,5 @@ export function siteUrl(): string {
   if (v) return v.replace(/\/$/, '');
   return process.env.NODE_ENV === 'production'
     ? 'https://sayantan-devfolio.netlify.app'
-    : 'http://localhost:3000';
+    : 'http://localhost:4747';
 }

@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 /**
  * End-to-end checks against a running server (dev or `npm run build && npm start`).
  * Uses the Chrome already installed on this machine, so no browser download is needed.
- *   E2E_BASE_URL=http://localhost:3000 npm run test:e2e
+ *   npm run test:e2e   (defaults to http://localhost:4747; set E2E_BASE_URL for another server)
  */
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -11,7 +11,7 @@ export default defineConfig({
   fullyParallel: true,
   reporter: 'list',
   use: {
-    baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:3001',
+    baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:4747',
     channel: 'chrome',
   },
   projects: [

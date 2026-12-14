@@ -65,6 +65,6 @@ Node 24 is picked up from `.nvmrc`.
 
 ```bash
 npm run lint && npm run typecheck && npm test
-npm run build && npm start -- -p 3002
-E2E_BASE_URL=http://localhost:3002 npm run test:e2e
+npm run build && npm start   # serves on :4747
+npm run test:e2e
 ```
