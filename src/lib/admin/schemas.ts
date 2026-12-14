@@ -54,6 +54,16 @@ export type Place = z.infer<typeof placeSchema>;
 export const formatPlace = (p: Place) =>
   `${p.city} ${Math.abs(p.lat).toFixed(1)}°${p.lat < 0 ? 'S' : 'N'}`;
 
+/** True for an IANA time zone the runtime knows, e.g. "Asia/Kolkata". */
+export const isTimeZone = (tz: string) => {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 export const profileSchema = z.object({
   name: needed('Name', 60),
   heroLine: text('Hero line', 120),
@@ -71,6 +81,11 @@ export const profileSchema = z.object({
   brand: needed('Brand', 30),
   place: placeSchema.nullable(),
   location: text('Location', 80), // status-bar text; rebuilt from `place` on save, older records keep theirs
+  footerLine: text('Footer line', 80),
+  timeZone: text('Time zone', 60).refine(
+    (v) => v === '' || isTimeZone(v),
+    'Time zone: use a name like Asia/Kolkata or Europe/London'
+  ),
   seoTitle: text('Page title', 70),
   seoDescription: text('Description', 160),
 });

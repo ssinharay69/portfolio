@@ -15,13 +15,15 @@ export type SiteSettings = {
   brand: string;
   place: { city: string; lat: number; lon: number } | null;
   location: string; // status-bar text, e.g. "Pune 18.5°N"
+  footerLine: string; // the "// …" line in the footer; '' hides it
+  timeZone: string; // IANA zone for the footer's local time; '' hides it
   seoTitle: string;
   seoDescription: string;
   description: string;
   showNowPlaying: boolean;
   analyticsEnabled: boolean;
   hasResume: boolean;
-  updatedAt: string; // ISO date of the last save, shown in the footer
+  updatedAt: string; // ISO date of the last save (sitemap lastModified)
 };
 
 export type ResultItem = { id: string; value: string; was: string; caption: string; countFrom: number | null; countTo: number | null; visible: boolean };

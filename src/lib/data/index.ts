@@ -40,6 +40,8 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     brand: s.brand ?? 'Devfolio',
     place: s.place ? { city: s.place.city, lat: s.place.lat, lon: s.place.lon } : null,
     location: s.place ? formatPlace(s.place) : (s.location ?? ''), // older records only have the text
+    footerLine: s.footerLine ?? '',
+    timeZone: s.timeZone ?? '',
     seoTitle: s.seoTitle ?? '',
     seoDescription: s.seoDescription ?? '',
     description: s.description ?? '',

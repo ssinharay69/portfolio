@@ -19,6 +19,8 @@ const settingsSchema = new Schema(
     brand: { type: String, default: 'Devfolio' },
     place: { type: placeSchema, default: null }, // set from the admin's "Use my current location"
     location: { type: String, default: '' }, // status-bar text, e.g. "Pune 18.5°N"; derived from place when set
+    footerLine: { type: String, default: '', maxlength: 80 }, // the "// …" line above the footer's mail command; '' hides it
+    timeZone: { type: String, default: '' }, // IANA zone for the footer's local time, e.g. "Asia/Kolkata"; '' hides it
     seoTitle: { type: String, default: '', maxlength: 120 },
     seoDescription: { type: String, default: '', maxlength: 300 },
     description: { type: String, default: '', maxlength: 1000 },

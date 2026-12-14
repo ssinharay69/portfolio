@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { SiteSettings } from '@/lib/data';
-import { isoDay } from './format';
+import { mailto } from './format';
+import { LocalTime } from './LocalTime';
 import { NowPlaying } from './NowPlaying';
 import { ThemeToggle } from '@/lib/theme/ThemeToggle';
 
@@ -17,15 +18,36 @@ export function ManHead({ section, right }: { section: string; right: string }) 
   );
 }
 
-export function ManFoot({ settings, page }: { settings: SiteSettings; page: string }) {
-  const day = isoDay(settings.updatedAt);
+/**
+ * The sign-off at the end of each page: a big `$ mail <name>` that opens email, the hire and
+ * freelance links, the social links, the resume (when one is uploaded) and the owner's local time.
+ * Everything comes from Settings in the admin.
+ */
+export function SignOff({ settings }: { settings: SiteSettings }) {
+  const first = settings.name.split(' ')[0] ?? '';
+  const city = settings.place?.city ?? '';
   return (
-    <footer className="manfoot">
-      <span>
-        {settings.brand} {day.slice(0, 4)}
-      </span>
-      <span>updated {day}</span>
-      <span>{page}</span>
+    <footer className="signoff">
+      {settings.footerLine ? <p className="lbl">{`// ${settings.footerLine}`}</p> : null}
+      <a className="big" href={mailto(settings.email)} aria-label={`Email ${first}`}>
+        <span className="ps1">$</span> mail {first.toLowerCase()}
+        <i className="cur" aria-hidden="true" />
+      </a>
+      <div className="row">
+        <span className="links">
+          <a href={mailto(settings.email, settings.hireSubject)}>--hire</a>
+          <a href={mailto(settings.email, settings.freelanceSubject)}>--freelance</a>
+        </span>
+        <span className="links">
+          {settings.socials.map((l) => (
+            <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer">
+              {l.label}
+            </a>
+          ))}
+          {settings.hasResume ? <a href="/resume.pdf">Resume</a> : null}
+        </span>
+        {settings.timeZone ? <LocalTime city={city} timeZone={settings.timeZone} /> : null}
+      </div>
     </footer>
   );
 }

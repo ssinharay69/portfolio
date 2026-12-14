@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getProjects, getSiteSettings } from '@/lib/data';
-import { ManFoot, ManHead, StatusBar } from '../_site/Chrome';
+import { ManHead, SignOff, StatusBar } from '../_site/Chrome';
 import { ProjectList } from '../_site/ProjectList';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -30,7 +30,7 @@ export default async function ProjectsPage() {
           <h1 className="page-title">projects</h1>
           <ProjectList projects={projects} withFilters wide />
         </div>
-        <ManFoot settings={settings} page="PROJECTS(1)" />
+        <SignOff settings={settings} />
       </main>
       <StatusBar settings={settings} />
     </>

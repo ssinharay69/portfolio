@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getCommands, getEducation, getExperience, getProjects, getResults, getSiteSettings } from '@/lib/data';
-import { ManFoot, ManHead, StatusBar } from './_site/Chrome';
+import { ManHead, SignOff, StatusBar } from './_site/Chrome';
 import { CharField } from './_site/CharField';
 import { HeroCanvas } from './_site/HeroCanvas';
 import { HeroFlags, type Flag } from './_site/HeroFlags';
@@ -83,7 +83,7 @@ export default async function Home() {
           <Terminal email={settings.email} socials={settings.socials} commands={commands} projects={featured} hasResume={settings.hasResume} />
         </div>
 
-        <ManFoot settings={settings} page="DEVFOLIO(1)" />
+        <SignOff settings={settings} />
       </main>
 
       <StatusBar settings={settings} />

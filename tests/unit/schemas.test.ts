@@ -62,10 +62,20 @@ describe('profileSchema and commandsSchema', () => {
   it('requires full https links for socials', () => {
     const base = {
       name: 'A', heroLine: '', email: 'a@b.co', hireSubject: 'h', freelanceSubject: 'f',
-      brand: 'Devfolio', place: null, location: '', seoTitle: '', seoDescription: '',
+      brand: 'Devfolio', place: null, location: '', footerLine: '', timeZone: '', seoTitle: '', seoDescription: '',
     };
     expect(profileSchema.safeParse({ ...base, socials: [{ label: 'GH', url: 'https://github.com/a' }] }).success).toBe(true);
     expect(errors(profileSchema.safeParse({ ...base, socials: [{ label: 'GH', url: 'github.com/a' }] }))).toHaveProperty('socials.0.url');
+  });
+
+  it('accepts known time zones and empty, rejects others', () => {
+    const base = {
+      name: 'A', heroLine: '', email: 'a@b.co', hireSubject: 'h', freelanceSubject: 'f', socials: [],
+      brand: 'Devfolio', place: null, location: '', footerLine: '', seoTitle: '', seoDescription: '',
+    };
+    expect(profileSchema.safeParse({ ...base, timeZone: 'Asia/Kolkata' }).success).toBe(true);
+    expect(profileSchema.safeParse({ ...base, timeZone: '' }).success).toBe(true);
+    expect(errors(profileSchema.safeParse({ ...base, timeZone: 'Pune' }))).toHaveProperty('timeZone');
   });
 
   it('rejects duplicate names and custom commands named like built-ins', () => {

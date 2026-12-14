@@ -50,6 +50,8 @@ export async function loadProfile(): Promise<ProfileDraft> {
     brand: s.brand ?? 'Devfolio',
     place: s.place ? { city: s.place.city, lat: s.place.lat, lon: s.place.lon } : null,
     location: s.place ? formatPlace(s.place) : (s.location ?? ''),
+    footerLine: s.footerLine ?? '',
+    timeZone: s.timeZone ?? '',
     seoTitle: s.seoTitle ?? '',
     seoDescription: s.seoDescription ?? '',
   };

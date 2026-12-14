@@ -269,8 +269,21 @@ html[data-theme="light"] .df {
 .chips button::after { content: ']'; color: var(--dim); }
 .chips button:hover, .chips button:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
 
-/* footer */
-.manfoot { display: flex; justify-content: space-between; gap: 2ch; flex-wrap: wrap; margin-top: auto; padding: 12px 0 4px; border-top: 1px solid var(--line); color: var(--dim); font-size: 13px; }
+/* footer: the sign-off */
+.signoff { margin-top: auto; padding-top: 28px; border-top: 1px solid var(--line); }
+.signoff .lbl { margin: 0 0 10px; color: var(--blue-lt); font-size: 13px; }
+.signoff .big { display: inline-block; color: var(--bone); text-decoration: none; font-size: clamp(30px, 6.4vw, 66px); line-height: 1.05; font-weight: 600; font-variation-settings: 'wdth' 112.5; letter-spacing: -.02em; white-space: nowrap; }
+.signoff .big .ps1 { color: var(--amber); }
+.signoff .big:hover, .signoff .big:focus-visible { color: var(--amber); text-decoration: none; }
+.signoff .cur { display: inline-block; width: .55ch; height: .85em; margin-left: .08em; vertical-align: -.05em; background: var(--amber); animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .signoff .cur { animation: none; } }
+.signoff .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 3ch; margin-top: 26px; font-size: 13px; color: var(--dim); }
+.signoff .links { display: flex; flex-wrap: wrap; gap: 4px 2.5ch; }
+@media (max-width: 640px) {
+  .signoff .big { white-space: normal; font-size: 40px; }
+  .signoff .row { flex-direction: column; }
+}
 
 /* status bar (vim-like). Now playing arrives in Phase 8; until then it says so honestly. */
 .status { position: fixed; left: 0; right: 0; bottom: 0; height: 32px; display: flex; align-items: center; color: var(--bone); border-top: 1px solid var(--status-line); font-size: 12px; font-weight: 500; z-index: 20; }
