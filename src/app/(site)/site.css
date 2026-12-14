@@ -30,7 +30,7 @@ html.lenis.lenis-smooth { scroll-behavior: auto !important; }
    SmoothScroll). `proximity` only snaps when a swipe stops near one, so long sections scroll freely. */
 @media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
   html:has(.df) { scroll-snap-type: y proximity; }
-  .df, .df .band h2 { scroll-snap-align: start; }
+  .df, .df .band h2, .df .signoff { scroll-snap-align: start; }
 }
 html:has(.df), .df * { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) var(--page); }
 html:has(.df)::-webkit-scrollbar, .df ::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -149,7 +149,6 @@ html[data-theme="light"] .df {
 .band { display: flex; flex-direction: column; min-height: 100vh; padding: 24px max(24px, calc((100% - 832px) / 2)) 44px; border-top: 1px solid var(--band-line); background: var(--band); }
 .band.plain { padding-top: 8px; }
 .band > :nth-last-child(2) { margin-bottom: 56px; }
-.band > :has(+ .signoff) { margin-bottom: 120px; } /* room to breathe before the sign-off */
 .df h2 { font-weight: 700; font-size: 15px; letter-spacing: 0.06em; margin: 48px 0 8px; color: var(--bone); scroll-margin-top: 64px; }
 .ind { padding-left: 7ch; }
 .df p { margin: 0 0 12px; max-width: 68ch; }
@@ -271,7 +270,7 @@ html[data-theme="light"] .df {
 .chips button:hover, .chips button:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
 
 /* footer: the sign-off */
-.signoff { margin-top: auto; padding-top: 56px; border-top: 1px solid var(--line); text-align: center; }
+.signoff { margin-top: auto; min-height: calc(100svh - 82px); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; scroll-margin-top: 50px; } /* a last screen of its own */
 .signoff .lbl { text-wrap: balance; margin: 0 0 14px; color: var(--blue-lt); font-size: 13px; }
 .signoff .big { display: inline-block; color: var(--bone); text-decoration: none; font-size: clamp(26px, 4.6vw, 48px); line-height: 1.05; font-weight: 600; font-variation-settings: 'wdth' 112.5; letter-spacing: -.02em; white-space: nowrap; }
 .signoff .big .ps1 { color: var(--amber); }
@@ -282,7 +281,6 @@ html[data-theme="light"] .df {
 .signoff .row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 5ch; margin-top: 32px; font-size: 13px; color: var(--dim); }
 .signoff .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 2.5ch; }
 @media (max-width: 640px) {
-  .signoff { padding-top: 44px; }
   .signoff .big { font-size: clamp(20px, 7.4vw, 30px); }
   .signoff .row { flex-direction: column; gap: 10px; }
 }
