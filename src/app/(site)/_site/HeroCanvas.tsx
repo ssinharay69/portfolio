@@ -141,7 +141,8 @@ export function HeroCanvas({ label }: { label: string }) {
         const a = atlasCanvas.getContext('2d')!;
         a.setTransform(dpr, 0, 0, dpr, 0, 0);
         a.clearRect(0, 0, CHARS.length * CW, TINTS * CH);
-        a.font = `600 ${CW < CELL.wide[0] ? 8 : 11}px ${getComputedStyle(stage).fontFamily}`;
+        // lifted (phone + dark theme): a heavier face, so 8px glyphs keep their colour instead of thinning to hairlines
+        a.font = `${uniforms.lift.value ? 700 : 600} ${CW < CELL.wide[0] ? 8 : 11}px ${getComputedStyle(stage).fontFamily}`;
         a.textBaseline = 'middle';
         a.textAlign = 'center';
         for (let ti = 0; ti < TINTS; ti++) {
@@ -209,12 +210,13 @@ export function HeroCanvas({ label }: { label: string }) {
               if (s.a < .5) {
                 // not the mark: a sparse dot shadow where the mark is up-left of here
                 if (scene(c - SHADOW).a < .5) return vec4(0.);
-                return ink(1., NT - 1., local, mix(.32, .4, paper));
+                return ink(1., NT - 1., local, mix(mix(.32, .4, paper), .2, lift)); // fainter when lifted, so the silhouette stays clear
               }
               float b = tone(dot(s.rgb, vec3(.3, .59, .11)));     // 0 shade .. 1 highlight
               // light theme: shade is dense, capped below '%' '@', which turn into blots on paper
               float dens = mix(b, (1. - b) * .78, paper);
-              float ci = clamp(1. + floor(dens * (NC - 1.)), 1., NC - 1.); // always at least '.'
+              float lo = 1. + lift;                                  // at least '.' (':' when lifted, so the shaded side stays visible)
+              float ci = clamp(lo + floor(dens * (NC - lo)), lo, NC - 1.);
               float ti = floor((1. - b) * (NT - 1.) + .5);          // highlight green → shade blue
               return ink(ci, ti, local, mix(.5, .7, lift) + mix(.5, .3, lift) * dens);
             }
