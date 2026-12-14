@@ -40,7 +40,7 @@ Purpose: get hired, build a personal brand, attract freelance work.
 ## Commands
 Use Node 24 (`nvm use 24`); some shells default to Node 15 / npm 7, which rewrites the lockfile to v2.
 ```bash
-npm run dev        # dev server on :3000
+npm run dev        # dev server on :4747 (fixed; OAuth and Spotify redirect URIs use it)
 npm run lint
 npm run typecheck
 npm run build

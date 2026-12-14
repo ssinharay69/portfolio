@@ -27,7 +27,7 @@ export default async function Page({
   const acct = configured ? await account() : null;
   const live = acct ? await nowPlaying() : null;
   const h = await headers();
-  const origin = `${h.get('x-forwarded-proto') ?? 'http'}://${h.get('host') ?? 'localhost:3001'}`;
+  const origin = `${h.get('x-forwarded-proto') ?? 'http'}://${h.get('host') ?? 'localhost:4747'}`;
   return (
     <>
       <PageHead slug="now-playing" />
