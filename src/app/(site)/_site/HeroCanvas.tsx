@@ -67,6 +67,8 @@ export function HeroCanvas({ label }: { label: string }) {
       let CW: number = CELL.wide[0];
       let CH: number = CELL.wide[1];
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      // touch screens have no pointer to steer the light, so it drifts on its own to keep the faces shading
+      const drift = !matchMedia('(hover: hover) and (pointer: fine)').matches;
       const ac = new AbortController();
       const on = { signal: ac.signal };
       let visible = true;
@@ -139,7 +141,8 @@ export function HeroCanvas({ label }: { label: string }) {
         const a = atlasCanvas.getContext('2d')!;
         a.setTransform(dpr, 0, 0, dpr, 0, 0);
         a.clearRect(0, 0, CHARS.length * CW, TINTS * CH);
-        a.font = `600 ${CW < CELL.wide[0] ? 8 : 11}px ${getComputedStyle(stage).fontFamily}`;
+        // lifted (phone + dark theme): a heavier face, so 8px glyphs keep their colour instead of thinning to hairlines
+        a.font = `${uniforms.lift.value ? 700 : 600} ${CW < CELL.wide[0] ? 8 : 11}px ${getComputedStyle(stage).fontFamily}`;
         a.textBaseline = 'middle';
         a.textAlign = 'center';
         for (let ti = 0; ti < TINTS; ti++) {
@@ -162,6 +165,11 @@ export function HeroCanvas({ label }: { label: string }) {
         ptr: { value: new THREE.Vector2(-1e4, -1e4) }, // CSS px, top-left origin
         pull: { value: 0 },
         paper: { value: document.documentElement.dataset.theme === 'light' ? 1 : 0 }, // light theme
+        lift: { value: 0 }, // small dark-theme screens: brighter tone curve and denser ink (set in resize)
+      };
+      /** Phone-sized hero on the dark theme: fewer, smaller glyphs read dim, so lift the tone and ink. */
+      const setLift = () => {
+        uniforms.lift.value = CW < CELL.wide[0] && !uniforms.paper.value ? 1 : 0;
       };
       const quad = new THREE.Mesh(
         new THREE.PlaneGeometry(2, 2),
@@ -175,7 +183,7 @@ export function HeroCanvas({ label }: { label: string }) {
           fragmentShader: `
             uniform sampler2D tScene; uniform sampler2D tAtlas;
             uniform vec2 grid; uniform vec2 cell; uniform vec2 size; uniform float dpr;
-            uniform vec2 ptr; uniform float pull; uniform float paper;
+            uniform vec2 ptr; uniform float pull; uniform float paper; uniform float lift;
             const float NC = ${CHARS.length}.0; const float NT = ${TINTS}.0;
             const float R = ${SCATTER}.0;
             #define PUSH (${PUSH} * cell.x)
@@ -187,7 +195,7 @@ export function HeroCanvas({ label }: { label: string }) {
             }
             // filmic (ACES) curve: highlights roll off instead of clipping
             float tone(float x) {
-              x = x * .9;
+              x = x * mix(.9, 1.25, lift);
               return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.);
             }
             vec4 ink(float ci, float ti, vec2 local, float a) {
@@ -202,14 +210,15 @@ export function HeroCanvas({ label }: { label: string }) {
               if (s.a < .5) {
                 // not the mark: a sparse dot shadow where the mark is up-left of here
                 if (scene(c - SHADOW).a < .5) return vec4(0.);
-                return ink(1., NT - 1., local, mix(.32, .4, paper));
+                return ink(1., NT - 1., local, mix(mix(.32, .4, paper), .2, lift)); // fainter when lifted, so the silhouette stays clear
               }
               float b = tone(dot(s.rgb, vec3(.3, .59, .11)));     // 0 shade .. 1 highlight
               // light theme: shade is dense, capped below '%' '@', which turn into blots on paper
               float dens = mix(b, (1. - b) * .78, paper);
-              float ci = clamp(1. + floor(dens * (NC - 1.)), 1., NC - 1.); // always at least '.'
+              float lo = 1. + lift;                                  // at least '.' (':' when lifted, so the shaded side stays visible)
+              float ci = clamp(lo + floor(dens * (NC - lo)), lo, NC - 1.);
               float ti = floor((1. - b) * (NT - 1.) + .5);          // highlight green → shade blue
-              return ink(ci, ti, local, .5 + .5 * dens);
+              return ink(ci, ti, local, mix(.5, .7, lift) + mix(.5, .3, lift) * dens);
             }
             // how far the pointer shoves the character whose cell centre is at q
             vec2 shove(vec2 q) {
@@ -251,6 +260,7 @@ export function HeroCanvas({ label }: { label: string }) {
         const dpr = Math.min(devicePixelRatio || 1, 2);
         [CW, CH] = r.width < NARROW ? CELL.narrow : CELL.wide;
         uniforms.cell.value.set(CW, CH);
+        setLift();
         renderer.setPixelRatio(dpr);
         renderer.setSize(r.width, r.height, false);
         const cols = Math.ceil(r.width / CW);
@@ -337,6 +347,11 @@ export function HeroCanvas({ label }: { label: string }) {
         if (!visible || document.hidden) return;
         if (now - last < 16) return; // cap at ~60fps on high-refresh screens
         last = now;
+        if (drift) {
+          const t = now / 1000;
+          tx = 7 * Math.cos(t * 0.4);
+          ty = 2 + 4 * Math.sin(t * 0.55);
+        }
         light.position.x += (tx - light.position.x) * 0.1;
         light.position.y += (ty - light.position.y) * 0.1;
         pull += ((inside ? 1 : 0) - pull) * 0.12;
@@ -368,6 +383,7 @@ export function HeroCanvas({ label }: { label: string }) {
       if (!reduce) raf = requestAnimationFrame(tick);
       const stopTheme = onThemeChange(() => {
         uniforms.paper.value = document.documentElement.dataset.theme === 'light' ? 1 : 0;
+        setLift();
         buildAtlas(uniforms.dpr.value);
         frame(performance.now());
       });

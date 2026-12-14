@@ -13,7 +13,8 @@ import Lenis from 'lenis';
  * the screen moves as one page, a longer one only snaps near its end. It never pulls back.
  *
  * Only runs with a mouse or trackpad and full motion. Touch, reduced motion and no-JS keep
- * the browser's own scrolling (site.css adds `scroll-behavior: smooth` for anchor jumps).
+ * the browser's own scrolling (site.css adds `scroll-behavior: smooth` for anchor jumps, and
+ * CSS scroll snap with `proximity` on touch screens).
  * Elements marked `data-lenis-prevent` (the terminal output) scroll on their own.
  */
 

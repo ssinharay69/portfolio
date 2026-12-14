@@ -26,6 +26,12 @@ html:has(.df) { scroll-behavior: smooth; }
 html.lenis, html.lenis body { height: auto; }
 html.lenis.lenis-smooth { scroll-behavior: auto !important; }
 @media (prefers-reduced-motion: reduce) { html:has(.df) { scroll-behavior: auto; } }
+/* Touch: the browser's own soft snap to the page top and each section heading (desktop snaps via
+   SmoothScroll). `proximity` only snaps when a swipe stops near one, so long sections scroll freely. */
+@media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  html:has(.df) { scroll-snap-type: y proximity; }
+  .df, .df .band h2 { scroll-snap-align: start; }
+}
 html:has(.df), .df * { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) var(--page); }
 html:has(.df)::-webkit-scrollbar, .df ::-webkit-scrollbar { width: 10px; height: 10px; }
 html:has(.df)::-webkit-scrollbar-track, .df ::-webkit-scrollbar-track { background: var(--page); }
@@ -283,6 +289,7 @@ html[data-theme="light"] .df {
   .manhead > :nth-child(3) { display: none; }
   .stage { height: 62vh; }
   .field-canvas { background-size: 11px 15px; } /* CharField's narrow cell */
+  .df { --dot: rgba(245, 245, 245, .055); } /* dark: the finer grid is busier, so each dot is fainter (light theme overrides) */
   .hint { display: none; }
   .results { grid-template-columns: 1fr; gap: 4px; }
   .results .what { margin-bottom: 16px; }
