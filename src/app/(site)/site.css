@@ -283,6 +283,7 @@ html[data-theme="light"] .df {
   .manhead > :nth-child(3) { display: none; }
   .stage { height: 62vh; }
   .field-canvas { background-size: 11px 15px; } /* CharField's narrow cell */
+  .df { --dot: rgba(245, 245, 245, .055); } /* dark: the finer grid is busier, so each dot is fainter (light theme overrides) */
   .hint { display: none; }
   .results { grid-template-columns: 1fr; gap: 4px; }
   .results .what { margin-bottom: 16px; }

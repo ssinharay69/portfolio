@@ -139,7 +139,10 @@ export function HeroCanvas({ label }: { label: string }) {
         const a = atlasCanvas.getContext('2d')!;
         a.setTransform(dpr, 0, 0, dpr, 0, 0);
         a.clearRect(0, 0, CHARS.length * CW, TINTS * CH);
-        a.font = `600 ${CW < CELL.wide[0] ? 8 : 11}px ${getComputedStyle(stage).fontFamily}`;
+        // phones in the dark theme: a heavier face, so 8px glyphs keep their colour instead of thinning to hairlines
+        const small = CW < CELL.wide[0];
+        const dark = document.documentElement.dataset.theme !== 'light';
+        a.font = `${small && dark ? 700 : 600} ${small ? 8 : 11}px ${getComputedStyle(stage).fontFamily}`;
         a.textBaseline = 'middle';
         a.textAlign = 'center';
         for (let ti = 0; ti < TINTS; ti++) {
@@ -162,6 +165,7 @@ export function HeroCanvas({ label }: { label: string }) {
         ptr: { value: new THREE.Vector2(-1e4, -1e4) }, // CSS px, top-left origin
         pull: { value: 0 },
         paper: { value: document.documentElement.dataset.theme === 'light' ? 1 : 0 }, // light theme
+        small: { value: 0 }, // phone-sized cells
       };
       const quad = new THREE.Mesh(
         new THREE.PlaneGeometry(2, 2),
@@ -175,7 +179,7 @@ export function HeroCanvas({ label }: { label: string }) {
           fragmentShader: `
             uniform sampler2D tScene; uniform sampler2D tAtlas;
             uniform vec2 grid; uniform vec2 cell; uniform vec2 size; uniform float dpr;
-            uniform vec2 ptr; uniform float pull; uniform float paper;
+            uniform vec2 ptr; uniform float pull; uniform float paper; uniform float small;
             const float NC = ${CHARS.length}.0; const float NT = ${TINTS}.0;
             const float R = ${SCATTER}.0;
             #define PUSH (${PUSH} * cell.x)
@@ -198,18 +202,24 @@ export function HeroCanvas({ label }: { label: string }) {
 
             // the character for cell c, sampled at 'local' (0..1 inside the cell); premultiplied colour
             vec4 glyph(vec2 c, vec2 local) {
+              // dark theme on a phone: tiny glyphs on black lose contrast, so the mark gets more light,
+              // a solid ':' floor on the shaded side and a fainter shadow, keeping its silhouette apart
+              // from the dot grid behind it
+              float tiny = small * (1. - paper);
               vec4 s = scene(c);
               if (s.a < .5) {
                 // not the mark: a sparse dot shadow where the mark is up-left of here
                 if (scene(c - SHADOW).a < .5) return vec4(0.);
-                return ink(1., NT - 1., local, mix(.32, .4, paper));
+                return ink(1., NT - 1., local, mix(mix(.32, .4, paper), .2, tiny));
               }
-              float b = tone(dot(s.rgb, vec3(.3, .59, .11)));     // 0 shade .. 1 highlight
+              float b = tone(dot(s.rgb, vec3(.3, .59, .11)) * (1. + .35 * tiny)); // 0 shade .. 1 highlight
               // light theme: shade is dense, capped below '%' '@', which turn into blots on paper
               float dens = mix(b, (1. - b) * .78, paper);
-              float ci = clamp(1. + floor(dens * (NC - 1.)), 1., NC - 1.); // always at least '.'
+              float lo = 1. + tiny;                                  // '.' (':' for phones in the dark)
+              float ci = clamp(lo + floor(dens * (NC - lo)), lo, NC - 1.);
               float ti = floor((1. - b) * (NT - 1.) + .5);          // highlight green → shade blue
-              return ink(ci, ti, local, .5 + .5 * dens);
+              float a0 = mix(.5, .72, tiny);
+              return ink(ci, ti, local, a0 + (1. - a0) * dens);
             }
             // how far the pointer shoves the character whose cell centre is at q
             vec2 shove(vec2 q) {
@@ -251,6 +261,7 @@ export function HeroCanvas({ label }: { label: string }) {
         const dpr = Math.min(devicePixelRatio || 1, 2);
         [CW, CH] = r.width < NARROW ? CELL.narrow : CELL.wide;
         uniforms.cell.value.set(CW, CH);
+        uniforms.small.value = CW < CELL.wide[0] ? 1 : 0;
         renderer.setPixelRatio(dpr);
         renderer.setSize(r.width, r.height, false);
         const cols = Math.ceil(r.width / CW);
