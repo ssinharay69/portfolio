@@ -7,7 +7,7 @@ const TINTS = 8;
 const CW = 16; // cell width, CSS px (matches the dot grid in site.css)
 const CH = 22; // cell height, CSS px
 const RADIUS = 200; // how far the pointer reaches, CSS px
-const ANCHOR_R = 110; // the steady glow above-right of the name
+const ANCHOR_R = 170; // the steady glow above-right of the name (desktop only)
 const GHOST_R = 140; // the random glows
 const GHOST_MS = 900; // how long a ghost stroke lasts
 const GHOST_EVERY = [1500, 3000]; // ms between ghost strokes
@@ -22,12 +22,12 @@ const GHOST_EVERY = [1500, 3000]; // ms between ghost strokes
  * - only the area that was lit is cleared; the loop stops when everything has faded.
  *
  * Hints that it's interactive, without any pointer:
- * - a steady glow centred on the end of the name, breathing slowly;
+ * - desktop only (mouse and a screen 768px or wider): a steady glow centred on the end of the name, breathing slowly;
  * - every couple of seconds a "ghost cursor" sweeps a short stroke somewhere in the hero
  *   (paused while the real pointer is in the hero).
  *
  * Reduced motion: no trail and no ghosts; the steady glow is drawn once, still.
- * Touch: tap or drag lights it. Off screen or tab hidden: nothing runs.
+ * Touch: no interaction (a tapped trail would linger); the ghost strokes still play. Off screen or tab hidden: nothing runs.
  * No JS: the dot grid still shows, unlit.
  */
 export function CharField() {
@@ -41,6 +41,8 @@ export function CharField() {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const ac = new AbortController();
     const on = { signal: ac.signal };
+    // the glow by the name is a hint for mouse users; phones and tablets only get the ghost strokes
+    const desktop = matchMedia('(hover: hover) and (pointer: fine) and (min-width: 768px)');
 
     let dpr = 1;
     let cols = 0;
@@ -99,6 +101,7 @@ export function CharField() {
 
     /** The top-right corner of the name's first line (measured on the text itself, not the h1 box). */
     const placeAnchor = () => {
+      if (!desktop.matches) return void (anchor = null);
       const name = stage.querySelector('.name');
       if (!name) return void (anchor = null);
       const range = document.createRange();
@@ -205,6 +208,7 @@ export function CharField() {
     };
 
     const move = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return; // touch and pen: no trail
       const r = stage.getBoundingClientRect();
       px = e.clientX - r.left;
       py = e.clientY - r.top;
@@ -222,8 +226,8 @@ export function CharField() {
     stage.addEventListener('pointermove', move, on);
     stage.addEventListener('pointerdown', move, on);
     stage.addEventListener('pointerleave', () => { inside = false; if (reduce) step(); }, on);
-    stage.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') inside = false; }, on);
     addEventListener('resize', size, on);
+    desktop.addEventListener('change', size, on);
     document.addEventListener('visibilitychange', wake, on);
     const vis = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;

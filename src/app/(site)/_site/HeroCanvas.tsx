@@ -17,6 +17,7 @@ import { cssRgb, onThemeChange } from './themeColor';
  * pencil-style: lit faces are sparse, shade is dense.
  *
  * - No WebGL: the canvas stays empty; the hero text stands on its own.
+ * - Touch and pen: no pointer effects (the scatter would stay stuck after a tap); the mark still rotates.
  * - Reduced motion: one still frame; the light follows the pointer but nothing animates.
  * - Off screen or tab hidden: nothing renders.
  */
@@ -286,6 +287,7 @@ export function HeroCanvas({ label }: { label: string }) {
       stage.addEventListener(
         'pointermove',
         (e) => {
+          if (e.pointerType !== 'mouse') return; // touch: no scatter, no light chasing a tap
           const r = stage.getBoundingClientRect();
           const u = (e.clientX - r.left) / r.width;
           const v = (e.clientY - r.top) / r.height;

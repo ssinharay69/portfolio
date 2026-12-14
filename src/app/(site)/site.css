@@ -275,7 +275,7 @@ html[data-theme="light"] .df {
   .df.has-caret, .df.has-caret * { cursor: none; }
 }
 
-@media (hover: none) { .ls-hint { display: none; } }
+@media (hover: none) { .ls-hint, .stage .hint { display: none; } }
 @media (prefers-reduced-motion: reduce) { .tcaret { animation: none; } .caret { transition: none; } }
 
 @media (max-width: 640px) {
