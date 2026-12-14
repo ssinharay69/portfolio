@@ -225,9 +225,17 @@ export function CharField() {
     };
     stage.addEventListener('pointermove', move, on);
     stage.addEventListener('pointerdown', move, on);
-    stage.addEventListener('pointerleave', () => { inside = false; if (reduce) step(); }, on);
-    addEventListener('resize', size, on);
-    desktop.addEventListener('change', size, on);
+    stage.addEventListener('pointerleave', (e) => {
+      if (e.pointerType !== 'mouse') return; // a touch lifting off doesn't end the mouse's visit
+      inside = false;
+      if (reduce) step();
+    }, on);
+    const resize = () => {
+      size();
+      if (reduce) step(); // no frame loop under reduced motion: redraw the still glow now
+    };
+    addEventListener('resize', resize, on);
+    desktop.addEventListener('change', resize, on);
     document.addEventListener('visibilitychange', wake, on);
     const vis = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;

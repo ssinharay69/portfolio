@@ -309,7 +309,8 @@ export function HeroCanvas({ label }: { label: string }) {
       );
       stage.addEventListener(
         'pointerleave',
-        () => {
+        (e) => {
+          if (e.pointerType !== 'mouse') return;
           inside = false;
         },
         on,
