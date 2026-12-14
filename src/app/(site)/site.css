@@ -54,6 +54,7 @@ html:has(.df)::-webkit-scrollbar-thumb:hover, .df ::-webkit-scrollbar-thumb:hove
   --on-blue: #021a22;    /* text on a blue fill */
   --panel: #08151a;      /* header, status bar */
   --panel-hi: rgba(255, 255, 255, .06);
+  --glass: rgba(8, 21, 26, .62);   /* header, status bar where backdrop blur is supported */
   --band: rgba(3, 11, 14, .82);
   --band-line: rgba(76, 196, 228, .14);
   --dot: rgba(245, 245, 245, .09);
@@ -86,6 +87,7 @@ html[data-theme="light"] .df {
   --on-blue: #ffffff;
   --panel: #ffffff;
   --panel-hi: rgba(0, 0, 0, .04);
+  --glass: rgba(255, 255, 255, .6);
   --band: rgba(247, 247, 244, .9);
   --band-line: rgba(14, 116, 144, .18);
   --dot: rgba(17, 20, 23, .16);
@@ -104,10 +106,18 @@ html[data-theme="light"] .df {
 .df :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .df .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
-/* solid panel: the page behind is flat black now, so a backdrop blur would cost every frame and show nothing */
+/* header + status bar: frosted glass over the hero's dots and the page text scrolling under them.
+   Solid panel where backdrop-filter is unsupported, so text stays readable. */
 .glass {
   background: var(--panel);
   box-shadow: inset 0 1px 0 var(--panel-hi);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    backdrop-filter: blur(14px) saturate(160%);
+  }
 }
 
 .manhead { position: sticky; top: 0; z-index: 15; display: flex; justify-content: space-between; gap: 2ch; padding: 14px 24px; color: var(--blue-lt); font-size: 13px; }
