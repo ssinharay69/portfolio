@@ -4,8 +4,9 @@ import { cssRgb, onThemeChange } from './themeColor';
 
 const RAMP = '.:-=+*#';
 const TINTS = 8;
-const CW = 16; // cell width, CSS px (matches the dot grid in site.css)
-const CH = 22; // cell height, CSS px
+// cell size, CSS px; matches the dot grid in site.css. Phones get a finer grid so the field keeps its density.
+const CELL = { wide: [16, 22], narrow: [11, 15] } as const;
+const NARROW = 640; // px, same breakpoint as site.css
 const RADIUS = 200; // how far the pointer reaches, CSS px
 const ANCHOR_R = 170; // the steady glow above-right of the name (desktop only)
 const GHOST_R = 140; // the random glows
@@ -45,6 +46,8 @@ export function CharField() {
     const desktop = matchMedia('(hover: hover) and (pointer: fine) and (min-width: 768px)');
 
     let dpr = 1;
+    let CW: number = CELL.wide[0];
+    let CH: number = CELL.wide[1];
     let cols = 0;
     let rows = 0;
     let energy = new Float32Array(0);
@@ -70,7 +73,7 @@ export function CharField() {
       atlas.height = TINTS * CH * dpr;
       const a = atlas.getContext('2d')!;
       a.setTransform(dpr, 0, 0, dpr, 0, 0);
-      a.font = `500 11px ${getComputedStyle(stage).fontFamily}`;
+      a.font = `500 ${CW < CELL.wide[0] ? 8 : 11}px ${getComputedStyle(stage).fontFamily}`;
       a.textAlign = 'center';
       a.textBaseline = 'middle';
       // green centre → blue edge, from the theme's tokens (darker shades in the light theme)
@@ -86,6 +89,7 @@ export function CharField() {
     const size = () => {
       const r = stage.getBoundingClientRect();
       dpr = Math.min(devicePixelRatio || 1, 2);
+      [CW, CH] = r.width < NARROW ? CELL.narrow : CELL.wide;
       canvas.width = Math.round(r.width * dpr);
       canvas.height = Math.round(r.height * dpr);
       cols = Math.ceil(r.width / CW);
