@@ -7,17 +7,17 @@ import { Typed } from './Typed';
 import { WindowLights } from './WindowLights';
 import { ThemeToggle } from '@/lib/theme/ThemeToggle';
 
-/** The man-page header: section name, the brand mark (home link), macOS-style window buttons. */
+/** The man-page header: macOS-style window buttons, the brand mark (home link), the section name. */
 export function ManHead({ section }: { section: string }) {
   return (
     <header className="manhead glass">
-      <span>{section}</span>
+      <span>
+        <WindowLights />
+      </span>
       <Link href="/" aria-label="Devfolio home">
         &lt;Devfolio /&gt;
       </Link>
-      <span className="mh-r">
-        <WindowLights />
-      </span>
+      <span className="mh-r">{section}</span>
     </header>
   );
 }

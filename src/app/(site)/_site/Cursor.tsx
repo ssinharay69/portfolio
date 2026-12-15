@@ -21,7 +21,6 @@ export function Cursor() {
     const setMode = (m: string) => (caret.className = `caret ${m}`);
     const verb = (el: Element) => {
       if (el.classList.contains('shell-min')) return el.getAttribute('aria-expanded') === 'true' ? 'minimise' : 'restore';
-      if (el.closest('.lights')) return el.classList.contains('l-close') ? 'close' : el.classList.contains('l-min') ? 'minimise' : el.getAttribute('aria-pressed') === 'true' ? 'exit full screen' : 'full screen';
       if (el.closest('.chips')) return 'run';
       if (el.classList.contains('filter')) return 'filter';
       if (el.classList.contains('theme-sw')) return 'switch';
@@ -35,6 +34,7 @@ export function Cursor() {
       const t = e.target as Element;
       const x = e.clientX;
       const y = e.clientY;
+      if (t.closest('.lights')) return void setMode('off'); // window buttons keep the normal pointer
       const a = t.closest('a, button, summary');
       if (a) {
         setMode('wide');
