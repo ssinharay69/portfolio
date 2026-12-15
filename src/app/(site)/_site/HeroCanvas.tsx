@@ -166,7 +166,14 @@ export function HeroCanvas({ label }: { label: string }) {
         pull: { value: 0 },
         paper: { value: document.documentElement.dataset.theme === 'light' ? 1 : 0 }, // light theme
         lift: { value: 0 }, // small dark-theme screens: brighter tone curve and denser ink (set in resize)
+        bg: { value: new THREE.Vector3(0, 0, 0) }, // the page colour: the mark's solid backing (set by setBg)
       };
+      /** The mark sits on a backing in the page colour, so the dot field and its glows never show through or around it. */
+      const setBg = () => {
+        const [r, g, b] = cssRgb(document.documentElement, '--page', [0x0a, 0x0a, 0x0a]);
+        uniforms.bg.value.set(r / 255, g / 255, b / 255);
+      };
+      setBg();
       /** Phone-sized hero on the dark theme: fewer, smaller glyphs read dim, so lift the tone and ink. */
       const setLift = () => {
         uniforms.lift.value = CW < CELL.wide[0] && !uniforms.paper.value ? 1 : 0;
@@ -183,7 +190,7 @@ export function HeroCanvas({ label }: { label: string }) {
           fragmentShader: `
             uniform sampler2D tScene; uniform sampler2D tAtlas;
             uniform vec2 grid; uniform vec2 cell; uniform vec2 size; uniform float dpr;
-            uniform vec2 ptr; uniform float pull; uniform float paper; uniform float lift;
+            uniform vec2 ptr; uniform float pull; uniform float paper; uniform float lift; uniform vec3 bg;
             const float NC = ${CHARS.length}.0; const float NT = ${TINTS}.0;
             const float R = ${SCATTER}.0;
             #define PUSH (${PUSH} * cell.x)
@@ -220,6 +227,16 @@ export function HeroCanvas({ label }: { label: string }) {
               float ti = floor((1. - b) * (NT - 1.) + .5);          // highlight green → shade blue
               return ink(ci, ti, local, mix(.5, .7, lift) + mix(.5, .3, lift) * dens);
             }
+            // 1 when cell c is part of the mark, its shadow, or within a cell or two of either: the backing's area
+            float backed(vec2 c) {
+              for (int j = -1; j <= 1; j++) {
+                for (int i = -2; i <= 2; i++) {
+                  vec2 n = c + vec2(float(i), float(j));
+                  if (scene(n).a > .5 || scene(n - SHADOW).a > .5) return 1.;
+                }
+              }
+              return 0.;
+            }
             // how far the pointer shoves the character whose cell centre is at q
             vec2 shove(vec2 q) {
               vec2 d = q - ptr; float dist = length(d);
@@ -246,6 +263,8 @@ export function HeroCanvas({ label }: { label: string }) {
                   }
                 }
               }
+              // the backing: page colour under the mark and a small margin, hiding the dot field behind it
+              if (backed(c0) > .5) col = vec4(col.rgb + bg * (1. - col.a), 1.);
               if (col.a < .01) discard;
               gl_FragColor = col;
             }`,
@@ -384,6 +403,7 @@ export function HeroCanvas({ label }: { label: string }) {
       const stopTheme = onThemeChange(() => {
         uniforms.paper.value = document.documentElement.dataset.theme === 'light' ? 1 : 0;
         setLift();
+        setBg();
         buildAtlas(uniforms.dpr.value);
         frame(performance.now());
       });
