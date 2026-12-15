@@ -320,6 +320,10 @@ html.win-away, html.win-away body { overflow: hidden; }
 .signoff .cur { display: inline-block; width: .55ch; height: .85em; margin-left: .08em; vertical-align: -.05em; background: var(--amber); animation: blink 1.1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .signoff .cur { animation: none; } }
+/* while `mail <name>` types, its own block caret rides the text; the blinking cursor takes over once it is done */
+.signoff .big:has(.ty-rest, .ty-caret) .cur { visibility: hidden; }
+.signoff .big .ty-caret { vertical-align: -.05em; height: .85em; }
+.signoff .big .ty-caret::after { left: .08em; top: 0; width: .55ch; height: .85em; }
 .signoff .row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 5ch; margin-top: 32px; font-size: 13px; color: var(--dim); }
 .signoff .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 2.5ch; }
 @media (max-width: 640px) {
