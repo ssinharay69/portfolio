@@ -29,7 +29,7 @@ const OUT_MAX = 900;
 const PAUSE = 380; // between a command and its output
 const GAP = 300; // between the last output line and the next command
 const OVERLAP = 0.75; // the next output line starts when this much of the last is typed
-const MAX_LAG = 2500; // a fast scroll never queues more than this
+const LAG = 1500; // past this much queued typing, new lines type faster
 
 const jobs = new Map<Element, Job>();
 let io: IntersectionObserver | null = null;
@@ -38,8 +38,8 @@ let busy = 0; // when everything queued so far is typed
 
 function schedule(entries: IntersectionObserverEntry[]) {
   const now = performance.now();
-  busy = Math.min(busy, now + MAX_LAG);
-  free = Math.min(free, busy);
+  // a backlog from a fast scroll types faster rather than out of order
+  const fast = busy - now > LAG ? 0.4 : 1;
   entries
     .filter((e) => e.isIntersecting && jobs.has(e.target))
     .map((e) => e.target)
@@ -53,14 +53,14 @@ function schedule(entries: IntersectionObserverEntry[]) {
         job.run(start - now, 0);
         free = start;
       } else if (job.kind === 'cmd') {
-        const start = Math.max(now, busy + GAP);
-        const dur = Math.min(CMD_MAX, job.chars * CMD_MS);
+        const start = Math.max(now, busy + GAP * fast);
+        const dur = Math.min(CMD_MAX, job.chars * CMD_MS) * fast;
         job.run(start - now, dur);
-        free = start + dur + PAUSE;
+        free = start + dur + PAUSE * fast;
         busy = free;
       } else {
         const start = Math.max(now, free);
-        const dur = Math.min(OUT_MAX, Math.max(OUT_MIN, job.chars * OUT_MS));
+        const dur = Math.min(OUT_MAX, Math.max(OUT_MIN, job.chars * OUT_MS)) * fast;
         job.run(start - now, dur);
         free = start + dur * OVERLAP;
         busy = Math.max(busy, start + dur);
