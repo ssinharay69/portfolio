@@ -31,7 +31,7 @@ export function CountUp({ value, from, to }: { value: string; from: number | nul
     const f = formatOf(value);
     if (!el || f === null || from === null || to === null) return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
-    el.textContent = show(f, from);
+    el.style.visibility = 'hidden'; // a blank until its turn, then it counts up from `from`
     let raf = 0;
     let timer = 0;
     // counts in its turn with the section's typed output
@@ -40,6 +40,8 @@ export function CountUp({ value, from, to }: { value: string; from: number | nul
       chars: 30,
       run: (delay) => {
         timer = window.setTimeout(() => {
+          el.textContent = show(f, from);
+          el.style.visibility = '';
           const t0 = performance.now();
           const step = (now: number) => {
             const k = Math.min(1, (now - t0) / 1200);
@@ -54,6 +56,7 @@ export function CountUp({ value, from, to }: { value: string; from: number | nul
     return () => {
       stop();
       clearTimeout(timer);
+      el.style.visibility = '';
       cancelAnimationFrame(raf);
       el.textContent = value;
     };
