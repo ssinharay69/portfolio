@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import type { NowPlaying as Data } from '@/lib/spotify/types';
+import { Marquee } from './Marquee';
 
 const ago = (iso: string) => {
   const m = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
@@ -73,6 +74,7 @@ export function NowPlaying() {
   ) : (
     name
   );
+  // The label stays put; the song and artist scroll when they don't fit.
   return data.state === 'playing' ? (
     <span className="np">
       <span className="eq" aria-hidden="true">
@@ -80,16 +82,20 @@ export function NowPlaying() {
         <i />
         <i />
       </span>
-      <span className="k">now playing:</span> {title}
+      <span className="k">now playing:</span>
+      <Marquee label={name}>{title}</Marquee>
     </span>
   ) : data.state === 'paused' ? (
     <span className="np">
-      <span className="k">paused:</span> {title}
+      <span className="k">paused:</span>
+      <Marquee label={name}>{title}</Marquee>
     </span>
   ) : (
     <span className="np">
-      <span className="k">last played:</span> {title}{' '}
-      <span className="dim">· {ago(data.playedAt)}</span>
+      <span className="k">last played:</span>
+      <Marquee label={name}>
+        {title} <span className="dim">· {ago(data.playedAt)}</span>
+      </Marquee>
     </span>
   );
 }
