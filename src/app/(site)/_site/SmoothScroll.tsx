@@ -20,6 +20,8 @@ import Lenis from 'lenis';
 
 let lenis: Lenis | null = null;
 const ease = (x: number) => 1 - Math.pow(1 - x, 3);
+/** The section snap: starts and lands softly, so it settles rather than locks. */
+const soothe = (x: number) => -(Math.cos(Math.PI * x) - 1) / 2;
 
 /** Scroll to an element through Lenis when it is running, else natively. */
 export function scrollToId(id: string) {
@@ -41,7 +43,7 @@ export function SmoothScroll() {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!fine || reduce) return;
 
-    const l = new Lenis({ autoRaf: true, lerp: 0.1, wheelMultiplier: 1 });
+    const l = new Lenis({ autoRaf: true, lerp: 0.08, wheelMultiplier: 1 });
     lenis = l;
 
     // Snap points: the page top, each heading and the sign-off, sitting below the sticky header.
@@ -68,14 +70,14 @@ export function SmoothScroll() {
       // a section shorter than the screen moves as one page; a longer one only snaps near its end
       const gap = behind === undefined ? Infinity : Math.abs(ahead - behind);
       if (gap > innerHeight * 0.9 && Math.abs(ahead - t) > innerHeight * 0.3) return;
-      l.scrollTo(ahead, { duration: 0.75, easing: ease });
+      l.scrollTo(ahead, { duration: 1.4, easing: soothe });
     };
     const offWheel = l.on('virtual-scroll', (e) => {
       if (e.event.type !== 'wheel') return;
       if ((e.event.target as Element | null)?.closest?.('[data-lenis-prevent]')) return;
       if (e.deltaY) dir = Math.sign(e.deltaY);
       clearTimeout(timer);
-      timer = window.setTimeout(settle, 140);
+      timer = window.setTimeout(settle, 220);
     });
 
     place();

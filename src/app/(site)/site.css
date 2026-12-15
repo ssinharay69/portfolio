@@ -374,22 +374,15 @@ html[data-theme="light"] .df {
 .nf-links span { color: var(--dim); }
 
 /* ---------- scroll-in reveal (Reveal.tsx): only items JS marked below the fold, never without JS ---------- */
-.df [data-rv] { transition: opacity .45s ease var(--rv-d, 0ms), transform .45s cubic-bezier(.2, .7, .2, 1) var(--rv-d, 0ms); }
-.df [data-rv='wait'] { opacity: 0; transform: translateY(14px); }
-.df [data-rv='fade-wait'] { opacity: 0; }
-/* typed lines: the text is uncovered one character cell at a time, a block caret on the next cell */
-@property --rv-k { syntax: '<integer>'; inherits: true; initial-value: 0; }
-@property --rv-c { syntax: '<integer>'; inherits: true; initial-value: 0; }
-@keyframes rv-on { from { --rv-c: 0; } to { --rv-c: 1; } }
-@keyframes rv-type { from { --rv-k: 0; } to { --rv-k: var(--rv-n); } }
+.df [data-rv='hide'] { opacity: 0; }
+.df [data-rv='wait'] { opacity: 0; transform: translateY(16px); }
+.df [data-rv='in'] { transition: opacity .7s ease var(--rv-d, 0ms), transform .7s cubic-bezier(.2, .7, .2, 1) var(--rv-d, 0ms); }
+/* typed lines: JS grows a clip-path one character cell at a time; a block caret sits on the next cell */
 @keyframes rv-caret { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
-@keyframes rv-show { from { visibility: hidden; } to { visibility: visible; } }
-.df [data-ty] { position: relative; }
-.df [data-ty='go'] { --rv-k: var(--rv-n); clip-path: inset(-.3em calc(100% - var(--rv-x) - (var(--rv-k) + var(--rv-c)) * var(--rv-cw)) -.3em -1px); animation: rv-type var(--rv-dur) linear var(--rv-d, 0ms) both, rv-on 1ms var(--rv-d, 0ms) both; }
-.df [data-ty='go']::after { content: ''; position: absolute; top: 50%; left: calc(var(--rv-x) + var(--rv-k) * var(--rv-cw)); width: var(--rv-cw); height: 1.1em; translate: 0 -50%; background: var(--amber); pointer-events: none; animation: rv-show 1ms var(--rv-d, 0ms) both, rv-caret .9s steps(1) calc(var(--rv-d, 0ms) + var(--rv-dur)) 2 forwards; } /* the caret shows once its line starts */
-.df .signoff [data-ty='go']::after { content: none; } /* the sign-off has its own caret */
+.df [data-caret] { position: relative; }
+.df [data-caret]::after { content: ''; position: absolute; left: var(--cx); top: var(--cy); width: var(--cw); height: var(--chh); background: var(--amber); pointer-events: none; }
+.df [data-caret='blink']::after { animation: rv-caret .9s steps(1) 2 forwards; }
 @media (prefers-reduced-motion: reduce) {
   .df [data-rv] { opacity: 1 !important; transform: none !important; transition: none; }
-  .df [data-ty] { clip-path: none !important; animation: none !important; }
-  .df [data-ty]::after { content: none !important; }
+  .df [data-caret]::after { content: none !important; }
 }
