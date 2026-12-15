@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef } from 'react';
-import { enqueue } from './Typed';
+import { enqueue, seenBefore } from './Typed';
 
 type Format = 'ms' | 'pct-down' | 'pct-up' | null;
 
@@ -31,6 +31,7 @@ export function CountUp({ value, from, to }: { value: string; from: number | nul
     const f = formatOf(value);
     if (!el || f === null || from === null || to === null) return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    if (seenBefore()) return;
     el.style.visibility = 'hidden'; // a blank until its turn, then it counts up from `from`
     let raf = 0;
     let timer = 0;

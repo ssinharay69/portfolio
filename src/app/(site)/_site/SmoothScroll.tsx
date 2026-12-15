@@ -34,6 +34,12 @@ export function scrollToId(id: string) {
   el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
 }
 
+/** Pause or resume smooth scrolling (the window buttons hide the page while it is minimised or closed). */
+export function pauseScroll(paused: boolean) {
+  if (paused) lenis?.stop();
+  else lenis?.start();
+}
+
 export function SmoothScroll() {
   const pathname = usePathname();
 

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getProjects, getSiteSettings } from '@/lib/data';
-import { ManHead, SignOff, StatusBar } from '../_site/Chrome';
+import { ManHead, StatusBar } from '../_site/Chrome';
 import { ProjectList } from '../_site/ProjectList';
 import { Typed } from '../_site/Typed';
 
@@ -22,7 +22,7 @@ export default async function ProjectsPage() {
   const [settings, projects] = await Promise.all([getSiteSettings(), getProjects()]);
   return (
     <>
-      <ManHead section="PROJECTS(1)" right={`${settings.brand} Manual`} />
+      <ManHead section="PROJECTS(1)" />
       <main className="band plain">
         <div>
           <Link className="back" href="/#examples">
@@ -33,7 +33,6 @@ export default async function ProjectsPage() {
           </h1>
           <ProjectList projects={projects} withFilters wide />
         </div>
-        <SignOff settings={settings} />
       </main>
       <StatusBar settings={settings} />
     </>

@@ -34,6 +34,7 @@ export function Cursor() {
       const t = e.target as Element;
       const x = e.clientX;
       const y = e.clientY;
+      if (t.closest('.lights')) return void setMode('off'); // window buttons keep the normal pointer
       const a = t.closest('a, button, summary');
       if (a) {
         setMode('wide');

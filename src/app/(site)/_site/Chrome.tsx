@@ -4,17 +4,20 @@ import { mailto } from './format';
 import { LocalTime } from './LocalTime';
 import { NowPlaying } from './NowPlaying';
 import { Typed } from './Typed';
+import { WindowLights } from './WindowLights';
 import { ThemeToggle } from '@/lib/theme/ThemeToggle';
 
-/** The man-page header: section name, the brand mark (home link), the manual name. */
-export function ManHead({ section, right }: { section: string; right: string }) {
+/** The man-page header: macOS-style window buttons, the brand mark (home link), the section name. */
+export function ManHead({ section }: { section: string }) {
   return (
     <header className="manhead glass">
-      <span>{section}</span>
+      <span>
+        <WindowLights />
+      </span>
       <Link href="/" aria-label="Devfolio home">
         &lt;Devfolio /&gt;
       </Link>
-      <span>{right}</span>
+      <span className="mh-r">{section}</span>
     </header>
   );
 }
@@ -35,7 +38,7 @@ export function SignOff({ settings }: { settings: SiteSettings }) {
         </p>
       ) : null}
       <a className="big" href={mailto(settings.email)} aria-label={`Email ${first}`}>
-        <span className="ps1">$</span> <Typed kind="cmd" caret={false} text={`mail ${first.toLowerCase()}`} />
+        <span className="ps1">$</span> <Typed kind="cmd" text={`mail ${first.toLowerCase()}`} />
         <i className="cur" aria-hidden="true" />
       </a>
       <div className="row">

@@ -32,6 +32,21 @@ const OVERLAP = 0.75; // the next output line starts when this much of the last 
 const LAG = 1500; // past this much queued typing, new lines type faster
 
 const jobs = new Map<Element, Job>();
+/** Pages already shown since the last full load: coming back to one by a link shows it as it is, without replaying. */
+const seen = new Set<string>();
+let showing: string | null = null; // the page whose first showing is playing now
+/** True when this page was already shown by an earlier visit, so nothing on it should replay. */
+export const seenBefore = () => seen.has(location.pathname) && showing !== location.pathname;
+/** Called once per navigation (Reveal, in the layout); returns whether this page should animate. */
+export function arrive(path: string) {
+  if (!seen.has(path)) {
+    seen.add(path);
+    showing = path;
+    return true;
+  }
+  if (showing !== path) showing = null;
+  return showing === path;
+}
 let io: IntersectionObserver | null = null;
 let free = 0; // when the next output line may start
 let busy = 0; // when everything queued so far is typed
@@ -110,6 +125,7 @@ export function Typed({ text, kind = 'out', caret: withCaret = true, className }
     const el = ref.current;
     if (!el || !text) return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    if (seenBefore()) return;
     if (el.getBoundingClientRect().top < innerHeight * 0.88) return; // already on screen: leave it
 
     let timer = 0;
