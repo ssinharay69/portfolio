@@ -122,7 +122,7 @@ html[data-theme="light"] .df {
 
 .manhead { position: sticky; top: 0; z-index: 15; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 2ch; padding: 14px 24px; color: var(--blue-lt); font-size: 13px; }
 .manhead > :nth-child(2) { color: var(--bone); }
-.mh-l { display: flex; align-items: center; gap: 2ch; min-width: 0; }
+.mh-r { display: flex; justify-content: flex-end; }
 
 /* macOS-style window buttons (WindowLights): close, minimise, full screen. Symbols show on hover, or always on touch. */
 .lights { display: inline-flex; gap: 8px; align-items: center; flex: none; }
@@ -348,7 +348,6 @@ html.win-away, html.win-away body { overflow: hidden; }
 
 @media (max-width: 640px) {
   .ind, .df dd { padding-left: 0; margin-left: 0; }
-  .mh-sec { display: none; }
   .stage { height: 62vh; }
   .field-canvas { background-size: 11px 15px; } /* CharField's narrow cell */
   .df { --dot: rgba(245, 245, 245, .055); } /* dark: the finer grid is busier, so each dot is fainter (light theme overrides) */
