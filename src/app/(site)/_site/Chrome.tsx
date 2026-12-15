@@ -4,17 +4,20 @@ import { mailto } from './format';
 import { LocalTime } from './LocalTime';
 import { NowPlaying } from './NowPlaying';
 import { Typed } from './Typed';
+import { WindowLights } from './WindowLights';
 import { ThemeToggle } from '@/lib/theme/ThemeToggle';
 
-/** The man-page header: section name, the brand mark (home link), the manual name. */
-export function ManHead({ section, right }: { section: string; right: string }) {
+/** The man-page header: macOS-style window buttons and the section name, then the brand mark (home link). */
+export function ManHead({ section }: { section: string }) {
   return (
     <header className="manhead glass">
-      <span>{section}</span>
+      <span className="mh-l">
+        <WindowLights />
+        <span className="mh-sec">{section}</span>
+      </span>
       <Link href="/" aria-label="Devfolio home">
         &lt;Devfolio /&gt;
       </Link>
-      <span>{right}</span>
     </header>
   );
 }

@@ -42,7 +42,7 @@ export default async function Home() {
 
   return (
     <>
-      <ManHead section="DEVFOLIO(1)" right="User Commands" />
+      <ManHead section="DEVFOLIO(1)" />
 
       <section className="stage" aria-label="Introduction">
         <CharField />

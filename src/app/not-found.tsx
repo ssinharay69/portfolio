@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: 'not found — Devfolio', robots: { i
 export default function NotFound() {
   return (
     <div className={`df ${siteMono.variable}`}>
-      <ManHead section="DEVFOLIO(1)" right="Error 404" />
+      <ManHead section="DEVFOLIO(1)" />
       <main className="band plain nf">
         <div>
           <p className="nf-cmd">

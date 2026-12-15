@@ -22,7 +22,7 @@ export default async function ProjectsPage() {
   const [settings, projects] = await Promise.all([getSiteSettings(), getProjects()]);
   return (
     <>
-      <ManHead section="PROJECTS(1)" right={`${settings.brand} Manual`} />
+      <ManHead section="PROJECTS(1)" />
       <main className="band plain">
         <div>
           <Link className="back" href="/#examples">
