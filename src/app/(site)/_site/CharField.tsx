@@ -9,14 +9,12 @@ const CELL = { wide: [16, 22], narrow: [11, 15] } as const;
 const NARROW = 640; // px, same breakpoint as site.css
 const RADIUS = 200; // how far the pointer reaches, CSS px
 const ANCHOR_R = 170; // the steady glow above-right of the name (desktop only)
-const GHOST_R = 140; // the random glows
-const GHOST_MS = 900; // how long a ghost stroke lasts
-const GHOST_EVERY = [1500, 3000]; // ms between ghost strokes
-const LINE = 16; // dots joined by a ghost line
-const LINE_MS = 520; // how long a ghost line takes to draw itself
-const LINE_EVERY = [900, 2200]; // ms between ghost lines
-const LINE_PEAK = 0.6; // faint: a ghost, not a highlight
-const LINE_GLYPHS = '-|'; // a ghost line turns its dots into these: horizontal, vertical
+// the drifting glows: several at once, mixed sizes, grainy edges
+const GLOWS = { wide: [3, 5], narrow: [2, 3] } as const; // how many at once
+const GLOW_R = { wide: [70, 320], narrow: [45, 150] } as const; // radius range, CSS px
+const GLOW_MS = [4000, 7500]; // lifetime of one glow
+const GLOW_SPEED = [6, 18]; // drift, CSS px per second
+const GRAIN_MS = 380; // how often the grain pattern at the edges reshuffles
 
 /**
  * The hero background: a faint grid of dots. Near the pointer they turn into : - = + * #,
@@ -29,13 +27,13 @@ const LINE_GLYPHS = '-|'; // a ghost line turns its dots into these: horizontal,
  *
  * Hints that it's interactive, without any pointer:
  * - desktop only (mouse and a screen 768px or wider): a steady glow centred on the end of the name, breathing slowly;
- * - every couple of seconds a "ghost cursor" sweeps a short stroke somewhere in the hero
- *   (paused while the real pointer is in the hero);
- * - every second or two 16 dots in a row turn into - (horizontal) or | (vertical) one after another, then fade.
- *   These run by themselves on every screen and ignore the pointer.
+ * - a few glows of mixed sizes drift around the hero on their own, swelling in and fading out.
+ *   Dense at the centre, breaking into grain at the edges (each edge dot lights only by chance,
+ *   and the pattern reshuffles slowly, so the edges shimmer). Phones get fewer, smaller glows
+ *   that keep clear of the name.
  *
- * Reduced motion: no trail, no ghosts and no lines; the steady glow is drawn once, still.
- * Touch: no interaction (a tapped trail would linger); the ghost strokes still play. Off screen or tab hidden: nothing runs.
+ * Reduced motion: no trail and no drifting glows; the steady glow is drawn once, still.
+ * Touch: no interaction (a tapped trail would linger); the glows still play. Off screen or tab hidden: nothing runs.
  * No JS: the dot grid still shows, unlit.
  */
 export function CharField() {
@@ -49,7 +47,7 @@ export function CharField() {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const ac = new AbortController();
     const on = { signal: ac.signal };
-    // the glow by the name is a hint for mouse users; phones and tablets only get the ghost strokes
+    // the glow by the name is a hint for mouse users; phones and tablets only get the drifting glows
     const desktop = matchMedia('(hover: hover) and (pointer: fine) and (min-width: 768px)');
 
     let dpr = 1;
@@ -71,16 +69,13 @@ export function CharField() {
     let last = 0;
     let visible = true;
     let anchor: { x: number; y: number } | null = null;
-    type Ghost = { x: number; y: number; dx: number; dy: number; t0: number };
-    let ghosts: Ghost[] = [];
-    let nextGhost = 0;
-    type Line = { x: number; y: number; dx: number; dy: number; t0: number };
-    let lines: Line[] = [];
-    let nextLine = 0;
-    let glyph = new Int8Array(0); // per cell: -1 = by energy, 0 = horizontal line, 1 = vertical line
+    type Glow = { x: number; y: number; vx: number; vy: number; r: number; t0: number; life: number; peak: number };
+    let glows: Glow[] = [];
+    let nextGlow = 0;
+    let lastAmbient = 0;
 
     const buildAtlas = () => {
-      atlas.width = (RAMP.length + LINE_GLYPHS.length) * CW * dpr;
+      atlas.width = RAMP.length * CW * dpr;
       atlas.height = TINTS * CH * dpr;
       const a = atlas.getContext('2d')!;
       a.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -94,8 +89,6 @@ export function CharField() {
         const k = t / (TINTS - 1); // 0 = blue edge, 1 = green centre
         a.fillStyle = `rgb(${GREEN.map((g, i) => Math.round(BLUE[i] + (g - BLUE[i]) * k)).join(',')})`;
         for (let c = 0; c < RAMP.length; c++) a.fillText(RAMP[c], c * CW + CW / 2, t * CH + CH / 2);
-        // the line glyphs: each dot of a ghost line becomes one of these
-        for (let g = 0; g < LINE_GLYPHS.length; g++) a.fillText(LINE_GLYPHS[g], (RAMP.length + g) * CW + CW / 2, t * CH + CH / 2);
       }
     };
 
@@ -109,8 +102,6 @@ export function CharField() {
       rows = Math.ceil(r.height / CH);
       energy = new Float32Array(cols * rows);
       isActive = new Uint8Array(cols * rows);
-      glyph = new Int8Array(cols * rows).fill(-1);
-      lines = [];
       active = [];
       dirty = null;
       ctx.setTransform(1, 0, 0, 1, 0, 0); // draw in device px, straight from the atlas
@@ -154,58 +145,92 @@ export function CharField() {
       }
     };
 
-    /** Light one cell as part of a ghost line, drawn with the line's glyph. */
-    const lightCell = (x: number, y: number, e: number, g: number) => {
-      if (x < 0 || y < 0 || x >= cols || y >= rows) return;
-      const i = y * cols + x;
-      if (e > energy[i]) energy[i] = e;
-      glyph[i] = g;
-      if (!isActive[i]) {
-        isActive[i] = 1;
-        active.push(i);
+    /** A cheap, stable 0..1 hash: the same cell and grain slot always give the same value. */
+    const hash = (i: number, slot: number) => {
+      let h = Math.imul(i ^ Math.imul(slot, 0x9e3779b1), 0x85ebca6b);
+      h ^= h >>> 13;
+      h = Math.imul(h, 0xc2b2ae35);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    };
+
+    /** Like `light`, but grainy: towards the edge, fewer dots light, picked by a slowly reshuffled hash. */
+    const grain = (cx: number, cy: number, radius: number, peak: number, slot: number) => {
+      const x0 = Math.max(0, Math.floor((cx - radius) / CW));
+      const x1 = Math.min(cols - 1, Math.floor((cx + radius) / CW));
+      const y0 = Math.max(0, Math.floor((cy - radius) / CH));
+      const y1 = Math.min(rows - 1, Math.floor((cy + radius) / CH));
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const d = Math.hypot(x * CW + CW / 2 - cx, y * CH + CH / 2 - cy);
+          if (d >= radius) continue;
+          const f = 1 - d / radius; // 1 at the centre, 0 at the edge
+          const i = y * cols + x;
+          if (hash(i, slot) > Math.min(1, f * 1.5)) continue; // solid core, scattered specks at the rim
+          const e = Math.max(0.12, peak * Math.pow(f, 0.85));
+          if (e > energy[i]) energy[i] = e;
+          if (!isActive[i]) {
+            isActive[i] = 1;
+            active.push(i);
+          }
+        }
       }
     };
 
-    /** Straight ghost lines: 16 dots joined one after another, horizontal or vertical, on their own. */
-    const ghostLines = (now: number) => {
-      if (now >= nextLine && cols > 2 && rows > 2) {
-        const vertical = Math.random() < 0.5;
-        const span = vertical ? rows : cols;
-        const len = Math.min(LINE, span);
-        const dir = Math.random() < 0.5 ? 1 : -1;
-        const start = Math.floor(Math.random() * (span - len + 1)) + (dir < 0 ? len - 1 : 0);
-        const across = Math.floor(Math.random() * (vertical ? cols : rows));
-        lines.push(vertical
-          ? { x: across, y: start, dx: 0, dy: dir, t0: now }
-          : { x: start, y: across, dx: dir, dy: 0, t0: now });
-        nextLine = now + LINE_EVERY[0] + Math.random() * (LINE_EVERY[1] - LINE_EVERY[0]);
+    /** Where a phone glow must not sit: the name, padded. */
+    const nameBox = () => {
+      const el = stage.querySelector('.name');
+      if (!el) return null;
+      const s = stage.getBoundingClientRect();
+      const b = el.getBoundingClientRect();
+      return { l: b.left - s.left - 30, t: b.top - s.top - 40, r: b.right - s.left + 30, b: b.bottom - s.top + 30 };
+    };
+
+    const spawn = (now: number) => {
+      const s = stage.getBoundingClientRect();
+      const narrow = s.width < NARROW;
+      const [r0, r1] = narrow ? GLOW_R.narrow : GLOW_R.wide;
+      // mostly small and medium, now and then a big one
+      const r = r0 + (r1 - r0) * Math.pow(Math.random(), 1.8);
+      const avoid = narrow ? nameBox() : null;
+      let x = 0;
+      let y = 0;
+      for (let tries = 0; tries < 8; tries++) {
+        x = Math.random() * s.width;
+        y = Math.random() * s.height;
+        if (!avoid || x < avoid.l - r * 0.5 || x > avoid.r + r * 0.5 || y < avoid.t - r * 0.5 || y > avoid.b + r * 0.5) break;
       }
-      lines = lines.filter((l) => {
-        const reach = Math.min(LINE, Math.ceil(((now - l.t0) / LINE_MS) * LINE));
-        const g = l.dy ? 1 : 0;
-        // the drawn part holds while the head moves on; once complete, the whole line fades together
-        for (let k = 0; k < reach; k++) lightCell(l.x + l.dx * k, l.y + l.dy * k, LINE_PEAK, g);
-        return reach < LINE;
+      const a = Math.random() * Math.PI * 2;
+      const v = (GLOW_SPEED[0] + Math.random() * (GLOW_SPEED[1] - GLOW_SPEED[0])) / 1000;
+      glows.push({
+        x, y, r,
+        vx: Math.cos(a) * v,
+        vy: Math.sin(a) * v,
+        t0: now,
+        life: GLOW_MS[0] + Math.random() * (GLOW_MS[1] - GLOW_MS[0]),
+        peak: 0.7 + Math.random() * 0.3,
       });
     };
 
-    /** The steady glow and the ghost strokes. */
+    /** The steady glow by the name and the drifting glows. */
     const ambient = (now: number) => {
       if (anchor) light(anchor.x, anchor.y, ANCHOR_R, reduce ? 0.8 : 0.72 + 0.14 * Math.sin(now / 700));
       if (reduce) return;
-      ghostLines(now);
-      if (!inside && now >= nextGhost) {
-        const r = stage.getBoundingClientRect();
-        const a = Math.random() * Math.PI * 2;
-        const len = 90 + Math.random() * 120;
-        ghosts.push({ x: 60 + Math.random() * (r.width - 120), y: 50 + Math.random() * (r.height * 0.6), dx: Math.cos(a) * len, dy: Math.sin(a) * len, t0: now });
-        nextGhost = now + GHOST_EVERY[0] + Math.random() * (GHOST_EVERY[1] - GHOST_EVERY[0]);
+      const dt = lastAmbient ? Math.min(100, now - lastAmbient) : 0;
+      lastAmbient = now;
+      const [lo, hi] = cols * CW < NARROW ? GLOWS.narrow : GLOWS.wide;
+      if (glows.length < lo || (glows.length < hi && now >= nextGlow)) {
+        spawn(now);
+        nextGlow = now + 900 + Math.random() * 1600;
       }
-      ghosts = ghosts.filter((g) => {
-        const p = (now - g.t0) / GHOST_MS;
+      const slot = Math.floor(now / GRAIN_MS);
+      glows = glows.filter((g) => {
+        const p = (now - g.t0) / g.life;
         if (p >= 1) return false;
-        const ease = 1 - Math.pow(1 - p, 2); // slows down at the end, like a hand
-        light(g.x + g.dx * ease, g.y + g.dy * ease, GHOST_R, 0.85 * Math.sin(Math.PI * Math.min(1, p * 1.4)) + 0.1);
+        g.x += g.vx * dt;
+        g.y += g.vy * dt;
+        // swell in, hold, fade out
+        const env = p < 0.25 ? Math.sin((p / 0.25) * (Math.PI / 2)) : p > 0.7 ? Math.cos(((p - 0.7) / 0.3) * (Math.PI / 2)) : 1;
+        grain(g.x, g.y, g.r * (0.75 + 0.25 * env), g.peak * env, slot);
         return true;
       });
     };
@@ -228,12 +253,11 @@ export function CharField() {
         if (e < 0.02) {
           isActive[i] = 0;
           energy[i] = 0;
-          glyph[i] = -1;
           continue;
         }
         const x = i % cols;
         const y = (i - x) / cols;
-        const c = glyph[i] >= 0 ? RAMP.length + glyph[i] : Math.min(RAMP.length - 1, Math.floor(e * RAMP.length));
+        const c = Math.min(RAMP.length - 1, Math.floor(e * RAMP.length));
         const t = Math.min(TINTS - 1, Math.floor(e * TINTS));
         ctx.globalAlpha = 0.12 + e * 0.75;
         ctx.drawImage(atlas, c * sw, t * sh, sw, sh, x * sw, y * sh, sw, sh);
@@ -300,8 +324,7 @@ export function CharField() {
     vis.observe(stage);
 
     size();
-    nextGhost = performance.now() + 600;
-    nextLine = performance.now() + 300;
+    nextGlow = performance.now() + 300;
     document.fonts.ready.then(() => {
       if (ac.signal.aborted) return;
       buildAtlas();
