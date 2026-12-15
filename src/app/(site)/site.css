@@ -372,3 +372,9 @@ html[data-theme="light"] .df {
 .nf-links li { display: flex; gap: 2ch; padding: 6px 0; }
 .nf-links a { min-width: 14ch; font-weight: 500; }
 .nf-links span { color: var(--dim); }
+
+/* ---------- scroll-in reveal (Reveal.tsx): only items JS marked below the fold, never without JS ---------- */
+.df [data-rv] { transition: opacity .45s ease var(--rv-d, 0ms), transform .45s cubic-bezier(.2, .7, .2, 1) var(--rv-d, 0ms); }
+.df [data-rv='wait'] { opacity: 0; transform: translateY(14px); }
+.df [data-rv='fade-wait'] { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .df [data-rv] { opacity: 1 !important; transform: none !important; transition: none; } }
