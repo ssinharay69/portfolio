@@ -8,7 +8,7 @@ import { enqueue } from './Typed';
  * Sections fade in, once per page load, the first time they scroll into view: each block
  * waits its turn in the typing queue (Typed.tsx), so it appears after its heading has typed
  * and the text inside it then types itself in. Blocks fade and rise a little; the sign-off
- * only fades, because it is a scroll-snap target.
+ * only fades, because it is a scroll-snap target (mouse and trackpad).
  *
  * Content is rendered visible on the server, so no-JS readers see everything. With JS, only
  * blocks still below the fold are hidden, so nothing on screen flickers, and the marks are

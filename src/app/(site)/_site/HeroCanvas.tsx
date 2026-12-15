@@ -110,19 +110,29 @@ export function HeroCanvas({ label }: { label: string }) {
       /**
        * Size and place the mark as a share of the hero, so it keeps the same proportion on every screen.
        * Wide hero: about half its width, right of centre. Tall hero (phones): most of the width,
-       * centred in the space above the name.
+       * centred in the space above the name, and never lower than the name's top edge, so short
+       * phones (iPhone SE) shrink the mark instead of covering the name.
        */
       const placeMark = () => {
         if (!mesh) return;
         const visH = 2 * Math.tan((camera.fov * Math.PI) / 360) * camera.position.z; // world units at z = 0
         const visW = visH * camera.aspect;
         const wide = camera.aspect >= 1.15;
-        const scale = wide
-          ? Math.min((visW * 0.5) / markW, (visH * 0.62) / markH)
-          : Math.min((visW * 0.86) / markW, (visH * 0.4) / markH);
+        if (wide) {
+          mesh.scale.setScalar(Math.min((visW * 0.5) / markW, (visH * 0.62) / markH));
+          mesh.position.set(visW * 0.16, visH * 0.04, 0);
+          return;
+        }
+        // the free band above the name, as shares of the hero height (0 = top)
+        const over = stage.querySelector<HTMLElement>('.over');
+        const h = stage.clientHeight || 1;
+        const top = 12 / h;
+        const bottom = over ? Math.max(top + 0.2, (over.offsetTop - 20) / h) : 0.6;
+        // 0.8: room for the shadow that falls below the mark
+        const scale = Math.min((visW * 0.86) / markW, (visH * Math.min(0.4, (bottom - top) * 0.8)) / markH);
         mesh.scale.setScalar(scale);
-        if (wide) mesh.position.set(visW * 0.16, visH * 0.04, 0);
-        else mesh.position.set(0, visH * 0.2, 0);
+        const centre = top + (bottom - top) * 0.46;
+        mesh.position.set(0, visH * (0.5 - centre), 0);
       };
 
       /* ---------- glyph atlas: characters across, tints down ---------- */
@@ -384,6 +394,7 @@ export function HeroCanvas({ label }: { label: string }) {
       document.fonts.ready.then(() => {
         if (disposed) return;
         buildAtlas(uniforms.dpr.value);
+        placeMark(); // the name's height (and so the room above it) settles once the web font is in
         frame(performance.now());
       });
       new FontLoader().load('/fonts/helvetiker_bold.typeface.json', (font) => {
