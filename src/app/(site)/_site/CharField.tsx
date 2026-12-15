@@ -15,8 +15,8 @@ const GHOST_EVERY = [1500, 3000]; // ms between ghost strokes
 const LINE = 16; // dots joined by a ghost line
 const LINE_MS = 520; // how long a ghost line takes to draw itself
 const LINE_EVERY = [900, 2200]; // ms between ghost lines
-const LINE_PEAK = 0.5; // faint: a ghost, not a highlight
-const LINE_GLYPHS = 2; // atlas cells after RAMP: a horizontal and a vertical hairline
+const LINE_PEAK = 0.6; // faint: a ghost, not a highlight
+const LINE_GLYPHS = '-|'; // a ghost line turns its dots into these: horizontal, vertical
 
 /**
  * The hero background: a faint grid of dots. Near the pointer they turn into : - = + * #,
@@ -31,7 +31,7 @@ const LINE_GLYPHS = 2; // atlas cells after RAMP: a horizontal and a vertical ha
  * - desktop only (mouse and a screen 768px or wider): a steady glow centred on the end of the name, breathing slowly;
  * - every couple of seconds a "ghost cursor" sweeps a short stroke somewhere in the hero
  *   (paused while the real pointer is in the hero);
- * - every second or two a straight ghost line joins 16 dots, horizontal or vertical, then fades.
+ * - every second or two 16 dots in a row turn into - (horizontal) or | (vertical) one after another, then fade.
  *   These run by themselves on every screen and ignore the pointer.
  *
  * Reduced motion: no trail, no ghosts and no lines; the steady glow is drawn once, still.
@@ -80,7 +80,7 @@ export function CharField() {
     let glyph = new Int8Array(0); // per cell: -1 = by energy, 0 = horizontal line, 1 = vertical line
 
     const buildAtlas = () => {
-      atlas.width = (RAMP.length + LINE_GLYPHS) * CW * dpr;
+      atlas.width = (RAMP.length + LINE_GLYPHS.length) * CW * dpr;
       atlas.height = TINTS * CH * dpr;
       const a = atlas.getContext('2d')!;
       a.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -94,10 +94,8 @@ export function CharField() {
         const k = t / (TINTS - 1); // 0 = blue edge, 1 = green centre
         a.fillStyle = `rgb(${GREEN.map((g, i) => Math.round(BLUE[i] + (g - BLUE[i]) * k)).join(',')})`;
         for (let c = 0; c < RAMP.length; c++) a.fillText(RAMP[c], c * CW + CW / 2, t * CH + CH / 2);
-        // line cells are drawn edge to edge, so neighbouring cells join into one unbroken line
-        const lx = RAMP.length * CW;
-        a.fillRect(lx, t * CH + CH / 2 - 0.5, CW, 1); // horizontal
-        a.fillRect(lx + CW + CW / 2 - 0.5, t * CH, 1, CH); // vertical
+        // the line glyphs: each dot of a ghost line becomes one of these
+        for (let g = 0; g < LINE_GLYPHS.length; g++) a.fillText(LINE_GLYPHS[g], (RAMP.length + g) * CW + CW / 2, t * CH + CH / 2);
       }
     };
 
