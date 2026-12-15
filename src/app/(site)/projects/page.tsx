@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getProjects, getSiteSettings } from '@/lib/data';
-import { ManHead, SignOff, StatusBar } from '../_site/Chrome';
+import { ManHead, StatusBar } from '../_site/Chrome';
 import { ProjectList } from '../_site/ProjectList';
 import { Typed } from '../_site/Typed';
 
@@ -33,7 +33,6 @@ export default async function ProjectsPage() {
           </h1>
           <ProjectList projects={projects} withFilters wide />
         </div>
-        <SignOff settings={settings} />
       </main>
       <StatusBar settings={settings} />
     </>
