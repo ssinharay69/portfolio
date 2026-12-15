@@ -12,6 +12,11 @@ const ANCHOR_R = 170; // the steady glow above-right of the name (desktop only)
 const GHOST_R = 140; // the random glows
 const GHOST_MS = 900; // how long a ghost stroke lasts
 const GHOST_EVERY = [1500, 3000]; // ms between ghost strokes
+const LINE = 16; // dots joined by a ghost line
+const LINE_MS = 520; // how long a ghost line takes to draw itself
+const LINE_EVERY = [900, 2200]; // ms between ghost lines
+const LINE_PEAK = 0.5; // faint: a ghost, not a highlight
+const LINE_GLYPHS = 2; // atlas cells after RAMP: a horizontal and a vertical hairline
 
 /**
  * The hero background: a faint grid of dots. Near the pointer they turn into : - = + * #,
@@ -25,9 +30,11 @@ const GHOST_EVERY = [1500, 3000]; // ms between ghost strokes
  * Hints that it's interactive, without any pointer:
  * - desktop only (mouse and a screen 768px or wider): a steady glow centred on the end of the name, breathing slowly;
  * - every couple of seconds a "ghost cursor" sweeps a short stroke somewhere in the hero
- *   (paused while the real pointer is in the hero).
+ *   (paused while the real pointer is in the hero);
+ * - every second or two a straight ghost line joins 16 dots, horizontal or vertical, then fades.
+ *   These run by themselves on every screen and ignore the pointer.
  *
- * Reduced motion: no trail and no ghosts; the steady glow is drawn once, still.
+ * Reduced motion: no trail, no ghosts and no lines; the steady glow is drawn once, still.
  * Touch: no interaction (a tapped trail would linger); the ghost strokes still play. Off screen or tab hidden: nothing runs.
  * No JS: the dot grid still shows, unlit.
  */
@@ -67,9 +74,13 @@ export function CharField() {
     type Ghost = { x: number; y: number; dx: number; dy: number; t0: number };
     let ghosts: Ghost[] = [];
     let nextGhost = 0;
+    type Line = { x: number; y: number; dx: number; dy: number; t0: number };
+    let lines: Line[] = [];
+    let nextLine = 0;
+    let glyph = new Int8Array(0); // per cell: -1 = by energy, 0 = horizontal line, 1 = vertical line
 
     const buildAtlas = () => {
-      atlas.width = RAMP.length * CW * dpr;
+      atlas.width = (RAMP.length + LINE_GLYPHS) * CW * dpr;
       atlas.height = TINTS * CH * dpr;
       const a = atlas.getContext('2d')!;
       a.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -83,6 +94,10 @@ export function CharField() {
         const k = t / (TINTS - 1); // 0 = blue edge, 1 = green centre
         a.fillStyle = `rgb(${GREEN.map((g, i) => Math.round(BLUE[i] + (g - BLUE[i]) * k)).join(',')})`;
         for (let c = 0; c < RAMP.length; c++) a.fillText(RAMP[c], c * CW + CW / 2, t * CH + CH / 2);
+        // line cells are drawn edge to edge, so neighbouring cells join into one unbroken line
+        const lx = RAMP.length * CW;
+        a.fillRect(lx, t * CH + CH / 2 - 0.5, CW, 1); // horizontal
+        a.fillRect(lx + CW + CW / 2 - 0.5, t * CH, 1, CH); // vertical
       }
     };
 
@@ -96,6 +111,8 @@ export function CharField() {
       rows = Math.ceil(r.height / CH);
       energy = new Float32Array(cols * rows);
       isActive = new Uint8Array(cols * rows);
+      glyph = new Int8Array(cols * rows).fill(-1);
+      lines = [];
       active = [];
       dirty = null;
       ctx.setTransform(1, 0, 0, 1, 0, 0); // draw in device px, straight from the atlas
@@ -139,10 +156,46 @@ export function CharField() {
       }
     };
 
+    /** Light one cell as part of a ghost line, drawn with the line's glyph. */
+    const lightCell = (x: number, y: number, e: number, g: number) => {
+      if (x < 0 || y < 0 || x >= cols || y >= rows) return;
+      const i = y * cols + x;
+      if (e > energy[i]) energy[i] = e;
+      glyph[i] = g;
+      if (!isActive[i]) {
+        isActive[i] = 1;
+        active.push(i);
+      }
+    };
+
+    /** Straight ghost lines: 16 dots joined one after another, horizontal or vertical, on their own. */
+    const ghostLines = (now: number) => {
+      if (now >= nextLine && cols > 2 && rows > 2) {
+        const vertical = Math.random() < 0.5;
+        const span = vertical ? rows : cols;
+        const len = Math.min(LINE, span);
+        const dir = Math.random() < 0.5 ? 1 : -1;
+        const start = Math.floor(Math.random() * (span - len + 1)) + (dir < 0 ? len - 1 : 0);
+        const across = Math.floor(Math.random() * (vertical ? cols : rows));
+        lines.push(vertical
+          ? { x: across, y: start, dx: 0, dy: dir, t0: now }
+          : { x: start, y: across, dx: dir, dy: 0, t0: now });
+        nextLine = now + LINE_EVERY[0] + Math.random() * (LINE_EVERY[1] - LINE_EVERY[0]);
+      }
+      lines = lines.filter((l) => {
+        const reach = Math.min(LINE, Math.ceil(((now - l.t0) / LINE_MS) * LINE));
+        const g = l.dy ? 1 : 0;
+        // the drawn part holds while the head moves on; once complete, the whole line fades together
+        for (let k = 0; k < reach; k++) lightCell(l.x + l.dx * k, l.y + l.dy * k, LINE_PEAK, g);
+        return reach < LINE;
+      });
+    };
+
     /** The steady glow and the ghost strokes. */
     const ambient = (now: number) => {
       if (anchor) light(anchor.x, anchor.y, ANCHOR_R, reduce ? 0.8 : 0.72 + 0.14 * Math.sin(now / 700));
       if (reduce) return;
+      ghostLines(now);
       if (!inside && now >= nextGhost) {
         const r = stage.getBoundingClientRect();
         const a = Math.random() * Math.PI * 2;
@@ -177,11 +230,12 @@ export function CharField() {
         if (e < 0.02) {
           isActive[i] = 0;
           energy[i] = 0;
+          glyph[i] = -1;
           continue;
         }
         const x = i % cols;
         const y = (i - x) / cols;
-        const c = Math.min(RAMP.length - 1, Math.floor(e * RAMP.length));
+        const c = glyph[i] >= 0 ? RAMP.length + glyph[i] : Math.min(RAMP.length - 1, Math.floor(e * RAMP.length));
         const t = Math.min(TINTS - 1, Math.floor(e * TINTS));
         ctx.globalAlpha = 0.12 + e * 0.75;
         ctx.drawImage(atlas, c * sw, t * sh, sw, sh, x * sw, y * sh, sw, sh);
@@ -249,6 +303,7 @@ export function CharField() {
 
     size();
     nextGhost = performance.now() + 600;
+    nextLine = performance.now() + 300;
     document.fonts.ready.then(() => {
       if (ac.signal.aborted) return;
       buildAtlas();
