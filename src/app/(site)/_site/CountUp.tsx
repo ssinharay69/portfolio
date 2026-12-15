@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef } from 'react';
+import { enqueue } from './Typed';
 
 type Format = 'ms' | 'pct-down' | 'pct-up' | null;
 
@@ -19,7 +20,8 @@ function show(f: Format, v: number) {
 
 /**
  * The final value is rendered on the server, so it reads correctly without JS or with
- * reduced motion. With JS it counts from `from` to `to` once, when scrolled into view.
+ * reduced motion. With JS it counts from `from` to `to` once, in its turn in the page's
+ * typing queue (Typed.tsx), so it runs with the section's output.
  */
 export function CountUp({ value, from, to }: { value: string; from: number | null; to: number | null }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -31,24 +33,27 @@ export function CountUp({ value, from, to }: { value: string; from: number | nul
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
     el.textContent = show(f, from);
     let raf = 0;
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (!e.isIntersecting) return;
-        io.disconnect();
-        const t0 = performance.now();
-        const step = (now: number) => {
-          const k = Math.min(1, (now - t0) / 1200);
-          el.textContent = show(f, from + (to - from) * (1 - Math.pow(1 - k, 3)));
-          if (k < 1) raf = requestAnimationFrame(step);
-          else el.textContent = value; // land on the exact stored text
-        };
-        raf = requestAnimationFrame(step);
+    let timer = 0;
+    // counts in its turn with the section's typed output
+    const stop = enqueue(el, {
+      kind: 'out',
+      chars: 30,
+      run: (delay) => {
+        timer = window.setTimeout(() => {
+          const t0 = performance.now();
+          const step = (now: number) => {
+            const k = Math.min(1, (now - t0) / 1200);
+            el.textContent = show(f, from + (to - from) * (1 - Math.pow(1 - k, 3)));
+            if (k < 1) raf = requestAnimationFrame(step);
+            else el.textContent = value; // land on the exact stored text
+          };
+          raf = requestAnimationFrame(step);
+        }, delay);
       },
-      { threshold: 0.8 },
-    );
-    io.observe(el);
+    });
     return () => {
-      io.disconnect();
+      stop();
+      clearTimeout(timer);
       cancelAnimationFrame(raf);
       el.textContent = value;
     };

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { getProjects, getSiteSettings } from '@/lib/data';
 import { ManHead, SignOff, StatusBar } from '../_site/Chrome';
 import { ProjectList } from '../_site/ProjectList';
+import { Typed } from '../_site/Typed';
 
 export async function generateMetadata(): Promise<Metadata> {
   const s = await getSiteSettings();
@@ -27,7 +28,9 @@ export default async function ProjectsPage() {
           <Link className="back" href="/#examples">
             cd ..
           </Link>
-          <h1 className="page-title">projects</h1>
+          <h1 className="page-title">
+            <Typed kind="cmd" text="projects" />
+          </h1>
           <ProjectList projects={projects} withFilters wide />
         </div>
         <SignOff settings={settings} />

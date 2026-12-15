@@ -373,16 +373,18 @@ html[data-theme="light"] .df {
 .nf-links a { min-width: 14ch; font-weight: 500; }
 .nf-links span { color: var(--dim); }
 
-/* ---------- scroll-in reveal (Reveal.tsx): only items JS marked below the fold, never without JS ---------- */
-.df [data-rv='hide'] { opacity: 0; }
-.df [data-rv='wait'] { opacity: 0; transform: translateY(16px); }
-.df [data-rv='in'] { transition: opacity .7s ease var(--rv-d, 0ms), transform .7s cubic-bezier(.2, .7, .2, 1) var(--rv-d, 0ms); }
-/* typed lines: JS grows a clip-path one character cell at a time; a block caret sits on the next cell */
-@keyframes rv-caret { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
-.df [data-caret] { position: relative; }
-.df [data-caret]::after { content: ''; position: absolute; left: var(--cx); top: var(--cy); width: var(--cw); height: var(--chh); background: var(--amber); pointer-events: none; }
-.df [data-caret='blink']::after { animation: rv-caret .9s steps(1) 2 forwards; }
+/* ---------- scroll-in: sections fade in (Reveal.tsx), text types itself in (Typed.tsx) ---------- */
+/* only what JS marked below the fold is hidden; without JS everything is plain text */
+.df [data-rv='rise'] { opacity: 0; transform: translateY(14px); }
+.df [data-rv='fade'] { opacity: 0; }
+.df [data-rv='in'] { transition: opacity .8s ease, transform .8s cubic-bezier(.2, .7, .2, 1); }
+/* text not typed yet keeps its place (same wrapping, no shift) and stays readable to screen readers */
+.ty-rest { color: transparent; -webkit-text-fill-color: transparent; text-decoration-color: transparent; }
+/* the block caret rides the typing point without taking any width */
+.ty-caret { position: relative; display: inline-block; width: 0; height: 1em; vertical-align: -0.12em; }
+.ty-caret::after { content: ''; position: absolute; left: 0; top: -0.04em; width: .6em; height: 1.08em; background: var(--amber); pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
   .df [data-rv] { opacity: 1 !important; transform: none !important; transition: none; }
-  .df [data-caret]::after { content: none !important; }
+  .ty-rest { color: inherit; -webkit-text-fill-color: currentColor; }
+  .ty-caret { display: none; }
 }

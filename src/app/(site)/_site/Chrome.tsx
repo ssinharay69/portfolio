@@ -3,6 +3,7 @@ import type { SiteSettings } from '@/lib/data';
 import { mailto } from './format';
 import { LocalTime } from './LocalTime';
 import { NowPlaying } from './NowPlaying';
+import { Typed } from './Typed';
 import { ThemeToggle } from '@/lib/theme/ThemeToggle';
 
 /** The man-page header: section name, the brand mark (home link), the manual name. */
@@ -28,9 +29,13 @@ export function SignOff({ settings }: { settings: SiteSettings }) {
   const city = settings.place?.city ?? '';
   return (
     <footer className="signoff">
-      {settings.footerLine ? <p className="lbl">{`// ${settings.footerLine}`}</p> : null}
+      {settings.footerLine ? (
+        <p className="lbl">
+          <Typed text={`// ${settings.footerLine}`} />
+        </p>
+      ) : null}
       <a className="big" href={mailto(settings.email)} aria-label={`Email ${first}`}>
-        <span className="ps1">$</span> mail {first.toLowerCase()}
+        <span className="ps1">$</span> <Typed kind="cmd" caret={false} text={`mail ${first.toLowerCase()}`} />
         <i className="cur" aria-hidden="true" />
       </a>
       <div className="row">
