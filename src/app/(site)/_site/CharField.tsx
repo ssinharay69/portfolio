@@ -2,7 +2,6 @@
 import { useEffect, useRef } from 'react';
 import { cssRgb, onThemeChange } from './themeColor';
 
-const RAMP = '.:-=+*#';
 const TINTS = 8;
 // cell size, CSS px; matches the dot grid in site.css. Phones get a finer grid so the field keeps its density.
 const CELL = { wide: [16, 22], narrow: [11, 15] } as const;
@@ -15,19 +14,22 @@ const GLOW_R = { wide: [70, 320], narrow: [45, 150] } as const; // radius range,
 const GLOW_MS = [4000, 7500]; // lifetime of one glow
 const GLOW_SPEED = [6, 18]; // drift, CSS px per second
 const GRAIN_MS = 380; // how often the grain pattern at the edges reshuffles
+const DOTS = 6; // halftone steps: a lit cell's dot grows (and brightens) with its energy
 
 /**
- * The hero background: a faint grid of dots. Near the pointer they turn into : - = + * #,
- * green at the centre cooling to blue, and the trail fades in about half a second.
+ * The hero background: a faint grid of dots. Lit dots grow into halftone squares (bigger and
+ * brighter with more energy), green at the centre cooling to blue; the pointer's trail fades in
+ * about half a second.
  *
  * Cheap by design:
  * - the idle dots are a CSS background on the canvas, never drawn by script;
- * - only lit cells are drawn, from a pre-rendered glyph atlas (no fillText per frame);
+ * - only lit cells are drawn, from a pre-rendered atlas of dot sizes and tints;
  * - only the area that was lit is cleared; the loop stops when everything has faded.
  *
  * Hints that it's interactive, without any pointer:
  * - desktop only (mouse and a screen 768px or wider): a steady glow centred on the end of the name, breathing slowly;
- * - a few glows of mixed sizes drift around the hero on their own, swelling in and fading out.
+ * - a few glows of mixed sizes drift around the hero on their own, swelling in and fading out,
+ *   drawn as halftone: the dots themselves grow towards a glow's centre.
  *   Dense at the centre, breaking into grain at the edges (each edge dot lights only by chance,
  *   and the pattern reshuffles slowly, so the edges shimmer). Phones get fewer, smaller glows
  *   that keep clear of the name.
@@ -75,20 +77,21 @@ export function CharField() {
     let lastAmbient = 0;
 
     const buildAtlas = () => {
-      atlas.width = RAMP.length * CW * dpr;
+      atlas.width = DOTS * CW * dpr;
       atlas.height = TINTS * CH * dpr;
       const a = atlas.getContext('2d')!;
       a.setTransform(dpr, 0, 0, dpr, 0, 0);
-      a.font = `500 ${CW < CELL.wide[0] ? 8 : 11}px ${getComputedStyle(stage).fontFamily}`;
-      a.textAlign = 'center';
-      a.textBaseline = 'middle';
       // green centre → blue edge, from the theme's tokens (darker shades in the light theme)
       const GREEN = cssRgb(stage, '--glow-hot', [52, 211, 153]);
       const BLUE = cssRgb(stage, '--glow-cool', [76, 196, 228]);
       for (let t = 0; t < TINTS; t++) {
         const k = t / (TINTS - 1); // 0 = blue edge, 1 = green centre
         a.fillStyle = `rgb(${GREEN.map((g, i) => Math.round(BLUE[i] + (g - BLUE[i]) * k)).join(',')})`;
-        for (let c = 0; c < RAMP.length; c++) a.fillText(RAMP[c], c * CW + CW / 2, t * CH + CH / 2);
+        // halftone dots, centred where the idle dot sits (50% across, 55% down), small to large
+        for (let k = 0; k < DOTS; k++) {
+          const side = 1.5 + (Math.min(CW, CH) * 0.62 - 1.5) * (k / (DOTS - 1));
+          a.fillRect(k * CW + CW / 2 - side / 2, t * CH + CH * 0.55 - side / 2, side, side);
+        }
       }
     };
 
@@ -257,7 +260,7 @@ export function CharField() {
         }
         const x = i % cols;
         const y = (i - x) / cols;
-        const c = Math.min(RAMP.length - 1, Math.floor(e * RAMP.length));
+        const c = Math.min(DOTS - 1, Math.floor(e * DOTS));
         const t = Math.min(TINTS - 1, Math.floor(e * TINTS));
         ctx.globalAlpha = 0.12 + e * 0.75;
         ctx.drawImage(atlas, c * sw, t * sh, sw, sh, x * sw, y * sh, sw, sh);
