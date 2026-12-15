@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
-import { enqueue } from './Typed';
+import { arrive, enqueue } from './Typed';
 
 /**
  * Sections fade in, once per page load, the first time they scroll into view: each block
@@ -13,6 +13,7 @@ import { enqueue } from './Typed';
  * Content is rendered visible on the server, so no-JS readers see everything. With JS, only
  * blocks still below the fold are hidden, so nothing on screen flickers, and the marks are
  * removed once a block is in. Reduced motion skips it. Touch works the same as mouse.
+ * It plays once per full page load: going back to a page by a link shows it as it was.
  */
 
 const RISE = '.band > .ind, .band > dl.ind, .band.plain .ls, .band.plain .cmd, .band.plain .total';
@@ -23,6 +24,7 @@ export function Reveal() {
   const pathname = usePathname();
 
   useEffect(() => {
+    if (!arrive(pathname)) return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
 
     const timers = new Set<number>();
