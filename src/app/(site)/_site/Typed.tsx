@@ -36,10 +36,17 @@ let io: IntersectionObserver | null = null;
 let free = 0; // when the next output line may start
 let busy = 0; // when everything queued so far is typed
 
+/**
+ * Phones scroll in quick flicks, so a whole screen can arrive at once: there everything types at
+ * twice the speed and a backlog speeds up sooner, so a fresh screen is never blank for long.
+ */
+const touch = () => matchMedia('(pointer: coarse)').matches;
+
 function schedule(entries: IntersectionObserverEntry[]) {
   const now = performance.now();
+  const pace = touch() ? 0.5 : 1;
   // a backlog from a fast scroll types faster rather than out of order
-  const fast = busy - now > LAG ? 0.4 : 1;
+  const fast = busy - now > LAG * pace ? 0.4 * pace : pace;
   entries
     .filter((e) => e.isIntersecting && jobs.has(e.target))
     .map((e) => e.target)

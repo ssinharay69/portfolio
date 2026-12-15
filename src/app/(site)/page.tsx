@@ -46,7 +46,7 @@ export default async function Home() {
 
       <section className="stage" aria-label="Introduction">
         <CharField />
-        <HeroCanvas label={`A rotating 3D ${settings.brand} mark, the characters less-than, slash, greater-than, drawn in ASCII. Move your cursor to light it.`} />
+        <HeroCanvas label={`A rotating 3D ${settings.brand} mark, the characters less-than, slash, greater-than, drawn in ASCII. With a mouse, move the cursor to light it.`} />
         <div className="over">
           <div className="who">
             <h1 className="name" aria-label={settings.name}>
