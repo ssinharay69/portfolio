@@ -1,13 +1,20 @@
 import type { Degree, Job, ResultItem, SiteSettings } from '@/lib/data';
 import { CountUp } from './CountUp';
+import { Typed } from './Typed';
 import { jobDates } from './format';
 
 export function Description({ settings, results }: { settings: SiteSettings; results: ResultItem[] }) {
   return (
     <>
-      <h2>DESCRIPTION</h2>
+      <h2>
+        <Typed kind="cmd" text="DESCRIPTION" />
+      </h2>
       <div className="ind">
-        {settings.description ? <p>{settings.description}</p> : null}
+        {settings.description ? (
+          <p>
+            <Typed text={settings.description} />
+          </p>
+        ) : null}
         {results.length > 0 ? (
           <ul className="results">
             {results.map((r) => (
@@ -16,7 +23,9 @@ export function Description({ settings, results }: { settings: SiteSettings; res
                   <CountUp value={r.value} from={r.countFrom} to={r.countTo} />
                   {r.was ? <s>was {r.was}</s> : null}
                 </span>
-                <span className="what">{r.caption}</span>
+                <span className="what">
+                  <Typed text={r.caption} />
+                </span>
               </li>
             ))}
           </ul>
@@ -31,7 +40,9 @@ export function History({ jobs, hasResume }: { jobs: Job[]; hasResume: boolean }
   if (jobs.length === 0) return null;
   return (
     <>
-      <h2>HISTORY</h2>
+      <h2>
+        <Typed kind="cmd" text="HISTORY" />
+      </h2>
       <div className="ind">
         {jobs.map((j) => (
           <details className="commit" key={j.id}>
@@ -40,11 +51,15 @@ export function History({ jobs, hasResume }: { jobs: Job[]; hasResume: boolean }
                 *
               </span>
               <span className="when">{jobDates(j.start, j.end, j.current)}</span>
-              <span className="co">{j.company}</span>
-              <span className="role">{j.role}</span>
+              <span className="co">
+                <Typed text={j.company} />
+              </span>
+              <span className="role">
+                <Typed text={j.role} />
+              </span>
               {j.commits.map((c, i) => (
                 <span className="msg" key={i}>
-                  <b>{c.prefix}:</b> {c.message}
+                  <b>{c.prefix}:</b> <Typed text={c.message} />
                 </span>
               ))}
               <span className="toggle" aria-hidden="true" />
@@ -81,7 +96,7 @@ export function History({ jobs, hasResume }: { jobs: Job[]; hasResume: boolean }
         ))}
         {hasResume ? (
           <p className="resume">
-            get the full version: <a href="/resume.pdf">resume.pdf</a>
+            <Typed text="get the full version:" /> <a href="/resume.pdf">resume.pdf</a>
           </p>
         ) : null}
       </div>
@@ -93,19 +108,20 @@ export function Education({ degrees }: { degrees: Degree[] }) {
   if (degrees.length === 0) return null;
   return (
     <>
-      <h2>EDUCATION</h2>
+      <h2>
+        <Typed kind="cmd" text="EDUCATION" />
+      </h2>
       <dl className="ind">
         {degrees.map((d) => (
           <div key={d.id}>
             <dt>
-              {d.institution}{' '}
+              <Typed text={d.institution} />{' '}
               <span>
                 {d.startYear}–{d.endYear ?? 'now'}
               </span>
             </dt>
             <dd>
-              {d.degree}
-              {d.note ? `. ${d.note}` : ''}
+              <Typed text={`${d.degree}${d.note ? `. ${d.note}` : ''}`} />
             </dd>
           </div>
         ))}

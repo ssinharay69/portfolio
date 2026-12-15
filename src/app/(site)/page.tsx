@@ -8,6 +8,7 @@ import { HeroFlags, type Flag } from './_site/HeroFlags';
 import { ProjectList } from './_site/ProjectList';
 import { Description, Education, History } from './_site/Sections';
 import { Terminal } from './_site/Terminal';
+import { Typed } from './_site/Typed';
 import { mailto } from './_site/format';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -68,17 +69,23 @@ export default async function Home() {
 
         {featured.length > 0 ? (
           <>
-            <h2 id="examples">EXAMPLES</h2>
+            <h2 id="examples">
+              <Typed kind="cmd" text="EXAMPLES" />
+            </h2>
             <div className="ind">
               <ProjectList projects={featured} />
               <p className="ls-all">
-                <Link href="/projects">all projects ({all.length})</Link>
+                <Link href="/projects">
+                  <Typed text={`all projects (${all.length})`} />
+                </Link>
               </p>
             </div>
           </>
         ) : null}
 
-        <h2 id="know-more">KNOW MORE</h2>
+        <h2 id="know-more">
+          <Typed kind="cmd" text="KNOW MORE" />
+        </h2>
         <div className="ind">
           <Terminal email={settings.email} socials={settings.socials} commands={commands} projects={featured} hasResume={settings.hasResume} />
         </div>

@@ -1,0 +1,164 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+
+/**
+ * Terminal typing, reusable anywhere on the public site: `<Typed text="…" />`.
+ *
+ * The full text is rendered on the server, so no-JS readers, screen readers and search
+ * engines always get all of it. With JS and full motion, text that starts below the fold
+ * is typed in once, the first time it scrolls into view: real characters appear one by one
+ * with a block caret riding the line. The part not yet typed stays in the page as invisible
+ * text, so lines wrap exactly as they will at the end and nothing on the page moves.
+ *
+ * `kind="cmd"` is a command (headings, short prompt lines): typed at a human pace, with small
+ * hesitations; its caret rests at the end until the output starts. `kind="out"` is the command's
+ * output: typed fast. One queue for the page makes a section read like a terminal session:
+ * a command, a short pause, then its output lines one after another, then the next command.
+ */
+
+type Kind = 'cmd' | 'out';
+/** `fade`: a block that shows when its command's output begins (Reveal.tsx). */
+type Job = { kind: Kind | 'fade'; chars: number; run: (delay: number, dur: number) => void };
+
+const CMD_MS = 70; // per character of a command
+const CMD_MAX = 900;
+const OUT_MS = 9; // per character of output
+const OUT_MIN = 180;
+const OUT_MAX = 900;
+const PAUSE = 380; // between a command and its output
+const GAP = 300; // between the last output line and the next command
+const OVERLAP = 0.75; // the next output line starts when this much of the last is typed
+const LAG = 1500; // past this much queued typing, new lines type faster
+
+const jobs = new Map<Element, Job>();
+let io: IntersectionObserver | null = null;
+let free = 0; // when the next output line may start
+let busy = 0; // when everything queued so far is typed
+
+function schedule(entries: IntersectionObserverEntry[]) {
+  const now = performance.now();
+  // a backlog from a fast scroll types faster rather than out of order
+  const fast = busy - now > LAG ? 0.4 : 1;
+  entries
+    .filter((e) => e.isIntersecting && jobs.has(e.target))
+    .map((e) => e.target)
+    .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+    .forEach((el) => {
+      const job = jobs.get(el)!;
+      jobs.delete(el);
+      io?.unobserve(el);
+      if (job.kind === 'fade') {
+        const start = Math.max(now, free);
+        job.run(start - now, 0);
+        free = start;
+      } else if (job.kind === 'cmd') {
+        const start = Math.max(now, busy + GAP * fast);
+        const dur = Math.min(CMD_MAX, job.chars * CMD_MS) * fast;
+        job.run(start - now, dur);
+        free = start + dur + PAUSE * fast;
+        busy = free;
+      } else {
+        const start = Math.max(now, free);
+        const dur = Math.min(OUT_MAX, Math.max(OUT_MIN, job.chars * OUT_MS)) * fast;
+        job.run(start - now, dur);
+        free = start + dur * OVERLAP;
+        busy = Math.max(busy, start + dur);
+      }
+    });
+}
+
+/** Join the page's typing queue: `job.run` is called once, in page order, when it is this element's turn. */
+export function enqueue(el: Element, job: Job) {
+  io ??= new IntersectionObserver(schedule, { rootMargin: '0px 0px -12% 0px' });
+  jobs.set(el, job);
+  io.observe(el);
+  return () => {
+    jobs.delete(el);
+    io?.unobserve(el);
+  };
+}
+
+/** Cumulative time (0..1) at which each character lands: small random hesitations, longer after spaces and punctuation. */
+function rhythm(text: string, kind: Kind) {
+  let seed = text.length * 9301 + 49297;
+  const rand = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+  const steps = [...text].map((ch) => {
+    let w = kind === 'cmd' ? 0.55 + rand() * 0.9 : 0.8 + rand() * 0.4;
+    if (ch === ' ') w *= kind === 'cmd' ? 1.6 : 1.2;
+    if (/[.,:;—–-]/.test(ch)) w *= kind === 'cmd' ? 2.2 : 1.5;
+    return w;
+  });
+  const total = steps.reduce((a, b) => a + b, 0);
+  let acc = 0;
+  return steps.map((w) => (acc += w) / total);
+}
+
+export function Typed({ text, kind = 'out', caret: withCaret = true, className }: { text: string; kind?: Kind; caret?: boolean; className?: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [shown, setShown] = useState<number | null>(null); // null: all of it, as rendered on the server
+  const [caret, setCaret] = useState<'off' | 'on'>('off');
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !text) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    if (el.getBoundingClientRect().top < innerHeight * 0.88) return; // already on screen: leave it
+
+    let timer = 0;
+    let frame = 0;
+    const marks = rhythm(text, kind);
+    setShown(0);
+    const stop = enqueue(el, {
+      kind,
+      chars: text.length,
+      run: (delay, dur) => {
+        timer = window.setTimeout(() => {
+          setCaret('on');
+          const t0 = performance.now();
+          const tick = (now: number) => {
+            const p = (now - t0) / dur;
+            let k = 0;
+            while (k < marks.length && marks[k] <= p) k++;
+            setShown(k);
+            if (k < marks.length) {
+              frame = requestAnimationFrame(tick);
+              return;
+            }
+            setShown(null);
+            // a command's caret rests at the end of the line until its output starts
+            if (kind === 'cmd') timer = window.setTimeout(() => setCaret('off'), PAUSE);
+            else setCaret('off');
+          };
+          frame = requestAnimationFrame(tick);
+        }, delay);
+      },
+    });
+
+    return () => {
+      stop();
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+      setShown(null);
+      setCaret('off');
+    };
+  }, [text, kind]);
+
+  const cur = caret === 'off' || !withCaret ? null : <span className="ty-caret" aria-hidden="true" />;
+  return (
+    <span ref={ref} className={className}>
+      {shown === null ? (
+        <>
+          {text}
+          {cur}
+        </>
+      ) : (
+        <>
+          {text.slice(0, shown)}
+          {cur}
+          <span className="ty-rest">{text.slice(shown)}</span>
+        </>
+      )}
+    </span>
+  );
+}

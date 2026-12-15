@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import type { ProjectItem, ProjectKind } from '@/lib/data/types';
+import { Typed } from './Typed';
 
 type Filter = 'all' | ProjectKind;
 const FILTERS: Filter[] = ['all', 'work', 'side', 'college'];
@@ -85,13 +86,17 @@ export function ProjectList({ projects, withFilters = false, wide = false }: { p
               onBlur={() => setHint('')}
             >
               <span className="kind">{p.kind}</span>
-              <span className="stack-c">{p.stack}</span>
+              <span className="stack-c">
+                <Typed text={p.stack} />
+              </span>
               {link ? (
                 <a className="pname" href={link} target="_blank" rel="noreferrer" data-hint={rowHint(p)}>
-                  {p.name}/
+                  <Typed text={`${p.name}/`} />
                 </a>
               ) : (
-                <span className="pname private">{p.name}/</span>
+                <span className="pname private">
+                  <Typed text={`${p.name}/`} />
+                </span>
               )}
               <span className="acts">
                 {p.liveUrl ? (
