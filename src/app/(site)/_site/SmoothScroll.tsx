@@ -19,6 +19,20 @@ import Lenis from 'lenis';
 
 let lenis: Lenis | null = null;
 
+/**
+ * A full load (reload, or arriving from another site) starts at the top of the page, like the
+ * once-per-load typing. The browser's scroll memory is switched off as the page unloads, so a
+ * reload doesn't put you back mid-page, and switched on again once loaded, so back and forward
+ * inside the site still return to where you were.
+ */
+if (typeof window !== 'undefined') {
+  addEventListener('pagehide', () => (history.scrollRestoration = 'manual'));
+  const restore = () => setTimeout(() => (history.scrollRestoration = 'auto'), 100);
+  addEventListener('pageshow', (e) => e.persisted && restore());
+  if (document.readyState === 'complete') restore();
+  else addEventListener('load', restore, { once: true });
+}
+
 /** Where a SectionLink asks the homepage to open, kept for one navigation. */
 export const SECTION_KEY = 'df:section';
 
