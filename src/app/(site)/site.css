@@ -439,6 +439,12 @@ html.win-away, html.win-away body { overflow: hidden; }
 .df [data-rv='in'] { transition: opacity .8s ease, transform .8s cubic-bezier(.2, .7, .2, 1); }
 /* text not typed yet keeps its place (same wrapping, no shift) and stays readable to screen readers */
 .ty-rest { color: transparent; -webkit-text-fill-color: transparent; text-decoration-color: transparent; }
+/* a label shows when the text it belongs to starts typing, not before: `feat:` with its message,
+   `was 1.88s` with its number, the years with their school, `$` with `mail <name>` */
+.msg:has(> [data-ty='wait']) > b,
+.metric:has(> [data-ty='wait']) > s,
+dt:has(> [data-ty='wait']) > span,
+.big:has(> [data-ty='wait']) > .ps1 { visibility: hidden; }
 /* the block caret rides the typing point without taking any width */
 .ty-caret { position: relative; display: inline-block; width: 0; height: 1em; vertical-align: -0.12em; }
 .ty-caret::after { content: ''; position: absolute; left: 0; top: -0.04em; width: .6em; height: 1.08em; background: var(--amber); pointer-events: none; }
