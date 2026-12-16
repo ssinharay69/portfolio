@@ -3,6 +3,7 @@ import type { SiteSettings } from '@/lib/data';
 import { mailto } from './format';
 import { LocalTime } from './LocalTime';
 import { NowPlaying } from './NowPlaying';
+import { ScrollPos } from './ScrollPos';
 import { Typed } from './Typed';
 import { WindowLights } from './WindowLights';
 import { ThemeToggle } from '@/lib/theme/ThemeToggle';
@@ -60,13 +61,14 @@ export function SignOff({ settings }: { settings: SiteSettings }) {
   );
 }
 
-/** The vim-like status line, with the live Spotify line when it's switched on in Settings. */
+/** The vim-like status line: the live Spotify line (when switched on in Settings) and the scroll position. */
 export function StatusBar({ settings }: { settings: SiteSettings }) {
   return (
     <div className="status glass">
       <span className="mode">NORMAL</span>
       <span className="grow">{settings.showNowPlaying ? <NowPlaying /> : null}</span>
       {settings.location ? <span className="loc">{settings.location}</span> : null}
+      <ScrollPos />
       <span className="theme-slot">
         <ThemeToggle variant="site" />
       </span>
