@@ -18,6 +18,45 @@ import Lenis from 'lenis';
  */
 
 let lenis: Lenis | null = null;
+
+/**
+ * A full load (reload, or arriving from another site) starts at the top of the page, like the
+ * once-per-load typing. The browser's scroll memory is switched off as the page unloads, so a
+ * reload doesn't put you back mid-page, and switched on again once loaded, so back and forward
+ * inside the site still return to where you were.
+ */
+if (typeof window !== 'undefined') {
+  addEventListener('pagehide', () => (history.scrollRestoration = 'manual'));
+  // Some browsers (iOS Safari) restore the old position anyway. Undo it before the typing
+  // decides what is already on screen, or text left on screen (the sign-off) never types.
+  const nav = performance.getEntriesByType('navigation')[0] as
+    | PerformanceNavigationTiming
+    | undefined;
+  if (nav && nav.type !== 'navigate' && !location.hash) {
+    history.scrollRestoration = 'manual';
+    scrollTo(0, 0);
+  }
+  const restore = () => setTimeout(() => (history.scrollRestoration = 'auto'), 100);
+  addEventListener('pageshow', (e) => e.persisted && restore());
+  if (document.readyState === 'complete') restore();
+  else addEventListener('load', restore, { once: true });
+}
+
+/** Where a SectionLink asks the homepage to open, kept for one navigation. */
+export const SECTION_KEY = 'df:section';
+
+/** Open the homepage at the section a SectionLink asked for, at once, with no `#` in the address. */
+function openAtSection() {
+  let id: string | null = null;
+  try {
+    id = sessionStorage.getItem(SECTION_KEY);
+    sessionStorage.removeItem(SECTION_KEY);
+  } catch {}
+  const el = id ? document.getElementById(id) : null;
+  if (!el) return;
+  const margin = parseFloat(getComputedStyle(el).scrollMarginTop || '0');
+  scrollTo({ top: el.getBoundingClientRect().top + scrollY - margin, behavior: 'instant' });
+}
 const ease = (x: number) => 1 - Math.pow(1 - x, 3);
 /** The section snap: starts and lands softly, so it settles rather than locks. */
 const soothe = (x: number) => -(Math.cos(Math.PI * x) - 1) / 2;
@@ -27,7 +66,11 @@ export function scrollToId(id: string) {
   const el = document.getElementById(id);
   if (!el) return;
   if (lenis) {
-    lenis.scrollTo(el, { offset: -parseFloat(getComputedStyle(el).scrollMarginTop || '0'), duration: 1.1, easing: ease });
+    lenis.scrollTo(el, {
+      offset: -parseFloat(getComputedStyle(el).scrollMarginTop || '0'),
+      duration: 1.1,
+      easing: ease,
+    });
     return;
   }
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -44,6 +87,8 @@ export function SmoothScroll() {
   const pathname = usePathname();
 
   useEffect(() => {
+    if (pathname === '/') openAtSection();
+
     const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!fine || reduce) return;
