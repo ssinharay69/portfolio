@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { SectionLink } from '../_site/SectionLink';
 import { getProjects, getSiteSettings } from '@/lib/data';
 import { ManHead, StatusBar } from '../_site/Chrome';
 import { ProjectList } from '../_site/ProjectList';
@@ -25,9 +25,9 @@ export default async function ProjectsPage() {
       <ManHead section="PROJECTS(1)" />
       <main className="band plain">
         <div>
-          <Link className="back" href="/#examples">
+          <SectionLink className="back" section="examples">
             cd ..
-          </Link>
+          </SectionLink>
           <h1 className="page-title">
             <Typed kind="cmd" text="projects" />
           </h1>

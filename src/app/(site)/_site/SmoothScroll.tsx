@@ -18,6 +18,22 @@ import Lenis from 'lenis';
  */
 
 let lenis: Lenis | null = null;
+
+/** Where a SectionLink asks the homepage to open, kept for one navigation. */
+export const SECTION_KEY = 'df:section';
+
+/** Open the homepage at the section a SectionLink asked for, at once, with no `#` in the address. */
+function openAtSection() {
+  let id: string | null = null;
+  try {
+    id = sessionStorage.getItem(SECTION_KEY);
+    sessionStorage.removeItem(SECTION_KEY);
+  } catch {}
+  const el = id ? document.getElementById(id) : null;
+  if (!el) return;
+  const margin = parseFloat(getComputedStyle(el).scrollMarginTop || '0');
+  scrollTo({ top: el.getBoundingClientRect().top + scrollY - margin, behavior: 'instant' });
+}
 const ease = (x: number) => 1 - Math.pow(1 - x, 3);
 /** The section snap: starts and lands softly, so it settles rather than locks. */
 const soothe = (x: number) => -(Math.cos(Math.PI * x) - 1) / 2;
@@ -27,7 +43,11 @@ export function scrollToId(id: string) {
   const el = document.getElementById(id);
   if (!el) return;
   if (lenis) {
-    lenis.scrollTo(el, { offset: -parseFloat(getComputedStyle(el).scrollMarginTop || '0'), duration: 1.1, easing: ease });
+    lenis.scrollTo(el, {
+      offset: -parseFloat(getComputedStyle(el).scrollMarginTop || '0'),
+      duration: 1.1,
+      easing: ease,
+    });
     return;
   }
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -44,6 +64,8 @@ export function SmoothScroll() {
   const pathname = usePathname();
 
   useEffect(() => {
+    if (pathname === '/') openAtSection();
+
     const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!fine || reduce) return;
