@@ -39,7 +39,7 @@ export const BELOW = 0.88;
  */
 export const RISE = [
   '.band .ind > p', // the description, `get the full version`, `all projects`
-  '.band .results > li',
+  '.band .results > li > *', // each li is display: contents (one grid row), so its number and caption go in on their own
   '.band details.commit',
   '.band dl.ind > div',
   '.band .ls-head',
