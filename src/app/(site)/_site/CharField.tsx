@@ -7,7 +7,7 @@ const TINTS = 8;
 const CELL = { wide: [16, 22], narrow: [11, 15] } as const;
 const NARROW = 640; // px, same breakpoint as site.css
 const RADIUS = 200; // how far the pointer reaches, CSS px
-const ANCHOR_R = 170; // the steady glow above-right of the name (desktop only)
+const ANCHOR_R = { wide: 170, narrow: 95 } as const; // the steady glow above-right of the name
 // the drifting glows: several at once, mixed sizes, grainy edges
 const GLOWS = { wide: [3, 5], narrow: [2, 3] } as const; // how many at once
 const GLOW_R = { wide: [70, 320], narrow: [45, 150] } as const; // radius range, CSS px
@@ -27,7 +27,7 @@ const DOTS = 6; // halftone steps: a lit cell's dot grows (and brightens) with i
  * - only the area that was lit is cleared; the loop stops when everything has faded.
  *
  * Hints that it's interactive, without any pointer:
- * - desktop only (mouse and a screen 768px or wider): a steady glow centred on the end of the name, breathing slowly;
+ * - a steady glow centred on the end of the name, breathing slowly (smaller on phones);
  * - a few glows of mixed sizes drift around the hero on their own, swelling in and fading out,
  *   drawn as halftone: the dots themselves grow towards a glow's centre.
  *   Dense at the centre, breaking into grain at the edges (each edge dot lights only by chance,
@@ -49,8 +49,6 @@ export function CharField() {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const ac = new AbortController();
     const on = { signal: ac.signal };
-    // the glow by the name is a hint for mouse users; phones and tablets only get the drifting glows
-    const desktop = matchMedia('(hover: hover) and (pointer: fine) and (min-width: 768px)');
 
     let dpr = 1;
     let CW: number = CELL.wide[0];
@@ -114,7 +112,6 @@ export function CharField() {
 
     /** The top-right corner of the name's first line (measured on the text itself, not the h1 box). */
     const placeAnchor = () => {
-      if (!desktop.matches) return void (anchor = null);
       const name = stage.querySelector('.name');
       if (!name) return void (anchor = null);
       const range = document.createRange();
@@ -216,7 +213,7 @@ export function CharField() {
 
     /** The steady glow by the name and the drifting glows. */
     const ambient = (now: number) => {
-      if (anchor) light(anchor.x, anchor.y, ANCHOR_R, reduce ? 0.8 : 0.72 + 0.14 * Math.sin(now / 700));
+      if (anchor) light(anchor.x, anchor.y, cols * CW < NARROW ? ANCHOR_R.narrow : ANCHOR_R.wide, reduce ? 0.8 : 0.72 + 0.14 * Math.sin(now / 700));
       if (reduce) return;
       const dt = lastAmbient ? Math.min(100, now - lastAmbient) : 0;
       lastAmbient = now;
@@ -318,7 +315,6 @@ export function CharField() {
       if (reduce) step(); // no frame loop under reduced motion: redraw the still glow now
     };
     addEventListener('resize', resize, on);
-    desktop.addEventListener('change', resize, on);
     document.addEventListener('visibilitychange', wake, on);
     const vis = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
