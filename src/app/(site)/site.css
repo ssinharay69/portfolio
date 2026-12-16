@@ -151,15 +151,24 @@ html.win-away, html.win-away body { overflow: hidden; }
 .df.win-ui { position: fixed; inset: 0; min-height: 0; z-index: 100; pointer-events: none; }
 .win-ui > * { pointer-events: auto; }
 .win-ui .dim { color: var(--dim); }
-.win-dock { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 1.5ch; padding: 10px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--bone); font: inherit; font-size: 13px; cursor: pointer; animation: win-pop .25s ease-out; }
-.win-dock:hover { border-color: var(--amber); }
+.win-desk { position: absolute; inset: 0; color: var(--bone);
+  background: radial-gradient(circle at 50% 55%, var(--dot) 0 1px, transparent 1.4px) 0 0 / 16px 22px, radial-gradient(120% 80% at 50% 110%, var(--hover), transparent 60%), var(--shell-bg); }
+.desk-bar { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; padding: 6px 16px; font-size: 12px; }
+.desk-bar b { font-weight: 600; }
+.desk-dock { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: 10px; padding: 8px 10px 6px; border: 1px solid var(--line); border-radius: 18px; animation: win-pop .3s ease-out; }
+.dock-app { position: relative; display: grid; justify-items: center; gap: 4px; padding: 0; background: none; border: 0; cursor: pointer; font: inherit; }
+.dock-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); color: var(--amber); font-size: 18px; font-weight: 700; transition: transform .18s cubic-bezier(.3, .7, .4, 1.4); }
+.dock-app:hover .dock-icon, .dock-app:focus-visible .dock-icon { transform: translateY(-8px) scale(1.12); }
+.dock-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--bone); }
+.dock-tip { position: absolute; bottom: calc(100% + 14px); padding: 2px 8px; border-radius: 4px; background: var(--panel); border: 1px solid var(--line); font-size: 12px; color: var(--bone); white-space: nowrap; opacity: 0; transition: opacity .12s; pointer-events: none; }
+.dock-app:hover .dock-tip, .dock-app:focus-visible .dock-tip { opacity: 1; }
 .win-closed { position: absolute; inset: 0; padding: 24px; font-size: 14px; color: var(--bone); background: var(--shell-bg); }
 .win-closed p { margin: 0; }
 .win-closed .ps1 { color: var(--blue-lt); }
 .win-closed button { margin-top: 24px; font: inherit; color: var(--amber); background: none; border: 1px solid var(--amber); border-radius: 4px; padding: 8px 14px; cursor: pointer; }
 .win-closed button:hover { background: var(--amber); color: var(--on-accent); }
-@keyframes win-pop { from { transform: translate(-50%, 12px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .win-dock { animation: none; } }
+@keyframes win-pop { from { transform: translate(-50%, 16px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .desk-dock { animation: none; } .dock-icon { transition: none; } }
 
 /* ---------- hero ---------- */
 .stage { position: relative; height: min(78vh, 720px); overflow: hidden; }
