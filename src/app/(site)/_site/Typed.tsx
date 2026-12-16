@@ -30,6 +30,25 @@ const PAUSE = 380; // between a command and its output
 const GAP = 300; // between the last output line and the next command
 const OVERLAP = 0.75; // the next output line starts when this much of the last is typed
 const LAG = 1500; // past this much queued typing, new lines type faster
+/** Below this share of the screen height counts as below the fold: those parts wait for their turn. Matches the observer's margin. */
+export const BELOW = 0.88;
+/**
+ * Row by row, not whole sections: a section such as History is taller than the screen, so
+ * fading it in as one block showed the dates, `[+] details` and `feat:` labels of rows far
+ * below the fold long before their own text had typed. Each row now waits for its own turn.
+ */
+export const RISE = [
+  '.band .ind > p', // the description, `get the full version`, `all projects`
+  '.band .results > li > *', // each li is display: contents (one grid row), so its number and caption go in on their own
+  '.band details.commit',
+  '.band dl.ind > div',
+  '.band .ls-head',
+  '.band .proj',
+  '.band .ind > .shell',
+  '.band .ind > .shell-static',
+  '.band.plain .cmd',
+  '.band.plain .total',
+].join(', ');
 
 const jobs = new Map<Element, Job>();
 /** Pages already shown since the last full load: coming back to one by a link shows it as it is, without replaying. */
@@ -92,7 +111,7 @@ function schedule(entries: IntersectionObserverEntry[]) {
 
 /** Join the page's typing queue: `job.run` is called once, in page order, when it is this element's turn. */
 export function enqueue(el: Element, job: Job) {
-  io ??= new IntersectionObserver(schedule, { rootMargin: '0px 0px -12% 0px' });
+  io ??= new IntersectionObserver(schedule, { rootMargin: `0px 0px -${Math.round((1 - BELOW) * 100)}% 0px` });
   jobs.set(el, job);
   io.observe(el);
   return () => {
@@ -126,7 +145,8 @@ export function Typed({ text, kind = 'out', caret: withCaret = true, className }
     if (!el || !text) return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
     if (seenBefore()) return;
-    if (el.getBoundingClientRect().top < innerHeight * 0.88) return; // already on screen: leave it
+    // already on screen: leave it. Judged by its row, so a row is either left as it is or plays whole
+    if ((el.closest(RISE) ?? el).getBoundingClientRect().top <= innerHeight * BELOW) return;
 
     let timer = 0;
     let frame = 0;
@@ -169,7 +189,8 @@ export function Typed({ text, kind = 'out', caret: withCaret = true, className }
 
   const cur = caret === 'off' || !withCaret ? null : <span className="ty-caret" aria-hidden="true" />;
   return (
-    <span ref={ref} className={className}>
+    // data-ty="wait": queued, not started; CSS hides the labels that belong to this text (`feat:`, years) until it starts
+    <span ref={ref} className={className} data-ty={shown === 0 && caret === 'off' ? 'wait' : undefined}>
       {shown === null ? (
         <>
           {text}

@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
-import { arrive, enqueue } from './Typed';
+import { BELOW, RISE, arrive, enqueue } from './Typed';
 
 /**
  * Sections fade in, once per page load, the first time they scroll into view: each block
@@ -16,7 +16,6 @@ import { arrive, enqueue } from './Typed';
  * It plays once per full page load: going back to a page by a link shows it as it was.
  */
 
-const RISE = '.band > .ind, .band > dl.ind, .band.plain .ls, .band.plain .cmd, .band.plain .total';
 const FADE = '.signoff > *';
 const DURATION = 800;
 
@@ -38,7 +37,7 @@ export function Reveal() {
     };
 
     const items = [...document.querySelectorAll<HTMLElement>(`${RISE}, ${FADE}`)].filter(
-      (el) => el.getBoundingClientRect().top > innerHeight * 0.9,
+      (el) => el.getBoundingClientRect().top > innerHeight * BELOW,
     );
     const stops = items.map((el) => {
       el.setAttribute('data-rv', el.matches(FADE) ? 'fade' : 'rise');
