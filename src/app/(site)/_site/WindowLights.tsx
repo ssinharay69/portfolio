@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { CharField } from './CharField';
 import { pauseScroll } from './SmoothScroll';
 
 type State = 'open' | 'min' | 'closed';
@@ -10,11 +11,12 @@ type State = 'open' | 'min' | 'closed';
  * macOS-style window buttons in the man-page header.
  *
  * - green: real browser fullscreen (Fullscreen API). Greyed out where the browser doesn't allow it (iPhone).
- * - yellow: the page shrinks into a small tab at the bottom of the screen; the tab restores it.
+ * - yellow: the page shrinks into the dock of a small desktop (the hero's live dot field, menu bar with the time);
+ *   clicking its icon in the dock restores it.
  * - red: tries to close the tab. Browsers only let a page close a tab that a script opened, so
  *   otherwise the page fades out to a "session closed" screen with a reopen button.
  *
- * Reduced motion skips the animations. Without JS the dots are plain decoration.
+ * Reduced motion skips the animations. Without JS the dots are plain decoration. Hidden on touch screens (site.css).
  */
 export function WindowLights() {
   const [ready, setReady] = useState(false);
@@ -122,14 +124,30 @@ export function WindowLights() {
         ? createPortal(
             <div className={`${rootClass} win-ui`}>
               {state === 'min' ? (
-                <button ref={restoreRef} type="button" className="win-dock" onClick={show}>
-                  <span className="lights" aria-hidden="true">
-                    <i className="l-close" />
-                    <i className="l-min" />
-                    <i className="l-max" />
-                  </span>
-                  devfolio <span className="dim">— restore</span>
-                </button>
+                <div className="win-desk" role="dialog" aria-label="Desktop">
+                  <CharField />
+                  <div className="desk-bar">
+                    <b>Devfolio</b>
+                    <DeskClock />
+                  </div>
+                  <div className="desk-dock">
+                    <button
+                      ref={restoreRef}
+                      type="button"
+                      className="dock-app"
+                      onClick={show}
+                      aria-label="Restore Devfolio"
+                    >
+                      <span className="dock-icon" aria-hidden="true">
+                        &lt;/&gt;
+                      </span>
+                      <span className="dock-tip" aria-hidden="true">
+                        Devfolio
+                      </span>
+                      <i className="dock-dot" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
               ) : (
                 <div className="win-closed" role="dialog" aria-label="Session closed">
                   <p>
@@ -148,4 +166,22 @@ export function WindowLights() {
         : null}
     </>
   );
+}
+
+/** The desktop's menu-bar clock: the visitor's own day and time, updated every few seconds. */
+function DeskClock() {
+  const fmt = () =>
+    new Date().toLocaleString(undefined, {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+  const [now, setNow] = useState(fmt);
+  useEffect(() => {
+    const t = setInterval(() => setNow(fmt()), 5000);
+    return () => clearInterval(t);
+  }, []);
+  return <span>{now}</span>;
 }
