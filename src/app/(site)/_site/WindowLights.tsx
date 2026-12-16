@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { CharField } from './CharField';
 import { pauseScroll } from './SmoothScroll';
 
 type State = 'open' | 'min' | 'closed';
@@ -10,7 +11,7 @@ type State = 'open' | 'min' | 'closed';
  * macOS-style window buttons in the man-page header.
  *
  * - green: real browser fullscreen (Fullscreen API). Greyed out where the browser doesn't allow it (iPhone).
- * - yellow: the page shrinks into the dock of a small desktop (dot grid, menu bar with the time);
+ * - yellow: the page shrinks into the dock of a small desktop (the hero's live dot field, menu bar with the time);
  *   clicking its icon in the dock restores it.
  * - red: tries to close the tab. Browsers only let a page close a tab that a script opened, so
  *   otherwise the page fades out to a "session closed" screen with a reopen button.
@@ -124,6 +125,7 @@ export function WindowLights() {
             <div className={`${rootClass} win-ui`}>
               {state === 'min' ? (
                 <div className="win-desk" role="dialog" aria-label="Desktop">
+                  <CharField />
                   <div className="desk-bar">
                     <b>Devfolio</b>
                     <DeskClock />
