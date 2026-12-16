@@ -34,7 +34,6 @@ const DOTS = 6; // halftone steps: a lit cell's dot grows (and brightens) with i
  *   and the pattern reshuffles slowly, so the edges shimmer). Phones get fewer, smaller glows
  *   that keep clear of the name.
  *
- * The name, the flags and the tagline keep a clear area: no glow, trail or anchor dot lights behind their text.
  * Reduced motion: no trail and no drifting glows; the steady glow is drawn once, still.
  * Touch: no interaction (a tapped trail would linger); the glows still play. Off screen or tab hidden: nothing runs.
  * No JS: the dot grid still shows, unlit.
@@ -70,7 +69,6 @@ export function CharField() {
     let last = 0;
     let visible = true;
     let anchor: { x: number; y: number } | null = null;
-    let clear = new Uint8Array(0); // cells behind the name, flags and tagline: never lit
     type Glow = { x: number; y: number; vx: number; vy: number; r: number; t0: number; life: number; peak: number };
     let glows: Glow[] = [];
     let nextGlow = 0;
@@ -110,7 +108,6 @@ export function CharField() {
       ctx.setTransform(1, 0, 0, 1, 0, 0); // draw in device px, straight from the atlas
       buildAtlas();
       placeAnchor();
-      placeClear();
     };
 
     /** The top-right corner of the name's first line (measured on the text itself, not the h1 box). */
@@ -124,31 +121,6 @@ export function CharField() {
       const r = stage.getBoundingClientRect();
       // centred on the end of the first line, near its top, so the glow wraps the name's corner
       anchor = { x: line.right - r.left, y: line.top - r.top + line.height * 0.2 };
-    };
-
-    /** Keep the field out from behind the hero text, so it always reads cleanly (like the backing behind the </> mark). */
-    const placeClear = () => {
-      clear = new Uint8Array(cols * rows);
-      const s = stage.getBoundingClientRect();
-      const rects: DOMRect[] = [];
-      for (const sel of ['.name', '.hero-syn']) {
-        const el = stage.querySelector(sel);
-        if (!el) continue;
-        const range = document.createRange();
-        range.selectNodeContents(el);
-        rects.push(...Array.from(range.getClientRects())); // the text's own lines, not the block
-      }
-      const desc = stage.querySelector('.flag-desc'); // its text changes on hover, so keep its whole box
-      if (desc) rects.push(desc.getBoundingClientRect());
-      const pad = 6;
-      for (const r of rects) {
-        if (!r.width || !r.height) continue;
-        const x0 = Math.max(0, Math.floor((r.left - s.left - pad) / CW));
-        const x1 = Math.min(cols - 1, Math.floor((r.right - s.left + pad) / CW));
-        const y0 = Math.max(0, Math.floor((r.top - s.top - pad) / CH));
-        const y1 = Math.min(rows - 1, Math.floor((r.bottom - s.top + pad) / CH));
-        for (let y = y0; y <= y1; y++) clear.fill(1, y * cols + x0, y * cols + x1 + 1);
-      }
     };
 
     /** Lights cells near the pointer, draws lit cells, fades them. Returns true while any stay lit. */
@@ -278,7 +250,7 @@ export function CharField() {
       const next: number[] = [];
       for (const i of active) {
         const e = energy[i];
-        if (e < 0.02 || clear[i]) {
+        if (e < 0.02) {
           isActive[i] = 0;
           energy[i] = 0;
           continue;
@@ -356,7 +328,6 @@ export function CharField() {
       if (ac.signal.aborted) return;
       buildAtlas();
       placeAnchor(); // the name's width changes once its font loads
-      placeClear();
       if (reduce) step();
     });
     if (reduce) step();

@@ -183,6 +183,9 @@ html.win-away, html.win-away body { overflow: hidden; }
 .name { color: var(--bone); font-weight: 800; font-variation-settings: 'wdth' 112.5; font-size: clamp(30px, 5.6vw, 76px); line-height: 1; letter-spacing: -0.02em; margin: 0; text-transform: lowercase; }
 .hint { color: var(--dim); font-size: 12px; text-align: right; margin: 0; }
 .who { pointer-events: auto; min-width: 0; }
+/* a soft page-coloured haze behind the hero text, so glows and dots fade out before they reach it (like the backing behind the </> mark) */
+.who { position: relative; }
+.who::before { content: ''; position: absolute; inset: -6px -14px -2px -10px; z-index: -1; pointer-events: none; background: var(--page); border-radius: 24px; filter: blur(var(--haze, 22px)); }
 .syn { color: var(--bone); }
 .syn b { color: var(--amber); font-weight: 600; }
 .hero-syn { margin: 20px 0 6px; font-size: clamp(13px, 1.3vw, 16px); line-height: 2; }
