@@ -74,25 +74,44 @@ export function NowPlaying() {
   ) : (
     name
   );
-  // The label stays put; the song and artist scroll when they don't fit.
+  // The state is an icon (its words are for screen readers); the song and artist scroll when they don't fit.
   return data.state === 'playing' ? (
     <span className="np">
-      <span className="eq" aria-hidden="true">
+      <span className="eq" aria-hidden="true" title="now playing">
         <i />
         <i />
         <i />
       </span>
-      <span className="k">now playing:</span>
+      <span className="sr-only">now playing: </span>
       <Marquee label={name}>{title}</Marquee>
     </span>
   ) : data.state === 'paused' ? (
     <span className="np">
-      <span className="k">paused:</span>
+      <span className="ico" aria-hidden="true" title="paused">
+        <svg viewBox="0 0 10 10">
+          <rect x="1.5" y="1" width="2.5" height="8" />
+          <rect x="6" y="1" width="2.5" height="8" />
+        </svg>
+      </span>
+      <span className="sr-only">paused: </span>
       <Marquee label={name}>{title}</Marquee>
     </span>
   ) : (
     <span className="np">
-      <span className="k">last played:</span>
+      <span className="ico" aria-hidden="true" title="last played">
+        <svg
+          viewBox="0 0 12 12"
+          fill="none"
+          strokeWidth="1.3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M2.2 4.2A4.3 4.3 0 1 1 1.7 6.6" />
+          <path d="M1.6 1.8v2.6h2.6" />
+          <path d="M6 3.6V6l1.6 1" />
+        </svg>
+      </span>
+      <span className="sr-only">last played: </span>
       <Marquee label={name}>
         {title} <span className="dim">· {ago(data.playedAt)}</span>
       </Marquee>
