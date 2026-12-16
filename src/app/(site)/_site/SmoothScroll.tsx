@@ -27,6 +27,15 @@ let lenis: Lenis | null = null;
  */
 if (typeof window !== 'undefined') {
   addEventListener('pagehide', () => (history.scrollRestoration = 'manual'));
+  // Some browsers (iOS Safari) restore the old position anyway. Undo it before the typing
+  // decides what is already on screen, or text left on screen (the sign-off) never types.
+  const nav = performance.getEntriesByType('navigation')[0] as
+    | PerformanceNavigationTiming
+    | undefined;
+  if (nav && nav.type !== 'navigate' && !location.hash) {
+    history.scrollRestoration = 'manual';
+    scrollTo(0, 0);
+  }
   const restore = () => setTimeout(() => (history.scrollRestoration = 'auto'), 100);
   addEventListener('pageshow', (e) => e.persisted && restore());
   if (document.readyState === 'complete') restore();
