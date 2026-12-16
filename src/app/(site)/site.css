@@ -140,7 +140,7 @@ html[data-theme="light"] .df {
 .lights:hover > button::before, .lights > button:focus-visible::before { opacity: 1; }
 .lights > button::after { content: ''; position: absolute; inset: -8px -4px; } /* bigger tap target without bigger dots */
 .df .lights > button:focus-visible { outline-offset: 1px; }
-@media (hover: none) { .lights > button::before { opacity: 1; } .lights > button::after { inset: -16px -4px; } }
+@media (hover: none) and (pointer: coarse) { .manhead .lights { display: none; } } /* phones and tablets: no window buttons */
 
 /* minimise / close: the page shrinks into the bottom of the screen, or fades, then hides */
 .df.win-anim { transition: transform .42s cubic-bezier(.5, 0, .75, 0), opacity .42s ease-in; will-change: transform, opacity; }

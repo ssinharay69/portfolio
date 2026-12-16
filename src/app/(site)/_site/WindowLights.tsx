@@ -14,7 +14,7 @@ type State = 'open' | 'min' | 'closed';
  * - red: tries to close the tab. Browsers only let a page close a tab that a script opened, so
  *   otherwise the page fades out to a "session closed" screen with a reopen button.
  *
- * Reduced motion skips the animations. Without JS the dots are plain decoration.
+ * Reduced motion skips the animations. Without JS the dots are plain decoration. Hidden on touch screens (site.css).
  */
 export function WindowLights() {
   const [ready, setReady] = useState(false);
