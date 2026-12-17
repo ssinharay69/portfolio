@@ -2,6 +2,7 @@ export { Settings, type SettingsDoc } from './settings';
 export { Result, type ResultDoc } from './result';
 export { Experience, type ExperienceDoc, jobHistory } from './experience';
 export { Education, type EducationDoc } from './education';
+export { Skill, type SkillDoc } from './skill';
 export { Project, type ProjectDoc, PROJECT_KINDS } from './project';
 export { Command, type CommandDoc, BUILT_IN_COMMANDS } from './command';
 export { Message, type MessageDoc, MESSAGE_TOPICS } from './message';

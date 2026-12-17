@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { getCommands, getEducation, getExperience, getProjects, getResults, getSiteSettings } from '@/lib/data';
+import { getCommands, getEducation, getExperience, getProjects, getResults, getSiteSettings, getSkills } from '@/lib/data';
 import { ManHead, SignOff, StatusBar } from './_site/Chrome';
 import { CharField } from './_site/CharField';
 import { HeroCanvas } from './_site/HeroCanvas';
 import { HeroFlags, type Flag } from './_site/HeroFlags';
 import { ProjectList } from './_site/ProjectList';
-import { Description, Education, History } from './_site/Sections';
+import { Description, Education, History, Skills } from './_site/Sections';
 import { Terminal } from './_site/Terminal';
 import { Typed } from './_site/Typed';
 import { mailto } from './_site/format';
@@ -24,10 +24,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** The homepage, laid out like a man page. Everything on it comes from the database. */
 export default async function Home() {
-  const [settings, results, jobs, degrees, featured, all, commands] = await Promise.all([
+  const [settings, results, jobs, skills, degrees, featured, all, commands] = await Promise.all([
     getSiteSettings(),
     getResults(),
     getExperience(),
+    getSkills(),
     getEducation(),
     getProjects({ featured: true }),
     getProjects(),
@@ -65,6 +66,7 @@ export default async function Home() {
       <main className="band">
         <Description settings={settings} results={results} />
         <History jobs={jobs} hasResume={settings.hasResume} />
+        <Skills groups={skills} />
         <Education degrees={degrees} />
 
         {featured.length > 0 ? (

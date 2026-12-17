@@ -12,6 +12,7 @@ import {
   Settings2,
   SquareTerminal,
   UserRound,
+  Wrench,
   type LucideIcon,
 } from 'lucide-react';
 import { SECTIONS } from '../sections';
@@ -27,6 +28,7 @@ const ICONS: Record<string, LucideIcon> = {
   inbox: Inbox,
   'audio-lines': AudioLines,
   'settings-2': Settings2,
+  wrench: Wrench,
 };
 
 /** Sidebar links; the current section is marked with aria-current (styled as the green bar). `counts` adds a badge, e.g. unread messages. */

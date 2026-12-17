@@ -1,9 +1,9 @@
 import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 import { connectDB } from '@/lib/db/connect';
-import { Settings, Result, Experience, Education, Project, Command, jobHistory } from '@/lib/db/models';
+import { Settings, Result, Experience, Education, Skill, Project, Command, jobHistory } from '@/lib/db/models';
 import { formatPlace } from '@/lib/admin/schemas';
-import type { SiteSettings, ResultItem, Job, Degree, ProjectItem, ProjectKind, TerminalCommand } from './types';
+import type { SiteSettings, ResultItem, Job, Degree, SkillGroup, ProjectItem, ProjectKind, TerminalCommand } from './types';
 
 export type * from './types';
 
@@ -99,6 +99,16 @@ export async function getEducation(): Promise<Degree[]> {
     degree: e.degree,
     note: e.note ?? '',
   }));
+}
+
+export async function getSkills(): Promise<SkillGroup[]> {
+  'use cache';
+  cacheContent();
+  await connectDB();
+  const rows = await Skill.find().sort({ order: 1 }).lean();
+  return rows
+    .map((g) => ({ id: String(g._id), group: g.group, items: g.items ?? [] }))
+    .filter((g) => g.items.length > 0);
 }
 
 /** featured: only homepage projects. includeArchived: the admin's view of everything. */

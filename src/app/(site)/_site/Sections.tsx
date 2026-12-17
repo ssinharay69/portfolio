@@ -1,4 +1,4 @@
-import type { Degree, Job, ResultItem, SiteSettings } from '@/lib/data';
+import type { Degree, Job, ResultItem, SiteSettings, SkillGroup } from '@/lib/data';
 import { CountUp } from './CountUp';
 import { Typed } from './Typed';
 import { jobDates } from './format';
@@ -100,6 +100,29 @@ export function History({ jobs, hasResume }: { jobs: Job[]; hasResume: boolean }
           </p>
         ) : null}
       </div>
+    </>
+  );
+}
+
+export function Skills({ groups }: { groups: SkillGroup[] }) {
+  if (groups.length === 0) return null;
+  return (
+    <>
+      <h2 id="skills">
+        <Typed kind="cmd" text="SKILLS" />
+      </h2>
+      <dl className="ind skills">
+        {groups.map((g) => (
+          <div key={g.id}>
+            <dt>
+              <Typed text={g.group} />
+            </dt>
+            <dd>
+              <Typed text={g.items.join(', ')} />
+            </dd>
+          </div>
+        ))}
+      </dl>
     </>
   );
 }
