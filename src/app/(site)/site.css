@@ -474,30 +474,32 @@ dt:has(> [data-ty='wait']) > span,
   .ty-caret { display: none; }
 }
 
-/* ── boot screen (Boot.tsx): covers the page on a full load until it is ready ── */
+/* ── boot screen (Boot.tsx): a terminal session in the top left, covering the page on a full load until it is ready ── */
 .df .boot {
-  position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center;
+  position: fixed; inset: 0; z-index: 1000; overflow: hidden;
+  padding: clamp(20px, 6vh, 64px) clamp(18px, 6vw, 72px);
   background: var(--page, var(--plum)); color: var(--text-2);
+  font-size: 17px; line-height: 1.75;
   transition: opacity .35s ease, visibility 0s linear .35s;
   /* JS that never arrives: show the page anyway */
   animation: boot-fail 0s linear 12s forwards;
 }
+.df .boot[hidden] { display: none; }
 .df .boot.out { opacity: 0; visibility: hidden; pointer-events: none; }
-.df .boot-box { min-width: min(320px, 80vw); opacity: 0; animation: boot-in .3s ease .25s forwards; }
-.df .boot p { margin: 0; }
+.df .boot-box { max-width: 72ch; opacity: 0; animation: boot-in .3s ease .25s forwards; }
+.df .boot p { margin: 0; white-space: pre; }
 .df .boot-ps { color: var(--amber); }
-.df .boot-bar { margin-top: .6em; color: var(--dim); white-space: nowrap; }
-.df .boot-track { position: relative; display: inline-block; width: 20ch; height: .7em; margin: 0 .5ch; vertical-align: -.02em; overflow: hidden;
-  background: repeating-linear-gradient(90deg, var(--line) 0 .8ch, transparent .8ch 1ch); }
-.df .boot-track::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 6ch;
-  background: repeating-linear-gradient(90deg, var(--blue) 0 .8ch, transparent .8ch 1ch);
-  animation: boot-sweep 1.4s steps(14) infinite; }
-.df .boot-note { margin-top: .6em; font-size: 12px; color: var(--dim); }
+.df .boot-dim { color: var(--dim); }
+.df .boot-log { margin: .4em 0; font-size: 15px; color: var(--text-2); }
+.df .boot-bar { margin-bottom: .2em; }
+@media (max-width: 600px) {
+  .df .boot { font-size: 14px; }
+  .df .boot-log { font-size: 11.5px; }
+  .df .boot-log p:nth-last-child(n + 7) { display: none; }
+}
 @keyframes boot-in { to { opacity: 1; } }
-@keyframes boot-sweep { from { transform: translateX(-6ch); } to { transform: translateX(20ch); } }
 @keyframes boot-fail { to { visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) {
   .df .boot { transition: none; }
   .df .boot-box { animation: none; opacity: 1; }
-  .df .boot-track::after { animation: none; transform: translateX(7ch); }
 }
