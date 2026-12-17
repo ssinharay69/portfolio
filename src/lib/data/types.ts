@@ -41,6 +41,7 @@ export type Job = {
   tech: string[];
 };
 
+export type SkillGroup = { id: string; group: string; items: string[] };
 export type Degree = { id: string; institution: string; startYear: number; endYear: number | null; degree: string; note: string };
 
 export type ProjectKind = 'work' | 'side' | 'college';

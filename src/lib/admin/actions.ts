@@ -10,6 +10,7 @@ import {
   Result,
   Experience,
   Education,
+  Skill,
   Project,
   Command,
   Message,
@@ -21,6 +22,7 @@ import {
   loadAbout,
   loadCommands,
   loadEducation,
+  loadSkills,
   loadExperience,
   loadProfile,
   loadProjects,
@@ -29,6 +31,7 @@ import {
   aboutSchema,
   commandsSchema,
   educationSchema,
+  skillsSchema,
   experienceSchema,
   fieldErrors,
   formatPlace,
@@ -219,6 +222,17 @@ export async function saveEducation(input: unknown) {
       order,
     }));
     return done(loadEducation);
+  } catch (err) {
+    return failure(err);
+  }
+}
+
+export async function saveSkills(input: unknown) {
+  const g = await guard(skillsSchema, input);
+  if ('ok' in g) return g;
+  try {
+    await syncList(Skill, g.data.groups, (s, order) => ({ group: s.group, items: s.items, order }));
+    return done(loadSkills);
   } catch (err) {
     return failure(err);
   }

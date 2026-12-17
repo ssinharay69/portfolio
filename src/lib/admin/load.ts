@@ -6,6 +6,7 @@ import {
   Result,
   Experience,
   Education,
+  Skill,
   Project,
   Command,
   Message,
@@ -19,6 +20,7 @@ import type {
   AboutDraft,
   CommandsDraft,
   EducationDraft,
+  SkillsDraft,
   ExperienceDraft,
   ProfileDraft,
   ProjectsDraft,
@@ -115,6 +117,12 @@ export async function loadEducation(): Promise<EducationDraft> {
       note: e.note ?? '',
     })),
   };
+}
+
+export async function loadSkills(): Promise<SkillsDraft> {
+  await ready();
+  const rows = await Skill.find().sort({ order: 1 }).lean();
+  return { groups: rows.map((g) => ({ id: String(g._id), group: g.group, items: g.items ?? [] })) };
 }
 
 export async function loadProjects(): Promise<ProjectsDraft> {

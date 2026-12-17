@@ -189,6 +189,20 @@ export const educationSchema = z.object({ degrees: z.array(degreeSchema).max(10)
 export type EducationDraft = z.infer<typeof educationSchema>;
 export type DegreeDraft = EducationDraft['degrees'][number];
 
+/* ---------- Skills ---------- */
+export const SKILL_MAX = 40;
+export const skillGroupSchema = z.object({
+  id,
+  group: needed('Group', 40),
+  items: z
+    .array(z.string().trim().min(1).max(SKILL_MAX, `Skills: ${SKILL_MAX} characters each at most`))
+    .min(1, 'Add at least one skill')
+    .max(40, 'Skills: 40 per group at most'),
+});
+export const skillsSchema = z.object({ groups: z.array(skillGroupSchema).max(20) });
+export type SkillsDraft = z.infer<typeof skillsSchema>;
+export type SkillGroupDraft = SkillsDraft['groups'][number];
+
 /* ---------- Projects ---------- */
 export const projectSchema = z.object({
   id,

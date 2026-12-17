@@ -247,6 +247,12 @@ html.win-away, html.win-away body { overflow: hidden; }
 .df dt span { color: var(--blue-lt); font-weight: 300; }
 .df dd { margin: 2px 0 0 7ch; color: var(--text-2); max-width: 64ch; }
 
+/* SKILLS: group on the left like a man page option, the list on the right */
+.df dl.skills > div { display: grid; grid-template-columns: 14ch 1fr; gap: 0 2ch; margin-top: 10px; }
+.df dl.skills dt { margin: 0; color: var(--blue-lt); font-weight: 500; }
+.df dl.skills dd { margin: 0; }
+@media (max-width: 640px) { .df dl.skills > div { grid-template-columns: 1fr; } .df dl.skills dd { margin-top: 2px; } }
+
 /* EXAMPLES / projects as ls -l */
 .ls-head, .proj { display: grid; grid-template-columns: 6ch minmax(0, 24ch) minmax(0, 1fr) auto; gap: 0 2ch; align-items: baseline; }
 .ls.wide .ls-head, .ls.wide .proj { grid-template-columns: 8ch minmax(0, 26ch) minmax(0, 1fr) auto; }

@@ -1,6 +1,6 @@
 'use client';
 import { useId, useState, type ReactNode } from 'react';
-import { ArrowDown, ArrowUp, CircleAlert, CircleCheck, CircleDot, MousePointerClick, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, CircleAlert, CircleCheck, CircleDot, MousePointerClick, Plus, Trash2, X } from 'lucide-react';
 import { move, removeAt, type Toast } from './useDraft';
 
 /* ---------- layout ---------- */
@@ -292,5 +292,61 @@ export function DraftChrome({ d }: { d: { dirty: boolean; pending: boolean; hasE
       <SaveBar dirty={d.dirty} pending={d.pending} hasErrors={d.hasErrors} onSave={d.save} onDiscard={d.discard} />
       <ToastView toast={d.toast} />
     </>
+  );
+}
+
+/**
+ * Chip input for short tags (skills). Type and press Enter or comma to add; pasting
+ * "a, b, c" adds three. Backspace in the empty box takes back the last chip.
+ * Duplicates (ignoring case) are skipped.
+ */
+export function ChipInput({ label, items, onChange, error, max = 40, placeholder = 'Type and press Enter' }: { label: string; items: string[]; onChange: (v: string[]) => void; error?: string; max?: number; placeholder?: string }) {
+  const id = useId();
+  const [text, setText] = useState('');
+  const add = (raw: string) => {
+    const have = new Set(items.map((x) => x.toLowerCase()));
+    const next = [...items];
+    for (const part of raw.split(',')) {
+      const v = part.trim().slice(0, max);
+      if (v && !have.has(v.toLowerCase())) {
+        have.add(v.toLowerCase());
+        next.push(v);
+      }
+    }
+    if (next.length !== items.length) onChange(next);
+    setText('');
+  };
+  return (
+    <div className="f span2">
+      <label htmlFor={id}>{label}</label>
+      <div className={`chips${error ? ' bad' : ''}`} onClick={(e) => (e.currentTarget.querySelector('input') as HTMLInputElement | null)?.focus()}>
+        {items.map((v, i) => (
+          <span className="chip" key={`${v}-${i}`}>
+            {v}
+            <button type="button" aria-label={`Remove ${v}`} onClick={() => onChange(removeAt(items, i))}>
+              <X className="lucide" aria-hidden="true" />
+            </button>
+          </span>
+        ))}
+        <input
+          id={id}
+          className="chip-in"
+          value={text}
+          placeholder={items.length ? '' : placeholder}
+          aria-invalid={error ? true : undefined}
+          onChange={(e) => (e.target.value.includes(',') ? add(e.target.value) : setText(e.target.value))}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              add(text);
+            } else if (e.key === 'Backspace' && !text && items.length) {
+              onChange(items.slice(0, -1));
+            }
+          }}
+          onBlur={() => text.trim() && add(text)}
+        />
+      </div>
+      {error ? <span className="f-err">{error}</span> : <span className="hint">Enter or comma adds a skill. Backspace removes the last one.</span>}
+    </div>
   );
 }
