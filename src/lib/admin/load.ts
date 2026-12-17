@@ -14,6 +14,7 @@ import {
   jobHistory,
 } from '@/lib/db/models';
 import { COMMIT_PREFIXES, formatPlace } from './schemas';
+import { sortJobs } from '@/lib/jobOrder';
 import type {
   ResumeInfo,
   SwitchesDraft,
@@ -87,7 +88,7 @@ export async function loadExperience(): Promise<ExperienceDraft> {
       ? (p as (typeof COMMIT_PREFIXES)[number])
       : 'feat';
   return {
-    jobs: rows.map((j) => {
+    jobs: sortJobs(rows.map((j) => {
       const { roles, commits } = jobHistory(j);
       return {
         id: String(j._id),
@@ -100,7 +101,7 @@ export async function loadExperience(): Promise<ExperienceDraft> {
         highlights: j.highlights ?? [],
         tech: (j.tech ?? []).join(', '),
       };
-    }),
+    })),
   };
 }
 

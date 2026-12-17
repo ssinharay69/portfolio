@@ -8,6 +8,7 @@ import {
   type JobDraft,
 } from '@/lib/admin/schemas';
 import { AddButton, DraftChrome, Field, Split, StringList, Switch, Tools } from '../_ui/controls';
+import { sortJobs } from '@/lib/jobOrder';
 import { move, removeAt, replaceAt, useDraft } from '../_ui/useDraft';
 
 const fmt = (v: string) => {
@@ -30,7 +31,13 @@ export function ExperienceEditor({ initial }: { initial: ExperienceDraft }) {
   const d = useDraft(initial, experienceSchema, saveExperience);
   const [sel, setSel] = useState(0);
   const jobs = d.draft.jobs;
-  const setJobs = (next: JobDraft[]) => d.update(() => ({ jobs: next }));
+  // Jobs keep themselves in HISTORY order (current first, then by dates);
+  // the selection follows the job being edited when a date change moves it.
+  const setJobs = (next: JobDraft[], focus: JobDraft | undefined = next[sel]) => {
+    const sorted = sortJobs(next);
+    d.update(() => ({ jobs: sorted }));
+    setSel(Math.max(0, focus ? sorted.indexOf(focus) : 0));
+  };
   const job = jobs[sel];
   const set = (patch: Partial<JobDraft>) => setJobs(replaceAt(jobs, sel, patch));
   const e = (k: string) => d.err(`jobs.${sel}.${k}`);
@@ -56,8 +63,8 @@ export function ExperienceEditor({ initial }: { initial: ExperienceDraft }) {
         bad={(i) => Object.keys(d.errors).some((k) => k.startsWith(`jobs.${i}.`))}
         addLabel="Add job"
         onAdd={() => {
-          setJobs([blank(), ...jobs]);
-          setSel(0);
+          const fresh = blank();
+          setJobs([fresh, ...jobs], fresh);
         }}
         header={
           job ? (
@@ -65,13 +72,9 @@ export function ExperienceEditor({ initial }: { initial: ExperienceDraft }) {
               index={sel}
               count={jobs.length}
               noun="job"
-              onMove={(to) => {
-                setJobs(move(jobs, sel, to));
-                setSel(to);
-              }}
               onRemove={() => {
-                setJobs(removeAt(jobs, sel));
-                setSel(Math.max(0, Math.min(sel, jobs.length - 2)));
+                const rest = removeAt(jobs, sel);
+                setJobs(rest, rest[Math.min(sel, rest.length - 1)]);
               }}
             />
           ) : null

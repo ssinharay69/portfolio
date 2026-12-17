@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from 'next/cache';
 import { connectDB } from '@/lib/db/connect';
 import { Settings, Result, Experience, Education, Skill, Project, Command, jobHistory } from '@/lib/db/models';
 import { formatPlace } from '@/lib/admin/schemas';
+import { sortJobs } from '@/lib/jobOrder';
 import type { SiteSettings, ResultItem, Job, Degree, SkillGroup, ProjectItem, ProjectKind, TerminalCommand } from './types';
 
 export type * from './types';
@@ -73,7 +74,7 @@ export async function getExperience(): Promise<Job[]> {
   cacheContent();
   await connectDB();
   const rows = await Experience.find().sort({ order: 1 }).lean();
-  return rows.map((j) => ({
+  const jobs = rows.map((j) => ({
     id: String(j._id),
     company: j.company,
     role: j.role,
@@ -84,6 +85,7 @@ export async function getExperience(): Promise<Job[]> {
     highlights: j.highlights ?? [],
     tech: j.tech ?? [],
   }));
+  return sortJobs(jobs);
 }
 
 export async function getEducation(): Promise<Degree[]> {
