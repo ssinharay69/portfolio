@@ -21,15 +21,16 @@ type Kind = 'cmd' | 'out';
 /** `fade`: a block that shows when its command's output begins (Reveal.tsx). */
 type Job = { kind: Kind | 'fade'; chars: number; run: (delay: number, dur: number) => void };
 
+/**
+ * One fixed rate per character, the same in every section: a line's duration is its length
+ * times the rate, with no floor or cap. (A cap made long lines, such as a degree with a note,
+ * type several times faster than short ones; overlapping lines and a backlog speed-up made
+ * whole sections like Education look faster still.) Lines type one after another.
+ */
 const CMD_MS = 70; // per character of a command
-const CMD_MAX = 900;
 const OUT_MS = 9; // per character of output
-const OUT_MIN = 180;
-const OUT_MAX = 900;
 const PAUSE = 380; // between a command and its output
 const GAP = 300; // between the last output line and the next command
-const OVERLAP = 0.75; // the next output line starts when this much of the last is typed
-const LAG = 1500; // past this much queued typing, new lines type faster
 /** Below this share of the screen height counts as below the fold: those parts wait for their turn. Matches the observer's margin. */
 export const BELOW = 0.88;
 /**
@@ -72,15 +73,13 @@ let busy = 0; // when everything queued so far is typed
 
 /**
  * Phones scroll in quick flicks, so a whole screen can arrive at once: there everything types at
- * twice the speed and a backlog speeds up sooner, so a fresh screen is never blank for long.
+ * twice the speed (the whole page, so it is still one steady speed on a phone).
  */
 const touch = () => matchMedia('(pointer: coarse)').matches;
 
 function schedule(entries: IntersectionObserverEntry[]) {
   const now = performance.now();
   const pace = touch() ? 0.5 : 1;
-  // a backlog from a fast scroll types faster rather than out of order
-  const fast = busy - now > LAG * pace ? 0.4 * pace : pace;
   entries
     .filter((e) => e.isIntersecting && jobs.has(e.target))
     .map((e) => e.target)
@@ -94,16 +93,16 @@ function schedule(entries: IntersectionObserverEntry[]) {
         job.run(start - now, 0);
         free = start;
       } else if (job.kind === 'cmd') {
-        const start = Math.max(now, busy + GAP * fast);
-        const dur = Math.min(CMD_MAX, job.chars * CMD_MS) * fast;
+        const start = Math.max(now, busy + GAP * pace);
+        const dur = job.chars * CMD_MS * pace;
         job.run(start - now, dur);
-        free = start + dur + PAUSE * fast;
+        free = start + dur + PAUSE * pace;
         busy = free;
       } else {
         const start = Math.max(now, free);
-        const dur = Math.min(OUT_MAX, Math.max(OUT_MIN, job.chars * OUT_MS)) * fast;
+        const dur = job.chars * OUT_MS * pace;
         job.run(start - now, dur);
-        free = start + dur * OVERLAP;
+        free = start + dur;
         busy = Math.max(busy, start + dur);
       }
     });
