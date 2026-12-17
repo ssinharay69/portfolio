@@ -4,6 +4,7 @@ import { updateTag } from 'next/cache';
 import { isValidObjectId, type Model } from 'mongoose';
 import type { z } from 'zod';
 import { currentAdmin } from '@/auth';
+import { sortJobs } from '@/lib/jobOrder';
 import { connectDB } from '@/lib/db/connect';
 import {
   Settings,
@@ -187,7 +188,7 @@ export async function saveExperience(input: unknown) {
   const g = await guard(experienceSchema, input);
   if ('ok' in g) return g;
   try {
-    await syncList(Experience, g.data.jobs, (j, order) => ({
+    await syncList(Experience, sortJobs(g.data.jobs), (j, order) => ({
       company: j.company,
       role: j.roles[0].title, // the current title, shown on the row
       roles: j.roles.map((r, i, all) => ({

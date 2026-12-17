@@ -111,15 +111,19 @@ export function Switch({ label, hint, checked, onChange }: { label: string; hint
 }
 
 /* ---------- ordered lists ---------- */
-export function Tools({ index, count, onMove, onRemove, noun }: { index: number; count: number; onMove: (to: number) => void; onRemove: () => void; noun: string }) {
+export function Tools({ index, count, onMove, onRemove, noun }: { index: number; count: number; onMove?: (to: number) => void; onRemove: () => void; noun: string }) {
   return (
     <div className="tools">
-      <button type="button" className="ico" aria-label={`Move ${noun} up`} title="Move up" disabled={index === 0} onClick={() => onMove(index - 1)}>
-        <ArrowUp className="lucide" aria-hidden="true" />
-      </button>
-      <button type="button" className="ico" aria-label={`Move ${noun} down`} title="Move down" disabled={index === count - 1} onClick={() => onMove(index + 1)}>
-        <ArrowDown className="lucide" aria-hidden="true" />
-      </button>
+      {onMove ? (
+        <>
+          <button type="button" className="ico" aria-label={`Move ${noun} up`} title="Move up" disabled={index === 0} onClick={() => onMove(index - 1)}>
+            <ArrowUp className="lucide" aria-hidden="true" />
+          </button>
+          <button type="button" className="ico" aria-label={`Move ${noun} down`} title="Move down" disabled={index === count - 1} onClick={() => onMove(index + 1)}>
+            <ArrowDown className="lucide" aria-hidden="true" />
+          </button>
+        </>
+      ) : null}
       <button type="button" className="ico del" aria-label={`Remove ${noun}`} title="Remove" onClick={onRemove}>
         <Trash2 className="lucide" aria-hidden="true" />
       </button>
