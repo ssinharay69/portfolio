@@ -200,7 +200,7 @@ html.win-away, html.win-away body { overflow: hidden; }
 .band { display: flex; flex-direction: column; min-height: 100vh; padding: 24px max(24px, calc((100% - 832px) / 2)) 44px; border-top: 1px solid var(--band-line); background: var(--band); }
 .band.plain { padding-top: 8px; }
 .band > :nth-last-child(2) { margin-bottom: 56px; }
-.df h2 { font-weight: 700; font-size: 15px; letter-spacing: 0.06em; margin: 48px 0 24px; color: var(--bone); scroll-margin-top: 64px; }
+.df h2 { font-weight: 700; font-size: 15px; letter-spacing: 0.06em; margin: 48px 0 30px; color: var(--bone); scroll-margin-top: 64px; }
 .ind { padding-left: 7ch; }
 /* One gap between every section title and its first line: the h2's margin alone. Each section's
    first row drops its own top spacing (row padding is cancelled by a negative margin, so the
