@@ -200,8 +200,15 @@ html.win-away, html.win-away body { overflow: hidden; }
 .band { display: flex; flex-direction: column; min-height: 100vh; padding: 24px max(24px, calc((100% - 832px) / 2)) 44px; border-top: 1px solid var(--band-line); background: var(--band); }
 .band.plain { padding-top: 8px; }
 .band > :nth-last-child(2) { margin-bottom: 56px; }
-.df h2 { font-weight: 700; font-size: 15px; letter-spacing: 0.06em; margin: 48px 0 8px; color: var(--bone); scroll-margin-top: 64px; }
+.df h2 { font-weight: 700; font-size: 15px; letter-spacing: 0.06em; margin: 48px 0 12px; color: var(--bone); scroll-margin-top: 64px; }
 .ind { padding-left: 7ch; }
+/* One gap between every section title and its first line: the h2's margin alone. Each section's
+   first row drops its own top spacing (row padding is cancelled by a negative margin, so the
+   click and hover area stays), and the last row adds nothing before the next title. */
+.ind > :first-child { margin-top: 0; }
+.ind > :last-child { margin-bottom: 0; }
+.ind > .commit:first-child { margin-top: -10px; } /* summary padding */
+.df dl.ind > div:first-child > dt { margin-top: 0; }
 .df p { margin: 0 0 12px; max-width: 68ch; }
 
 /* results */
@@ -394,6 +401,7 @@ html.win-away, html.win-away body { overflow: hidden; }
   .commit .toggle { grid-column: 2; grid-row: 1; }
   .commit .body { padding-left: 0; }
   .ls-head { display: none; }
+  .ind > .ls { margin-top: -10px; } /* no header row on phones: the first project's padding */
   .proj, .ls.wide .proj { grid-template-columns: minmax(0, 1fr) auto; }
   .proj .kind, .proj .stack-c { grid-column: 1; }
   .proj .pname { grid-column: 1; grid-row: 1; }
