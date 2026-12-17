@@ -2,7 +2,7 @@ import { bootScript } from './bootScript';
 import { BootDone } from './BootDone';
 
 /**
- * Boot screen for a full page load: a terminal session in the top left that logs each file as the
+ * Boot screen for a full page load: a terminal session in the centre of the screen that logs each file as the
  * browser downloads it, with a progress bar, over the page until the page is ready, so a slow
  * network never shows half-built UI. It is in the server HTML, so it covers the page from the
  * first paint; its inline script fills in the log while the page loads, before React.
