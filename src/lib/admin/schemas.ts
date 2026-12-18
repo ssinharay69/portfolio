@@ -17,7 +17,7 @@ export const BUILT_IN_COMMANDS = [
   'clear',
   'email',
   'resume',
-  'projects',
+  'skills',
   'message',
 ] as const;
 
