@@ -12,7 +12,7 @@ const BUILT_IN_NOTE: Record<string, string> = {
   clear: 'Clears the terminal.',
   email: 'Copies your email address (from Profile) to the clipboard.',
   resume: 'Links the resume PDF. Uploading arrives with Settings in Phase 7; until then it says the resume isn’t uploaded.',
-  projects: 'Lists the featured projects from Projects.',
+  skills: 'Lists your skill groups from Skills.',
   message: 'Asks for a name, email, topic and message, then saves it to Messages (and emails you when Resend is set up).',
 };
 const blank: CommandDraft = { name: '', help: '', output: '', builtIn: false, showButton: false, hidden: false };

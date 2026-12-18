@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import type { ProjectItem, SocialLink, TerminalCommand } from '@/lib/data/types';
+import type { SkillGroup, SocialLink, TerminalCommand } from '@/lib/data/types';
 import { bareUrl, mailto } from './format';
 import { tokenizeStored } from './text';
 
@@ -8,7 +8,7 @@ type Props = {
   email: string;
   socials: SocialLink[];
   commands: TerminalCommand[];
-  projects: ProjectItem[];
+  skills: SkillGroup[];
   hasResume: boolean;
 };
 
@@ -17,13 +17,13 @@ const PS1 = 'visitor@devfolio:~$';
 /**
  * KNOW MORE: a simulated terminal with a fixed command set (no real shell).
  * Commands and their text come from the database (admin → Terminal).
- * Built-in commands (help, email, resume, projects, message, clear) run code here;
+ * Built-in commands (help, email, resume, skills, message, clear) run code here;
  * every other command prints its stored output, where [text](url) becomes a link
  * and `code` is highlighted. Visitor input is only ever written as text, never as HTML.
  *
  * Without JS, a plain list of contact links is shown instead (rendered on the server).
  */
-export function Terminal({ email, socials, commands, projects, hasResume }: Props) {
+export function Terminal({ email, socials, commands, skills, hasResume }: Props) {
   const [ready, setReady] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
 
@@ -200,16 +200,9 @@ export function Terminal({ email, socials, commands, projects, hasResume }: Prop
         if (hasResume) line(['opening ', link('resume.pdf', '/resume.pdf')]);
         else line(span('the resume is not uploaded yet. run `contact` instead.', 'dim'));
       },
-      projects() {
-        projects.forEach((p) => {
-          const href = p.liveUrl ?? p.codeUrl;
-          line([
-            span(p.kind, 'k'),
-            href ? link(`${p.name}/`, href) : `${p.name}/`,
-            href ? '' : span('  private', 'dim'),
-          ]);
-        });
-        line(['all projects: ', link('/projects', '/projects')]);
+      skills() {
+        if (skills.length === 0) return void line(span('no skills added yet.', 'dim'));
+        skills.forEach((g) => line([span(g.group, 'k'), g.items.join(', ')]));
       },
       message() {
         flow = { step: 0, data: {} };
@@ -220,7 +213,7 @@ export function Terminal({ email, socials, commands, projects, hasResume }: Prop
         out.replaceChildren();
       },
     };
-    const ALIASES: Record<string, string> = { ls: 'projects' };
+    const ALIASES: Record<string, string> = { ls: 'skills' };
     const byName = new Map(commands.map((c) => [c.name.toLowerCase(), c]));
 
     const history: string[] = [];
@@ -430,7 +423,7 @@ export function Terminal({ email, socials, commands, projects, hasResume }: Prop
       ac.abort();
       clearTimeout(typingTimer);
     };
-  }, [ready, email, commands, projects, hasResume]);
+  }, [ready, email, commands, skills, hasResume]);
 
   if (!ready) {
     return (

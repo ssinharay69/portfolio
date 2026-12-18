@@ -148,6 +148,10 @@ export async function loadProjects(): Promise<ProjectsDraft> {
 
 export async function loadCommands(): Promise<CommandsDraft> {
   await ready();
+  // The `projects` built-in was retired for `skills`; rename the stored row once.
+  if (!(await Command.exists({ name: 'skills' }))) {
+    await Command.updateOne({ name: 'projects', builtIn: true }, { $set: { name: 'skills', help: 'what I work with' } });
+  }
   const rows = await Command.find().sort({ order: 1 }).lean();
   return {
     commands: rows.map((c) => ({

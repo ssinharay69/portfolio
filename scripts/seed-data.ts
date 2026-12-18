@@ -111,7 +111,7 @@ export const commands = [
     { showButton: true }),
   cmd('email', 'copy my email address', '', { builtIn: true, showButton: true }),
   cmd('resume', 'my resume (PDF)', '', { builtIn: true, showButton: true }),
-  cmd('projects', 'selected projects', '', { builtIn: true, showButton: true }),
+  cmd('skills', 'what I work with', '', { builtIn: true, showButton: true }),
   cmd('message', 'write to me right here', '', { builtIn: true, showButton: true }),
   cmd('clear', 'clear the screen', '', { builtIn: true, showButton: true }),
   cmd('sudo', 'easter egg: sudo hire-me', '[sudo] password for visitor:\njust kidding, no password needed. run `message` and pick hire.', { hidden: true }),
