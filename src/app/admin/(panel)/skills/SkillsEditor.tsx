@@ -1,7 +1,8 @@
 'use client';
+import { useCallback } from 'react';
 import { saveSkills } from '@/lib/admin/actions';
 import { SKILL_MAX, skillsSchema, type SkillGroupDraft, type SkillsDraft } from '@/lib/admin/schemas';
-import { AddButton, ChipInput, DraftChrome, Field, Panel, Tools } from '../_ui/controls';
+import { AddButton, ChipInput, DraftChrome, Field, Panel, Tools, type Suggest } from '../_ui/controls';
 import { move, removeAt, replaceAt, useDraft } from '../_ui/useDraft';
 
 /** stack: every unique tech from Experience, offered as a starting point while the list is empty. */
@@ -10,6 +11,21 @@ export function SkillsEditor({ initial, stack }: { initial: SkillsDraft; stack: 
   const rows = d.draft.groups;
   const setRows = (groups: SkillGroupDraft[]) => d.update(() => ({ groups }));
   const row = (i: number, patch: Partial<SkillGroupDraft>) => setRows(replaceAt(rows, i, patch));
+  // your own Experience stack first, then Stack Overflow's tag list (through /admin/api/skills)
+  const suggest = useCallback<Suggest>(
+    async (q, signal) => {
+      const mine = stack.filter((s) => s.toLowerCase().includes(q.toLowerCase())).slice(0, 5);
+      const res = await fetch(`/admin/api/skills?q=${encodeURIComponent(q)}`, { signal });
+      const body = (await res.json()) as { ok: boolean; items: string[] };
+      if (!res.ok || !body.ok) {
+        if (mine.length) return mine; // the lookup is down, but your own stack still matches
+        throw new Error('lookup failed');
+      }
+      const seen = new Set(mine.map((m) => m.toLowerCase()));
+      return [...mine, ...body.items.filter((i) => !seen.has(i.toLowerCase()))];
+    },
+    [stack],
+  );
   const itemsErr = (i: number) =>
     d.err(`groups.${i}.items`) ?? rows[i].items.map((_, k) => d.err(`groups.${i}.items.${k}`)).find(Boolean);
 
@@ -27,7 +43,7 @@ export function SkillsEditor({ initial, stack }: { initial: SkillsDraft; stack: 
           <div className="panel-b">
             <div className="g2">
               <Field label="Group" span max={40} placeholder="e.g. frontend" value={r.group} onChange={(group) => row(i, { group })} hint="Shown on the left, like a man page option." error={d.err(`groups.${i}.group`)} />
-              <ChipInput label="Skills" items={r.items} max={SKILL_MAX} onChange={(items) => row(i, { items })} error={itemsErr(i)} />
+              <ChipInput label="Skills" items={r.items} max={SKILL_MAX} onChange={(items) => row(i, { items })} error={itemsErr(i)} suggest={suggest} />
             </div>
           </div>
         </section>
