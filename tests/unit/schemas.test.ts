@@ -18,6 +18,12 @@ describe('messageInputSchema (contact terminal)', () => {
     const r = messageInputSchema.safeParse({ ...ok, email: 'nope', about: 'spam', text: 'hi' });
     expect(Object.keys(errors(r)).sort()).toEqual(['about', 'email', 'text']);
   });
+
+  it('keeps the subject optional and on one line', () => {
+    expect(messageInputSchema.parse(ok).subject).toBe('');
+    expect(messageInputSchema.parse({ ...ok, subject: ' Role at\nAcme \r\n ' }).subject).toBe('Role at Acme');
+    expect(errors(messageInputSchema.safeParse({ ...ok, subject: 'x'.repeat(101) }))).toHaveProperty('subject');
+  });
 });
 
 describe('jobSchema (admin → Experience)', () => {

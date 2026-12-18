@@ -105,6 +105,11 @@ export function Terminal({ email, socials, commands, projects, hasResume }: Prop
             : 'about: type hire, freelance or hello',
       },
       {
+        key: 'subject',
+        ask: 'subject (optional, enter to skip):',
+        check: (v: string) => (v.trim().length <= 100 ? '' : 'subject: keep it under 100 characters'),
+      },
+      {
         key: 'message',
         ask: 'message:',
         check: (v: string) => (v.trim().length >= 10 ? '' : 'message: write at least a sentence'),
@@ -134,6 +139,7 @@ export function Terminal({ email, socials, commands, projects, hasResume }: Prop
             name: d.name,
             email: d.email,
             about: d.about.toLowerCase(),
+            subject: d.subject ?? '',
             text: d.message,
             website: honeypot.value,
           }),

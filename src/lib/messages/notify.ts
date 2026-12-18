@@ -29,8 +29,10 @@ export async function emailOwner(
         from: env.MESSAGES_FROM || TEST_SENDER,
         to: [to],
         reply_to: msg.email, // "Reply" in your mail app answers the visitor directly
-        subject: `[devfolio] ${msg.about}: message from ${msg.name}`,
-        text: `${msg.text}\n\n— ${msg.name} <${msg.email}>\nabout: ${msg.about}\n\nSent from the terminal on your portfolio. It is also in /admin/messages.`,
+        subject: msg.subject
+          ? `[devfolio] ${msg.subject}`
+          : `[devfolio] ${msg.about}: message from ${msg.name}`,
+        text: `${msg.text}\n\n— ${msg.name} <${msg.email}>\nabout: ${msg.about}${msg.subject ? `\nsubject: ${msg.subject}` : ''}\n\nSent from the terminal on your portfolio. It is also in /admin/messages.`,
       }),
       signal: AbortSignal.timeout(8000),
     });
