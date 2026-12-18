@@ -1,8 +1,9 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { importFromResume, saveProjects } from '@/lib/admin/actions';
 import { PROJECT_KINDS, projectsSchema, type ProjectDraft, type ProjectsDraft } from '@/lib/admin/schemas';
 import { AddButton, DraftChrome, Field, Split, Switch, Tools } from '../_ui/controls';
+import { takeImport } from '../_ui/resumeHandoff';
 import { move, removeAt, replaceAt, useDraft } from '../_ui/useDraft';
 
 const FEATURED = 4; // the homepage shows exactly this many
@@ -30,13 +31,21 @@ export function ProjectsEditor({ initial }: { initial: ProjectsDraft }) {
     setNote('Reading your resume…');
     const r = await importFromResume();
     if (!r.ok) return setNote(r.message);
+    addProjects(r.projects);
+  };
+  const addProjects = (parsed: Extract<Awaited<ReturnType<typeof importFromResume>>, { ok: true }>['projects']) => {
     const have = new Set(all.map((x) => x.name));
-    const fresh: ProjectDraft[] = r.projects
+    const fresh: ProjectDraft[] = parsed
       .filter((x) => !have.has(x.name))
       .map((x) => ({ ...blank(false), name: x.name, stack: x.stack, description: x.description, liveUrl: x.liveUrl }));
     if (fresh.length) setAll([...fresh, ...all]);
     setNote(fresh.length ? `Added ${fresh.length} project${fresh.length === 1 ? '' : 's'} from your resume. Check the links and tech, then save.` : 'Every project in your resume is already here.');
   };
+  useEffect(() => {
+    const got = takeImport('projects');
+    if (got) addProjects(got);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const p = all[sel];
   const set = (patch: Partial<ProjectDraft>) => setAll(replaceAt(all, sel, patch));
   const e = (k: string) => d.err(`projects.${sel}.${k}`);

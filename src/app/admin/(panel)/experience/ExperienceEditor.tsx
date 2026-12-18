@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { importFromResume, saveExperience } from '@/lib/admin/actions';
 import {
   COMMIT_PREFIXES,
@@ -9,6 +9,7 @@ import {
 } from '@/lib/admin/schemas';
 import { AddButton, DraftChrome, Field, Split, StringList, Switch, Tools } from '../_ui/controls';
 import { sortJobs } from '@/lib/jobOrder';
+import { takeImport } from '../_ui/resumeHandoff';
 import { move, removeAt, replaceAt, useDraft } from '../_ui/useDraft';
 
 const fmt = (v: string) => {
@@ -43,8 +44,11 @@ export function ExperienceEditor({ initial }: { initial: ExperienceDraft }) {
     setNote('Reading your resume…');
     const r = await importFromResume();
     if (!r.ok) return setNote(r.message);
+    addJobs(r.jobs);
+  };
+  const addJobs = (parsed: Extract<Awaited<ReturnType<typeof importFromResume>>, { ok: true }>['jobs']) => {
     const have = new Set(jobs.map((j) => j.company.toLowerCase()));
-    const fresh: JobDraft[] = r.jobs
+    const fresh: JobDraft[] = parsed
       .filter((j) => !have.has(j.company.toLowerCase()))
       .map((j) => ({
         company: j.company,
@@ -59,6 +63,11 @@ export function ExperienceEditor({ initial }: { initial: ExperienceDraft }) {
     if (fresh.length) setJobs([...jobs, ...fresh]);
     setNote(fresh.length ? `Added ${fresh.length} job${fresh.length === 1 ? '' : 's'} from your resume. Long bullets are shortened to fit; review, then save.` : 'Every company in your resume is already here.');
   };
+  useEffect(() => {
+    const got = takeImport('jobs');
+    if (got) addJobs(got);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const job = jobs[sel];
   const set = (patch: Partial<JobDraft>) => setJobs(replaceAt(jobs, sel, patch));
   const e = (k: string) => d.err(`jobs.${sel}.${k}`);
