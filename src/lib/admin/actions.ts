@@ -434,7 +434,9 @@ export async function importFromResume(): Promise<ImportResult> {
     const file = await StoredFile.findOne({ key: 'resume' }).lean();
     if (!file) return { ok: false, message: 'Upload a resume first (Settings).' };
     const { extractText, getDocumentProxy } = await import('unpdf');
-    const pdf = await getDocumentProxy(new Uint8Array(file.data as unknown as Buffer));
+    // .lean() returns the bytes as a BSON Binary, whose .buffer holds them
+    const raw = file.data as unknown as Buffer | { buffer: Uint8Array };
+    const pdf = await getDocumentProxy(new Uint8Array(Buffer.isBuffer(raw) ? raw : raw.buffer));
     const { text } = await extractText(pdf, { mergePages: true });
     const { parseSkills } = await import('@/lib/resume/skills');
     const { parseExperience, parseProjects } = await import('@/lib/resume/parse');
