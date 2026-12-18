@@ -1,5 +1,5 @@
 'use client';
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, CircleAlert, CircleCheck, CircleDot, MousePointerClick, Plus, Trash2, X } from 'lucide-react';
 import { move, removeAt, type Toast } from './useDraft';
 
@@ -304,9 +304,47 @@ export function DraftChrome({ d }: { d: { dirty: boolean; pending: boolean; hasE
  * "a, b, c" adds three. Backspace in the empty box takes back the last chip.
  * Duplicates (ignoring case) are skipped.
  */
-export function ChipInput({ label, items, onChange, error, max = 40, placeholder = 'Type and press Enter' }: { label: string; items: string[]; onChange: (v: string[]) => void; error?: string; max?: number; placeholder?: string }) {
+/** Looks up suggestions for what has been typed. Resolve with the matches; reject (or abort) when it can't. */
+export type Suggest = (query: string, signal: AbortSignal) => Promise<string[]>;
+
+export function ChipInput({ label, items, onChange, error, max = 40, placeholder = 'Type and press Enter', suggest }: { label: string; items: string[]; onChange: (v: string[]) => void; error?: string; max?: number; placeholder?: string; suggest?: Suggest }) {
   const id = useId();
+  const listId = `${id}-sug`;
   const [text, setText] = useState('');
+  const [options, setOptions] = useState<string[]>([]);
+  const [active, setActive] = useState(-1);
+  const [open, setOpen] = useState(false);
+  const [off, setOff] = useState(false); // the lookup failed: say so, typing still works
+  const have = new Set(items.map((x) => x.toLowerCase()));
+  const shown = options.filter((o) => !have.has(o.toLowerCase()));
+
+  // look up suggestions shortly after the typing stops; a newer keystroke cancels the older request
+  useEffect(() => {
+    const q = text.trim();
+    if (!suggest || q.length < 2) return;
+    const ac = new AbortController();
+    const t = setTimeout(() => {
+      suggest(q, ac.signal)
+        .then((r) => {
+          if (ac.signal.aborted) return;
+          setOff(false);
+          setOptions(r);
+          setActive(-1);
+          setOpen(true);
+        })
+        .catch(() => {
+          if (ac.signal.aborted) return;
+          setOff(true);
+          setOptions([]);
+          setOpen(false);
+        });
+    }, 200);
+    return () => {
+      clearTimeout(t);
+      ac.abort();
+    };
+  }, [text, suggest]);
+
   const add = (raw: string) => {
     const have = new Set(items.map((x) => x.toLowerCase()));
     const next = [...items];
@@ -319,9 +357,11 @@ export function ChipInput({ label, items, onChange, error, max = 40, placeholder
     }
     if (next.length !== items.length) onChange(next);
     setText('');
+    setOpen(false);
   };
+  const listing = open && text.trim().length >= 2 && shown.length > 0;
   return (
-    <div className="f span2">
+    <div className="f span2 chip-wrap">
       <label htmlFor={id}>{label}</label>
       <div className={`chips${error ? ' bad' : ''}`} onClick={(e) => (e.currentTarget.querySelector('input') as HTMLInputElement | null)?.focus()}>
         {items.map((v, i) => (
@@ -338,19 +378,53 @@ export function ChipInput({ label, items, onChange, error, max = 40, placeholder
           value={text}
           placeholder={items.length ? '' : placeholder}
           aria-invalid={error ? true : undefined}
-          onChange={(e) => (e.target.value.includes(',') ? add(e.target.value) : setText(e.target.value))}
+          {...(suggest ? { role: 'combobox', 'aria-autocomplete': 'list' as const, 'aria-expanded': listing, 'aria-controls': listId, 'aria-activedescendant': listing && active >= 0 ? `${listId}-${active}` : undefined } : {})}
+          autoComplete="off"
+          onChange={(e) => {
+            if (e.target.value.includes(',')) return add(e.target.value);
+            setText(e.target.value);
+            if (e.target.value.trim().length < 2) setOpen(false);
+          }}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
-              add(text);
+              add(listing && active >= 0 ? shown[active] : text);
+            } else if (e.key === 'ArrowDown' && listing) {
+              e.preventDefault();
+              setActive((a) => (a + 1) % shown.length);
+            } else if (e.key === 'ArrowUp' && listing) {
+              e.preventDefault();
+              setActive((a) => (a <= 0 ? shown.length - 1 : a - 1));
+            } else if (e.key === 'Escape' && open) {
+              e.preventDefault();
+              setOpen(false);
             } else if (e.key === 'Backspace' && !text && items.length) {
               onChange(items.slice(0, -1));
             }
           }}
-          onBlur={() => text.trim() && add(text)}
+          onBlur={() => {
+            setOpen(false);
+            if (text.trim()) add(text);
+          }}
         />
       </div>
-      {error ? <span className="f-err">{error}</span> : <span className="hint">Enter or comma adds a skill. Backspace removes the last one.</span>}
+      {listing ? (
+        <ul className="chip-sug" id={listId} role="listbox" aria-label={`${label} suggestions`}>
+          {shown.map((o, i) => (
+            // mouse down (not click) so the input keeps focus and its blur doesn't add the half-typed text first
+            <li key={o} id={`${listId}-${i}`} role="option" aria-selected={i === active} className={i === active ? 'on' : undefined} onMouseDown={(e) => { e.preventDefault(); add(o); }} onMouseEnter={() => setActive(i)}>
+              {o}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {error ? (
+        <span className="f-err">{error}</span>
+      ) : off ? (
+        <span className="hint">Suggestions aren&apos;t available right now. Type a skill and press Enter.</span>
+      ) : (
+        <span className="hint">{suggest ? 'Pick a suggestion, or type your own and press Enter or comma. Backspace removes the last one.' : 'Enter or comma adds a skill. Backspace removes the last one.'}</span>
+      )}
     </div>
   );
 }
