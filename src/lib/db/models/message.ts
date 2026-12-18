@@ -12,6 +12,7 @@ const messageSchema = new Schema(
     name: { type: String, required: true, maxlength: 120 },
     email: { type: String, required: true, maxlength: 200 },
     about: { type: String, enum: MESSAGE_TOPICS, required: true },
+    subject: { type: String, default: '', maxlength: 100 }, // visitor's own subject line, '' if skipped
     text: { type: String, required: true, maxlength: 5000 },
     read: { type: Boolean, default: false, index: true },
     archived: { type: Boolean, default: false },

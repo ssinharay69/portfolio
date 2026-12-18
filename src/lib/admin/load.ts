@@ -167,6 +167,7 @@ export type MessageRow = {
   name: string;
   email: string;
   about: string;
+  subject: string;
   text: string;
   read: boolean;
   archived: boolean;
@@ -183,6 +184,7 @@ export async function loadMessages(): Promise<MessageRow[]> {
     name: m.name,
     email: m.email,
     about: m.about,
+    subject: m.subject ?? '',
     text: m.text,
     read: m.read ?? false,
     archived: m.archived ?? false,

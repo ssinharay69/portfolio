@@ -128,7 +128,7 @@ export function MessagesView({ messages, emailOn }: { messages: MessageRow[]; em
           onSelect={select}
           search
           title={(m) => m.name}
-          sub={(m) => m.text}
+          sub={(m) => m.subject || m.text}
           tags={(m) => (
             <>
               {!m.read ? <span className="dot-unread" aria-label="unread" /> : null}
@@ -140,7 +140,7 @@ export function MessagesView({ messages, emailOn }: { messages: MessageRow[]; em
               <span className="msg-acts">
                 <a
                   className="btn btn-s"
-                  href={`mailto:${open.email}?subject=${encodeURIComponent(`Re: your message on my portfolio`)}`}
+                  href={`mailto:${open.email}?subject=${encodeURIComponent(open.subject ? `Re: ${open.subject}` : `Re: your message on my portfolio`)}`}
                 >
                   <Reply className="lucide" aria-hidden="true" />
                   Reply
@@ -200,6 +200,12 @@ export function MessagesView({ messages, emailOn }: { messages: MessageRow[]; em
                 </dd>
                 <dt>About</dt>
                 <dd>{open.about}</dd>
+                {open.subject ? (
+                  <>
+                    <dt>Subject</dt>
+                    <dd>{open.subject}</dd>
+                  </>
+                ) : null}
                 <dt>Sent</dt>
                 <dd>{when(open.createdAt)}</dd>
                 <dt>Email alert</dt>
