@@ -6,6 +6,7 @@ import { CharField } from './_site/CharField';
 import { HeroCanvas } from './_site/HeroCanvas';
 import { HeroFlags, type Flag } from './_site/HeroFlags';
 import { ProjectList } from './_site/ProjectList';
+import type { TerminalCommand } from '@/lib/data/types';
 import { Description, Education, History, Skills } from './_site/Sections';
 import { Terminal } from './_site/Terminal';
 import { Typed } from './_site/Typed';
@@ -20,6 +21,15 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: { canonical: '/' },
     openGraph: { title, description: s.seoDescription, url: '/' },
   };
+}
+
+/** Older databases still hold the retired `projects` built-in; swap it for `skills` until the admin saves. */
+function withSkills(commands: TerminalCommand[]): TerminalCommand[] {
+  const rest = commands.filter((c) => !(c.builtIn && c.name === 'projects'));
+  if (rest.some((c) => c.name === 'skills')) return rest;
+  const at = commands.findIndex((c) => c.builtIn && c.name === 'projects');
+  const skills: TerminalCommand = { id: 'skills', name: 'skills', help: 'what I work with', output: '', builtIn: true, showButton: true, hidden: false };
+  return at < 0 ? [...rest, skills] : [...commands.slice(0, at), skills, ...commands.slice(at + 1)];
 }
 
 /** The homepage, laid out like a man page. Everything on it comes from the database. */
@@ -89,7 +99,7 @@ export default async function Home() {
           <Typed kind="cmd" text="KNOW MORE" />
         </h2>
         <div className="ind">
-          <Terminal email={settings.email} socials={settings.socials} commands={commands} projects={featured} hasResume={settings.hasResume} />
+          <Terminal email={settings.email} socials={settings.socials} commands={withSkills(commands)} skills={skills} hasResume={settings.hasResume} />
         </div>
 
         <SignOff settings={settings} />
