@@ -5,6 +5,8 @@ import { isValidObjectId, type Model } from 'mongoose';
 import type { z } from 'zod';
 import { currentAdmin } from '@/auth';
 import { sortJobs } from '@/lib/jobOrder';
+import type { ParsedJob, ParsedProject } from '@/lib/resume/parse';
+import type { ParsedGroup } from '@/lib/resume/skills';
 import { connectDB } from '@/lib/db/connect';
 import {
   Settings,
@@ -420,10 +422,12 @@ export async function disconnectSpotify(): Promise<{ ok: boolean; message?: stri
   }
 }
 
-type ImportResult = { ok: true; groups: { group: string; items: string[] }[] } | { ok: false; message: string };
+type ImportResult =
+  | { ok: true; skills: ParsedGroup[]; jobs: ParsedJob[]; projects: (ParsedProject & { liveUrl: string })[] }
+  | { ok: false; message: string };
 
-/** Read the stored resume PDF and pull its skills out as plain text. Nothing is saved: the editor shows them as a draft. */
-export async function importSkillsFromResume(): Promise<ImportResult> {
+/** Read the stored resume PDF and pull skills, jobs and projects out of its text. Nothing is saved: each editor shows them as a draft. */
+export async function importFromResume(): Promise<ImportResult> {
   if (!(await currentAdmin())) return { ok: false, message: 'Your session ended. Sign in again.' };
   try {
     await connectDB();
@@ -433,11 +437,30 @@ export async function importSkillsFromResume(): Promise<ImportResult> {
     const pdf = await getDocumentProxy(new Uint8Array(file.data as unknown as Buffer));
     const { text } = await extractText(pdf, { mergePages: true });
     const { parseSkills } = await import('@/lib/resume/skills');
-    const groups = parseSkills(text);
-    if (groups.length === 0) return { ok: false, message: 'No Skills section found in the resume.' };
-    return { ok: true, groups };
+    const { parseExperience, parseProjects } = await import('@/lib/resume/parse');
+    const projects = parseProjects(text);
+    // "Live Demo" links are PDF annotations, not text: use them only when they line up one to one
+    const urls: string[] = [];
+    for (let n = 1; n <= pdf.numPages; n++) {
+      const page = await pdf.getPage(n);
+      for (const a of await page.getAnnotations()) {
+        const u = typeof a.url === 'string' ? a.url : '';
+        if (/^https?:\/\//.test(u) && !/(linkedin|github)\.com\/?[^/]*\/?$/i.test(u)) urls.push(u);
+      }
+    }
+    const live = projects.filter((p) => p.hasLive);
+    const withUrls = projects.map((p) => ({ ...p, liveUrl: '' }));
+    if (live.length > 0 && live.length === urls.length) {
+      let k = 0;
+      for (const p of withUrls) if (p.hasLive) p.liveUrl = urls[k++];
+    }
+    const skills = parseSkills(text);
+    const jobs = parseExperience(text);
+    if (!skills.length && !jobs.length && !projects.length)
+      return { ok: false, message: 'Nothing recognisable in the resume.' };
+    return { ok: true, skills, jobs, projects: withUrls };
   } catch (err) {
-    console.error('[admin] resume skills import failed', err);
+    console.error('[admin] resume import failed', err);
     return { ok: false, message: 'The resume could not be read. Try again.' };
   }
 }

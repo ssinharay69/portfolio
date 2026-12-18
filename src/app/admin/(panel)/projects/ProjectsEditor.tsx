@@ -1,8 +1,8 @@
 'use client';
 import { useState } from 'react';
-import { saveProjects } from '@/lib/admin/actions';
+import { importFromResume, saveProjects } from '@/lib/admin/actions';
 import { PROJECT_KINDS, projectsSchema, type ProjectDraft, type ProjectsDraft } from '@/lib/admin/schemas';
-import { DraftChrome, Field, Split, Switch, Tools } from '../_ui/controls';
+import { AddButton, DraftChrome, Field, Split, Switch, Tools } from '../_ui/controls';
 import { move, removeAt, replaceAt, useDraft } from '../_ui/useDraft';
 
 const FEATURED = 4; // the homepage shows exactly this many
@@ -25,6 +25,18 @@ export function ProjectsEditor({ initial }: { initial: ProjectsDraft }) {
   const [sel, setSel] = useState(0);
   const all = d.draft.projects;
   const setAll = (projects: ProjectDraft[]) => d.update(() => ({ projects }));
+  const [note, setNote] = useState('');
+  const fromResume = async () => {
+    setNote('Reading your resume…');
+    const r = await importFromResume();
+    if (!r.ok) return setNote(r.message);
+    const have = new Set(all.map((x) => x.name));
+    const fresh: ProjectDraft[] = r.projects
+      .filter((x) => !have.has(x.name))
+      .map((x) => ({ ...blank(false), name: x.name, stack: x.stack, description: x.description, liveUrl: x.liveUrl }));
+    if (fresh.length) setAll([...fresh, ...all]);
+    setNote(fresh.length ? `Added ${fresh.length} project${fresh.length === 1 ? '' : 's'} from your resume. Check the links and tech, then save.` : 'Every project in your resume is already here.');
+  };
   const p = all[sel];
   const set = (patch: Partial<ProjectDraft>) => setAll(replaceAt(all, sel, patch));
   const e = (k: string) => d.err(`projects.${sel}.${k}`);
@@ -115,6 +127,8 @@ export function ProjectsEditor({ initial }: { initial: ProjectsDraft }) {
           </>
         ) : null}
       </Split>
+      <AddButton onClick={fromResume}>Import from resume</AddButton>
+      {note ? <p className="hint">{note}</p> : null}
       <DraftChrome d={d} />
     </>
   );

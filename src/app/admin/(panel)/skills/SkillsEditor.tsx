@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useState } from 'react';
-import { importSkillsFromResume, saveSkills } from '@/lib/admin/actions';
+import { importFromResume, saveSkills } from '@/lib/admin/actions';
 import { SKILL_MAX, skillsSchema, type SkillGroupDraft, type SkillsDraft } from '@/lib/admin/schemas';
 import { AddButton, ChipInput, DraftChrome, Field, Panel, Tools, type Suggest } from '../_ui/controls';
 import { move, removeAt, replaceAt, useDraft } from '../_ui/useDraft';
@@ -12,10 +12,10 @@ export function SkillsEditor({ initial, stack }: { initial: SkillsDraft; stack: 
   const [note, setNote] = useState('');
   const fromResume = async () => {
     setNote('Reading your resume…');
-    const r = await importSkillsFromResume();
+    const r = await importFromResume();
     if (!r.ok) return setNote(r.message);
     const have = new Set(d.draft.groups.map((g) => g.group.toLowerCase()));
-    const fresh = r.groups.filter((g) => !have.has(g.group.toLowerCase()));
+    const fresh = r.skills.filter((g) => !have.has(g.group.toLowerCase()));
     d.update(() => ({ groups: [...d.draft.groups, ...fresh] }));
     setNote(fresh.length ? `Added ${fresh.length} group${fresh.length === 1 ? '' : 's'} from your resume. Review, then save.` : 'Every group in your resume is already here.');
   };

@@ -8,12 +8,13 @@ const SKILLS_HEAD = /^(technical\s+|key\s+|core\s+)?(skills?|technologies|tech\s
 const OTHER_HEAD =
   /^(work\s+|professional\s+)?(experience|employment|education|projects?|summary|profile|objective|certifications?|achievements?|awards?|publications?|languages|interests|references|contact|about(\s+me)?)(\s+history)?:?$/i;
 
-const clean = (s: string) => s.replace(/^[\s•●▪◦·\-–*›>]+/, '').replace(/\s+/g, ' ').trim();
+export const clean = (s: string) => s.replace(/^[\s•●▪◦·\-–*›>]+/, '').replace(/\s+/g, ' ').trim();
 
-function splitItems(s: string): string[] {
+/** Splits on commas, semicolons, bullets, but not inside brackets: "Testing (Jest, Vitest)" stays one item. */
+export function splitItems(s: string): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
-  for (const raw of s.split(/[,;|•●·]/)) {
+  for (const raw of s.split(/[,;|•●·](?![^(]*\))/)) {
     const t = clean(raw).replace(/\.$/, '');
     if (!t || t.length > 40 || seen.has(t.toLowerCase())) continue;
     seen.add(t.toLowerCase());
@@ -27,15 +28,26 @@ export function parseSkills(text: string): ParsedGroup[] {
   const start = lines.findIndex((l) => SKILLS_HEAD.test(l.replace(/^[^\w]+|[^\w:]+$/g, '')));
   if (start < 0) return [];
   const groups: ParsedGroup[] = [];
+  let prev = '';
   for (const line of lines.slice(start + 1)) {
     if (OTHER_HEAD.test(line.replace(/^[^\w]+|[^\w:]+$/g, ''))) break;
+    const before = prev;
+    prev = line;
     const m = /^([^:,]{2,40}):\s*(.*)$/.exec(clean(line));
     if (m) {
       groups.push({ group: m[1].trim().toLowerCase(), items: splitItems(m[2]) });
     } else {
       const items = splitItems(line);
       const last = groups[groups.length - 1];
-      if (last) last.items.push(...items.filter((i) => !last.items.some((x) => x.toLowerCase() === i.toLowerCase())));
+      if (last) {
+        // a wrapped line continues the last item unless the previous line ended on a separator
+        if (items.length && !/[,;|]\s*$/.test(before) && !/^[•●▪◦·\-–*]/.test(line)) {
+          const first = clean(line.split(/[,;|•●·](?![^(]*\))/)[0]);
+          last.items[last.items.length - 1] += ` ${first}`;
+          items.shift();
+        }
+        last.items.push(...items.filter((i) => !last.items.some((x) => x.toLowerCase() === i.toLowerCase())));
+      }
       else if (items.length) groups.push({ group: 'skills', items });
     }
   }
