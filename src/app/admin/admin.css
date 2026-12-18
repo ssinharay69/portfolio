@@ -316,7 +316,7 @@ html[data-theme="light"] .dfa {
 .chip button:hover { background: var(--line-2); color: var(--text); }
 .chip .lucide { width: 12px; height: 12px; }
 .dfa .chips input.chip-in, .dfa .chips input.chip-in:focus { flex: 1; min-width: 10ch; border: 0; padding: 3px 4px; background: none; box-shadow: none; outline: none; }
-.chip-wrap { position: relative; }
-.chip-sug { position: absolute; z-index: 20; left: 0; right: 0; margin: 4px 0 0; padding: 4px; list-style: none; max-height: 260px; overflow-y: auto; border: 1px solid var(--line-3); border-radius: 8px; background: var(--panel); box-shadow: 0 10px 30px rgb(0 0 0 / 0.35); }
+.chip-box { position: relative; } /* .f is a flex column, so the list needs its own anchor below the box */
+.chip-sug { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0; margin: 0; padding: 4px; list-style: none; max-height: 232px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line-3); border-radius: 8px; background: var(--panel); box-shadow: 0 10px 30px rgb(0 0 0 / 0.35); }
 .chip-sug li { padding: 6px 10px; border-radius: 6px; font-size: 13px; color: var(--text); cursor: pointer; }
 .chip-sug li.on { background: var(--green-bg); }

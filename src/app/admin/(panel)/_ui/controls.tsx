@@ -360,9 +360,13 @@ export function ChipInput({ label, items, onChange, error, max = 40, placeholder
     setOpen(false);
   };
   const listing = open && text.trim().length >= 2 && shown.length > 0;
+  useEffect(() => {
+    if (active >= 0) document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: 'nearest' });
+  }, [active, listId]);
   return (
     <div className="f span2 chip-wrap">
       <label htmlFor={id}>{label}</label>
+      <div className="chip-box">
       <div className={`chips${error ? ' bad' : ''}`} onClick={(e) => (e.currentTarget.querySelector('input') as HTMLInputElement | null)?.focus()}>
         {items.map((v, i) => (
           <span className="chip" key={`${v}-${i}`}>
@@ -418,6 +422,7 @@ export function ChipInput({ label, items, onChange, error, max = 40, placeholder
           ))}
         </ul>
       ) : null}
+      </div>
       {error ? (
         <span className="f-err">{error}</span>
       ) : off ? (
