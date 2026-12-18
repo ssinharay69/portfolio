@@ -419,3 +419,25 @@ export async function disconnectSpotify(): Promise<{ ok: boolean; message?: stri
     return { ok: false, message: 'Could not disconnect. Try again.' };
   }
 }
+
+type ImportResult = { ok: true; groups: { group: string; items: string[] }[] } | { ok: false; message: string };
+
+/** Read the stored resume PDF and pull its skills out as plain text. Nothing is saved: the editor shows them as a draft. */
+export async function importSkillsFromResume(): Promise<ImportResult> {
+  if (!(await currentAdmin())) return { ok: false, message: 'Your session ended. Sign in again.' };
+  try {
+    await connectDB();
+    const file = await StoredFile.findOne({ key: 'resume' }).lean();
+    if (!file) return { ok: false, message: 'Upload a resume first (Settings).' };
+    const { extractText, getDocumentProxy } = await import('unpdf');
+    const pdf = await getDocumentProxy(new Uint8Array(file.data as unknown as Buffer));
+    const { text } = await extractText(pdf, { mergePages: true });
+    const { parseSkills } = await import('@/lib/resume/skills');
+    const groups = parseSkills(text);
+    if (groups.length === 0) return { ok: false, message: 'No Skills section found in the resume.' };
+    return { ok: true, groups };
+  } catch (err) {
+    console.error('[admin] resume skills import failed', err);
+    return { ok: false, message: 'The resume could not be read. Try again.' };
+  }
+}

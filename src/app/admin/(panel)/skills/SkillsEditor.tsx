@@ -1,6 +1,6 @@
 'use client';
-import { useCallback } from 'react';
-import { saveSkills } from '@/lib/admin/actions';
+import { useCallback, useState } from 'react';
+import { importSkillsFromResume, saveSkills } from '@/lib/admin/actions';
 import { SKILL_MAX, skillsSchema, type SkillGroupDraft, type SkillsDraft } from '@/lib/admin/schemas';
 import { AddButton, ChipInput, DraftChrome, Field, Panel, Tools, type Suggest } from '../_ui/controls';
 import { move, removeAt, replaceAt, useDraft } from '../_ui/useDraft';
@@ -9,6 +9,16 @@ import { move, removeAt, replaceAt, useDraft } from '../_ui/useDraft';
 export function SkillsEditor({ initial, stack }: { initial: SkillsDraft; stack: string[] }) {
   const d = useDraft(initial, skillsSchema, saveSkills);
   const rows = d.draft.groups;
+  const [note, setNote] = useState('');
+  const fromResume = async () => {
+    setNote('Reading your resume…');
+    const r = await importSkillsFromResume();
+    if (!r.ok) return setNote(r.message);
+    const have = new Set(d.draft.groups.map((g) => g.group.toLowerCase()));
+    const fresh = r.groups.filter((g) => !have.has(g.group.toLowerCase()));
+    d.update(() => ({ groups: [...d.draft.groups, ...fresh] }));
+    setNote(fresh.length ? `Added ${fresh.length} group${fresh.length === 1 ? '' : 's'} from your resume. Review, then save.` : 'Every group in your resume is already here.');
+  };
   const setRows = (groups: SkillGroupDraft[]) => d.update(() => ({ groups }));
   const row = (i: number, patch: Partial<SkillGroupDraft>) => setRows(replaceAt(rows, i, patch));
   // your own Experience stack first, then Stack Overflow's tag list (through /admin/api/skills)
@@ -60,6 +70,8 @@ export function SkillsEditor({ initial, stack }: { initial: SkillsDraft; stack: 
         </Panel>
       ) : null}
       <AddButton onClick={() => setRows([...rows, { group: '', items: [] }])}>Add group</AddButton>
+      <AddButton onClick={fromResume}>Import from resume</AddButton>
+      {note ? <p className="hint">{note}</p> : null}
       <DraftChrome d={d} />
     </>
   );
