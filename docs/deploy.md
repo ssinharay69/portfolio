@@ -25,6 +25,16 @@ GitHub allows one callback URL per OAuth app, so make a **second** OAuth app for
 - Homepage URL: `https://sayantan-devfolio.netlify.app`
 - Callback URL: `https://sayantan-devfolio.netlify.app/api/auth/callback/github`
 
+### Admin on deploy previews
+
+Deploy preview URLs change with every PR and GitHub OAuth callbacks can't use wildcards, so
+previews borrow staging's callback through Auth.js's redirect proxy. In Netlify, set
+`AUTH_REDIRECT_PROXY_URL=https://staging--sayantan-devfolio.netlify.app/api/auth` for the
+**Deploy Previews** and **Branch deploys** contexts, and leave it unset in Production. On a preview,
+Sign in goes to GitHub, comes back to staging, and staging sends you on to the preview.
+It only works if previews and staging use the **same `AUTH_SECRET`**, because the proxy has to
+decrypt the preview's sign-in state.
+
 ## 3. Spotify
 
 In your Spotify app's settings (developer.spotify.com/dashboard), **add** this redirect URI.
