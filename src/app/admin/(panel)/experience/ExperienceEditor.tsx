@@ -1,13 +1,13 @@
 'use client';
 import { useState } from 'react';
-import { saveExperience } from '@/lib/admin/actions';
+import { importFromResume, saveExperience } from '@/lib/admin/actions';
 import {
   COMMIT_PREFIXES,
   experienceSchema,
   type ExperienceDraft,
   type JobDraft,
 } from '@/lib/admin/schemas';
-import { AddButton, DraftChrome, Field, Split, StringList, Switch, Tools } from '../_ui/controls';
+import { AddButton, ImportBar, DraftChrome, Field, Split, StringList, Switch, Tools } from '../_ui/controls';
 import { sortJobs } from '@/lib/jobOrder';
 import { move, removeAt, replaceAt, useDraft } from '../_ui/useDraft';
 
@@ -30,6 +30,7 @@ const blank = (): JobDraft => ({
 export function ExperienceEditor({ initial }: { initial: ExperienceDraft }) {
   const d = useDraft(initial, experienceSchema, saveExperience);
   const [sel, setSel] = useState(0);
+  const [note, setNote] = useState('');
   const jobs = d.draft.jobs;
   // Jobs keep themselves in HISTORY order (current first, then by dates);
   // the selection follows the job being edited when a date change moves it.
@@ -38,12 +39,33 @@ export function ExperienceEditor({ initial }: { initial: ExperienceDraft }) {
     d.update(() => ({ jobs: sorted }));
     setSel(Math.max(0, focus ? sorted.indexOf(focus) : 0));
   };
+  const fromResume = async () => {
+    setNote('Reading your resume…');
+    const r = await importFromResume();
+    if (!r.ok) return setNote(r.message);
+    const have = new Set(jobs.map((j) => j.company.toLowerCase()));
+    const fresh: JobDraft[] = r.jobs
+      .filter((j) => !have.has(j.company.toLowerCase()))
+      .map((j) => ({
+        company: j.company,
+        roles: [{ title: j.title, start: '' }],
+        start: j.start,
+        end: j.end,
+        current: j.current,
+        commits: [],
+        highlights: j.highlights,
+        tech: j.tech,
+      }));
+    if (fresh.length) setJobs([...jobs, ...fresh]);
+    setNote(fresh.length ? `Added ${fresh.length} job${fresh.length === 1 ? '' : 's'} from your resume. Long bullets are shortened to fit; review, then save.` : 'Every company in your resume is already here.');
+  };
   const job = jobs[sel];
   const set = (patch: Partial<JobDraft>) => setJobs(replaceAt(jobs, sel, patch));
   const e = (k: string) => d.err(`jobs.${sel}.${k}`);
 
   return (
     <>
+      <ImportBar onClick={fromResume} note={note} />
       <Split
         items={jobs}
         selected={sel}
