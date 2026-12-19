@@ -15,7 +15,7 @@ export type ParsedProject = { name: string; stack: string; description: string; 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const toMonth = (m: string, y: string) => `${y}-${String(MONTHS.indexOf(m.slice(0, 3).toLowerCase()) + 1).padStart(2, '0')}`;
 const DATE = '([A-Za-z]{3,9})\\s+(\\d{4})';
-const JOB = new RegExp(`^(.+?) - (.+?)\\s*\\|\\s*(.+?)\\s+${DATE}\\s*[–—-]\\s*(?:(Present|Current)|${DATE})$`, 'i');
+const JOB = new RegExp(`^(.+?)\\s+[-–—]\\s+(.+?)\\s*\\|\\s*(.+?)\\s+${DATE}\\s*[–—-]\\s*(?:(Present|Current)|${DATE})$`, 'i');
 const HEAD = /^[^\w]*(work\s+experience|professional\s+experience|experience|projects?|education|achievements?.*|certifications?|technical\s+skills|skills)[^\w]*$/i;
 
 const lines = (text: string) => text.split(/\r?\n/).map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
