@@ -43,15 +43,16 @@ export function SettingsEditor({
   const input = useRef<HTMLInputElement>(null);
 
   const [found, setFound] = useState<{ skills: number; jobs: number; projects: number } | null>(null);
+  const [importNote, setImportNote] = useState<{ text: string; bad?: boolean } | null>(null);
   const importAll = () => {
     setFound(null);
-    setNote({ text: 'Reading your resume…' });
+    setImportNote({ text: 'Reading your resume…' });
     start(async () => {
       const r = await importFromResume().catch(() => null);
-      if (!r || !r.ok) return setNote({ text: r ? r.message : 'Could not reach the server. Try again.', bad: true });
+      if (!r || !r.ok) return setImportNote({ text: r ? r.message : 'Could not reach the server. Try again.', bad: true });
       stashImport(r);
       setFound({ skills: r.skills.length, jobs: r.jobs.length, projects: r.projects.length });
-      setNote({ text: 'Read. Nothing is saved yet: open each screen to review its draft, then save.' });
+      setImportNote({ text: 'Read. Nothing is saved yet: open each screen to review its draft, then save.' });
     });
   };
   const upload = (file: File | undefined) => {
@@ -95,6 +96,31 @@ export function SettingsEditor({
 
   return (
     <>
+      <Panel
+        title="Import from resume"
+        sub="Reads the uploaded PDF and drafts Skills, Experience and Projects. Nothing is saved until you save each screen; items you already have are skipped."
+      >
+        <div className="row-between" style={{ justifyContent: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
+          <button type="button" className="btn btn-s" disabled={busy || !resume} onClick={importAll}>
+            Import from resume
+          </button>
+          {found ? (
+            <span className="hint" style={{ margin: 0 }}>
+              <Link href="/admin/skills">{found.skills} skill groups</Link> ·{' '}
+              <Link href="/admin/experience">{found.jobs} jobs</Link> ·{' '}
+              <Link href="/admin/projects">{found.projects} projects</Link>
+            </span>
+          ) : !resume ? (
+            <span className="hint" style={{ margin: 0 }}>Upload a resume below first.</span>
+          ) : null}
+        </div>
+        {importNote ? (
+          <p className={cx('hint', importNote.bad && 'bad')} role="status" style={{ margin: '10px 0 0' }}>
+            {importNote.text}
+          </p>
+        ) : null}
+      </Panel>
+
       <Panel
         title="Resume"
         sub={
@@ -156,20 +182,6 @@ export function SettingsEditor({
             ) : null}
           </div>
         </div>
-        {resume ? (
-          <div className="row-between" style={{ marginTop: 12, justifyContent: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
-            <button type="button" className="btn btn-s" disabled={busy} onClick={importAll}>
-              Import from resume
-            </button>
-            {found ? (
-              <span className="hint" style={{ margin: 0 }}>
-                <Link href="/admin/skills">{found.skills} skill groups</Link> ·{' '}
-                <Link href="/admin/experience">{found.jobs} jobs</Link> ·{' '}
-                <Link href="/admin/projects">{found.projects} projects</Link>
-              </span>
-            ) : null}
-          </div>
-        ) : null}
         {note ? (
           <p className={cx('hint', note.bad && 'bad')} role="status" style={{ margin: '10px 0 0' }}>
             {note.text}
