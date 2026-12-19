@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 /**
  * Context-aware caret cursor, mouse only (touch and keyboard users never see it).
  * - over a link or button: a green label saying what a click does (open, compose, run…)
- * - inside the terminal: hidden, the terminal's own block caret takes over
+ * - inside the terminal: same grid block over the output; hidden only on the prompt line, where the terminal's own block caret takes over
  * - everywhere else, text included: a block that snaps to the character grid
  * Moves with transform only, so it never triggers layout.
  */
@@ -43,7 +43,7 @@ export function Cursor() {
         return;
       }
       caret.textContent = '';
-      if (t.closest('.shell')) return void setMode('off');
+      if (t.closest('.shell-in')) return void setMode('off'); // the prompt's own block caret takes over
       setMode('');
       caret.style.transform = `translate(${Math.floor(x / cw) * cw}px, ${Math.floor(y / ch) * ch}px)`;
     };
