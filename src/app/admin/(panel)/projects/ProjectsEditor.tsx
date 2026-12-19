@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { importFromResume, saveProjects } from '@/lib/admin/actions';
 import { PROJECT_KINDS, projectsSchema, type ProjectDraft, type ProjectsDraft } from '@/lib/admin/schemas';
-import { AddButton, ImportBar, DraftChrome, Field, Split, Switch, Tools } from '../_ui/controls';
+import { ImportBar, DraftChrome, Field, Split, Switch, Tools } from '../_ui/controls';
 import { move, removeAt, replaceAt, useDraft } from '../_ui/useDraft';
 
 const FEATURED = 4; // the homepage shows exactly this many
