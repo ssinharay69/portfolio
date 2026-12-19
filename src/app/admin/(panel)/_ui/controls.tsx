@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useId, useState, type ReactNode } from 'react';
-import { ArrowDown, ArrowUp, CircleAlert, CircleCheck, CircleDot, MousePointerClick, Plus, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, CircleAlert, CircleCheck, CircleDot, FileText, MousePointerClick, Plus, Trash2, X } from 'lucide-react';
 import { move, removeAt, type Toast } from './useDraft';
 
 /* ---------- layout ---------- */
@@ -127,6 +127,23 @@ export function Tools({ index, count, onMove, onRemove, noun }: { index: number;
       <button type="button" className="ico del" aria-label={`Remove ${noun}`} title="Remove" onClick={onRemove}>
         <Trash2 className="lucide" aria-hidden="true" />
       </button>
+    </div>
+  );
+}
+
+/** Top-of-screen bar: pulls this screen's items from the uploaded resume as an unsaved draft. */
+export function ImportBar({ onClick, note }: { onClick: () => void; note: string }) {
+  return (
+    <div className="row-between" style={{ marginBottom: 14, gap: 12, flexWrap: 'wrap', justifyContent: 'flex-start' }}>
+      <button type="button" className="btn btn-s" onClick={onClick}>
+        <FileText className="lucide" aria-hidden="true" />
+        Import from resume
+      </button>
+      {note ? (
+        <span className="hint" role="status" style={{ margin: 0 }}>
+          {note}
+        </span>
+      ) : null}
     </div>
   );
 }

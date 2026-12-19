@@ -1,9 +1,8 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { importFromResume, saveSkills } from '@/lib/admin/actions';
 import { SKILL_MAX, skillsSchema, type SkillGroupDraft, type SkillsDraft } from '@/lib/admin/schemas';
-import { AddButton, ChipInput, DraftChrome, Field, Panel, Tools, type Suggest } from '../_ui/controls';
-import { takeImport } from '../_ui/resumeHandoff';
+import { AddButton, ImportBar, ChipInput, DraftChrome, Field, Panel, Tools, type Suggest } from '../_ui/controls';
 import { move, removeAt, replaceAt, useDraft } from '../_ui/useDraft';
 
 /** stack: every unique tech from Experience, offered as a starting point while the list is empty. */
@@ -15,19 +14,11 @@ export function SkillsEditor({ initial, stack }: { initial: SkillsDraft; stack: 
     setNote('Reading your resume…');
     const r = await importFromResume();
     if (!r.ok) return setNote(r.message);
-    addSkills(r.skills);
-  };
-  const addSkills = (skills: SkillGroupDraft[]) => {
     const have = new Set(d.draft.groups.map((g) => g.group.toLowerCase()));
-    const fresh = skills.filter((g) => !have.has(g.group.toLowerCase()));
+    const fresh = r.skills.filter((g) => !have.has(g.group.toLowerCase()));
     d.update(() => ({ groups: [...d.draft.groups, ...fresh] }));
     setNote(fresh.length ? `Added ${fresh.length} group${fresh.length === 1 ? '' : 's'} from your resume. Review, then save.` : 'Every group in your resume is already here.');
   };
-  useEffect(() => {
-    const got = takeImport('skills');
-    if (got) addSkills(got);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   const setRows = (groups: SkillGroupDraft[]) => d.update(() => ({ groups }));
   const row = (i: number, patch: Partial<SkillGroupDraft>) => setRows(replaceAt(rows, i, patch));
   // your own Experience stack first, then Stack Overflow's tag list (through /admin/api/skills)
@@ -50,6 +41,7 @@ export function SkillsEditor({ initial, stack }: { initial: SkillsDraft; stack: 
 
   return (
     <>
+      <ImportBar onClick={fromResume} note={note} />
       {rows.map((r, i) => (
         <section className="panel" key={i}>
           <div className="ed-h">
@@ -79,8 +71,6 @@ export function SkillsEditor({ initial, stack }: { initial: SkillsDraft; stack: 
         </Panel>
       ) : null}
       <AddButton onClick={() => setRows([...rows, { group: '', items: [] }])}>Add group</AddButton>
-      <AddButton onClick={fromResume}>Import from resume</AddButton>
-      {note ? <p className="hint">{note}</p> : null}
       <DraftChrome d={d} />
     </>
   );

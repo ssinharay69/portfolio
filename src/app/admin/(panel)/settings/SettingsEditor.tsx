@@ -2,7 +2,7 @@
 import { cx } from '@/lib/cx';
 import { useRef, useState, useTransition } from 'react';
 import { ExternalLink, FileText, Trash2, Upload } from 'lucide-react';
-import { importFromResume, removeResume, saveSwitches, uploadResume } from '@/lib/admin/actions';
+import { removeResume, saveSwitches, uploadResume } from '@/lib/admin/actions';
 import {
   RESUME_MAX_BYTES,
   switchesSchema,
@@ -11,8 +11,6 @@ import {
 } from '@/lib/admin/schemas';
 import { DraftChrome, Panel, Switch } from '../_ui/controls';
 import { useDraft } from '../_ui/useDraft';
-import { stashImport } from '../_ui/resumeHandoff';
-import Link from 'next/link';
 
 const kb = (n: number) =>
   n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`;
@@ -42,19 +40,6 @@ export function SettingsEditor({
   const [busy, start] = useTransition();
   const input = useRef<HTMLInputElement>(null);
 
-  const [found, setFound] = useState<{ skills: number; jobs: number; projects: number } | null>(null);
-  const [importNote, setImportNote] = useState<{ text: string; bad?: boolean } | null>(null);
-  const importAll = () => {
-    setFound(null);
-    setImportNote({ text: 'Reading your resume…' });
-    start(async () => {
-      const r = await importFromResume().catch(() => null);
-      if (!r || !r.ok) return setImportNote({ text: r ? r.message : 'Could not reach the server. Try again.', bad: true });
-      stashImport(r);
-      setFound({ skills: r.skills.length, jobs: r.jobs.length, projects: r.projects.length });
-      setImportNote({ text: 'Read. Nothing is saved yet: open each screen to review its draft, then save.' });
-    });
-  };
   const upload = (file: File | undefined) => {
     if (!file) return;
     if (file.size > RESUME_MAX_BYTES)
@@ -96,31 +81,6 @@ export function SettingsEditor({
 
   return (
     <>
-      <Panel
-        title="Import from resume"
-        sub="Reads the uploaded PDF and drafts Skills, Experience and Projects. Nothing is saved until you save each screen; items you already have are skipped."
-      >
-        <div className="row-between" style={{ justifyContent: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
-          <button type="button" className="btn btn-s" disabled={busy || !resume} onClick={importAll}>
-            Import from resume
-          </button>
-          {found ? (
-            <span className="hint" style={{ margin: 0 }}>
-              <Link href="/admin/skills">{found.skills} skill groups</Link> ·{' '}
-              <Link href="/admin/experience">{found.jobs} jobs</Link> ·{' '}
-              <Link href="/admin/projects">{found.projects} projects</Link>
-            </span>
-          ) : !resume ? (
-            <span className="hint" style={{ margin: 0 }}>Upload a resume below first.</span>
-          ) : null}
-        </div>
-        {importNote ? (
-          <p className={cx('hint', importNote.bad && 'bad')} role="status" style={{ margin: '10px 0 0' }}>
-            {importNote.text}
-          </p>
-        ) : null}
-      </Panel>
-
       <Panel
         title="Resume"
         sub={
