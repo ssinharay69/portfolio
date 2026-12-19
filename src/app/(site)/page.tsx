@@ -7,7 +7,7 @@ import { HeroCanvas } from './_site/HeroCanvas';
 import { HeroFlags, type Flag } from './_site/HeroFlags';
 import { ProjectList } from './_site/ProjectList';
 import type { TerminalCommand } from '@/lib/data/types';
-import { Description, Education, History, Skills } from './_site/Sections';
+import { Description, Education, History } from './_site/Sections';
 import { Terminal } from './_site/Terminal';
 import { Typed } from './_site/Typed';
 import { mailto } from './_site/format';
@@ -76,7 +76,6 @@ export default async function Home() {
       <main className="band">
         <Description settings={settings} results={results} />
         <History jobs={jobs} hasResume={settings.hasResume} />
-        <Skills groups={skills} />
         <Education degrees={degrees} />
 
         {featured.length > 0 ? (
