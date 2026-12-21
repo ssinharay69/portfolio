@@ -313,6 +313,9 @@ html.win-away, html.win-away body { overflow: hidden; }
 .shell-out .ok { color: var(--amber); }
 .shell-out .err { color: var(--err); }
 .shell-out .k { color: var(--amber); display: inline-block; min-width: 10ch; }
+.shell-out .skill-row { display: flex; align-items: baseline; }
+.shell-out .skill-row .k { flex: none; }
+.shell-out .skill-row .skill-items { min-width: 0; overflow-wrap: anywhere; }
 .shell-out code { font: inherit; color: var(--amber); }
 .shell-in { display: flex; gap: 1ch; align-items: baseline; padding: 4px 14px 12px; font-size: 14px; }
 .shell-field { position: relative; flex: 1; min-width: 0; display: flex; }
