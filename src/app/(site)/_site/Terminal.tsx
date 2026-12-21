@@ -202,7 +202,12 @@ export function Terminal({ email, socials, commands, skills, hasResume }: Props)
       },
       skills() {
         if (skills.length === 0) return void line(span('no skills added yet.', 'dim'));
-        skills.forEach((g) => line([span(g.group, 'k'), g.items.join(', ')]));
+        const w = Math.max(...skills.map((g) => g.group.length)) + 2;
+        skills.forEach((g) => {
+          const label = span(g.group, 'k');
+          label.style.minWidth = `${w}ch`;
+          line([label, span(g.items.join(', '), 'skill-items')], 'skill-row');
+        });
       },
       message() {
         flow = { step: 0, data: {} };
