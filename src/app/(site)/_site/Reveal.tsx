@@ -17,7 +17,7 @@ import { BELOW, RISE, arrive, enqueue } from './Typed';
  */
 
 const FADE = '.signoff > *';
-const DURATION = 800;
+const DURATION = 450;
 
 export function Reveal() {
   const pathname = usePathname();

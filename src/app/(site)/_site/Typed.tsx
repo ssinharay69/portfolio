@@ -27,11 +27,11 @@ type Job = { kind: Kind | 'fade'; chars: number; run: (delay: number, dur: numbe
  * type several times faster than short ones; overlapping lines and a backlog speed-up made
  * whole sections like Education look faster still.) Lines type one after another.
  */
-const CMD_MS = 70; // per character of a command
-const OUT_MS = 9; // per character of output
-const PAUSE = 380; // between a command and its output
-const GAP = 300; // between the last output line and the next command
-/** Below this share of the screen height counts as below the fold: those parts wait for their turn. Matches the observer's margin. */
+const CMD_MS = 32; // per character of a command
+const OUT_MS = 4; // per character of output
+const PAUSE = 140; // between a command and its output
+const GAP = 90; // between the last output line and the next command
+/** Below this share of the screen height counts as below the fold: those parts wait for their turn. The observer looks a little further (below, and everything above), so the whole page prepares ahead of the scroll. */
 export const BELOW = 0.88;
 /**
  * Row by row, not whole sections: a section such as History is taller than the screen, so
@@ -70,6 +70,8 @@ export function arrive(path: string) {
 let io: IntersectionObserver | null = null;
 let free = 0; // when the next output line may start
 let busy = 0; // when everything queued so far is typed
+/** The queue never runs more than this far ahead: after a jump down the page, content plays together instead of waiting its turn. */
+const MAX_WAIT = 500;
 
 /**
  * Phones scroll in quick flicks, so a whole screen can arrive at once: there everything types at
@@ -79,6 +81,9 @@ const touch = () => matchMedia('(pointer: coarse)').matches;
 
 function schedule(entries: IntersectionObserverEntry[]) {
   const now = performance.now();
+  // a jump (or a slow start) leaves a backlog: drop it so what is on screen is never held up by what is not
+  if (free > now + MAX_WAIT) free = now + MAX_WAIT;
+  if (busy > now + MAX_WAIT) busy = now + MAX_WAIT;
   const pace = touch() ? 0.5 : 1;
   entries
     .filter((e) => e.isIntersecting && jobs.has(e.target))
@@ -110,7 +115,7 @@ function schedule(entries: IntersectionObserverEntry[]) {
 
 /** Join the page's typing queue: `job.run` is called once, in page order, when it is this element's turn. */
 export function enqueue(el: Element, job: Job) {
-  io ??= new IntersectionObserver(schedule, { rootMargin: `0px 0px -${Math.round((1 - BELOW) * 100)}% 0px` });
+  io ??= new IntersectionObserver(schedule, { rootMargin: `10000px 0px 60% 0px` });
   jobs.set(el, job);
   io.observe(el);
   return () => {

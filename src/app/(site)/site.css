@@ -466,7 +466,7 @@ html.win-away, html.win-away body { overflow: hidden; }
 /* only what JS marked below the fold is hidden; without JS everything is plain text */
 .df [data-rv='rise'] { opacity: 0; transform: translateY(14px); }
 .df [data-rv='fade'] { opacity: 0; }
-.df [data-rv='in'] { transition: opacity .8s ease, transform .8s cubic-bezier(.2, .7, .2, 1); }
+.df [data-rv='in'] { transition: opacity .45s ease, transform .45s cubic-bezier(.2, .7, .2, 1); }
 /* text not typed yet keeps its place (same wrapping, no shift) and stays readable to screen readers */
 .ty-rest { color: transparent; -webkit-text-fill-color: transparent; text-decoration-color: transparent; }
 /* a label shows when the text it belongs to starts typing, not before: `feat:` with its message,
