@@ -270,8 +270,8 @@ html.win-away, html.win-away body { overflow: hidden; }
 .proj .acts { white-space: nowrap; display: flex; gap: 1.5ch; align-items: baseline; }
 .proj .priv { color: var(--dim); font-size: 13px; }
 .more { font: inherit; font-variation-settings: inherit; background: none; border: 0; padding: 0; color: var(--amber); cursor: pointer; }
-.more::before { content: '[+]'; }
-.more[aria-expanded="true"]::before { content: '[-]'; }
+button.more::before { content: '[+]'; }
+button.more[aria-expanded="true"]::before { content: '[-]'; }
 .more:hover, .more:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
 .pdesc { grid-column: 3 / 5; color: var(--text-2); max-width: 64ch; padding-top: 8px; }
 .pdesc[hidden] { display: none; }
