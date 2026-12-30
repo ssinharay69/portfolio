@@ -33,6 +33,8 @@ const UNITS = `.band h2, ${ROWS}, ${FADES}`;
 export const CHAR_MS = 7;
 /** How long a character takes to go from blur to sharp. Matches `ty-ink` in site.css. */
 export const INK_MS = 380;
+/** Things that open slide like a drawer (the terminal, job and project details). The easing is `--rv-ease` in site.css. */
+export const DRAWER = { duration: 600, easing: 'cubic-bezier(.2, .7, .2, 1)' };
 /** Between lines of one unit, and between units that enter together. */
 const STEP_MS = 50;
 const MAX_STAGGER = 300;

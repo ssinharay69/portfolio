@@ -233,7 +233,7 @@ html.win-away, html.win-away body { overflow: hidden; }
 .commit .msg b { color: var(--blue-lt); font-weight: 500; }
 .commit .toggle { grid-column: 3; grid-row: 1; color: var(--amber); white-space: nowrap; }
 .commit .toggle::before { content: '[+] details'; }
-.commit[open] .toggle::before { content: '[-] close'; }
+.commit[open]:not([data-closing]) .toggle::before { content: '[-] close'; }
 .commit summary:hover .toggle, .commit summary:focus-visible .toggle { text-decoration: underline; text-underline-offset: 4px; }
 .commit .body { padding: 2px 0 14px calc(19ch + 1.5ch); }
 .commit .body ul { margin: 0 0 8px; padding: 0; list-style: none; color: var(--text-2); }
@@ -385,7 +385,7 @@ html.win-away, html.win-away body { overflow: hidden; }
 /* Narrow phones: the history toggle loses its word so it never runs into the dates. */
 @media (max-width: 400px) {
   .commit .toggle::before { content: '[+]'; }
-  .commit[open] .toggle::before { content: '[-]'; }
+  .commit[open]:not([data-closing]) .toggle::before { content: '[-]'; }
 }
 @media (prefers-reduced-motion: reduce) { .tcaret { animation: none; } .caret { transition: none; } }
 

@@ -1,5 +1,6 @@
 import type { Degree, Job, ResultItem, SiteSettings } from '@/lib/data';
 import { CountUp } from './CountUp';
+import { JobDrawer } from './JobDrawer';
 import { Typed } from './Typed';
 import { jobDates } from './format';
 
@@ -35,7 +36,7 @@ export function Description({ settings, results }: { settings: SiteSettings; res
   );
 }
 
-/** Native <details>: opens and closes with no JavaScript at all. */
+/** Each job opens to its details (JobDrawer.tsx). */
 export function History({ jobs, hasResume }: { jobs: Job[]; hasResume: boolean }) {
   if (jobs.length === 0) return null;
   return (
@@ -45,7 +46,7 @@ export function History({ jobs, hasResume }: { jobs: Job[]; hasResume: boolean }
       </h2>
       <div className="ind">
         {jobs.map((j) => (
-          <details className="commit" key={j.id}>
+          <JobDrawer key={j.id}>
             <summary>
               <span className="node" aria-hidden="true">
                 *
@@ -92,7 +93,7 @@ export function History({ jobs, hasResume }: { jobs: Job[]; hasResume: boolean }
               ) : null}
               {j.tech.length > 0 ? <p className="stack">{j.tech.join(', ')}</p> : null}
             </div>
-          </details>
+          </JobDrawer>
         ))}
         {hasResume ? (
           <p className="resume">

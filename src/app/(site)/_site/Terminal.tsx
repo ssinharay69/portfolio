@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SkillGroup, SocialLink, TerminalCommand } from '@/lib/data/types';
 import { bareUrl, mailto } from './format';
-import { onEnter, willPlay } from './motion';
+import { DRAWER, onEnter, willPlay } from './motion';
 import { tokenizeStored } from './text';
 
 type Props = {
@@ -15,8 +15,6 @@ type Props = {
 
 const PS1 = 'visitor@devfolio:~$';
 
-/** The window slides open and closed like a drawer, on the page's one easing (`--rv-ease` in site.css). */
-const DRAWER = { duration: 600, easing: 'cubic-bezier(.2, .7, .2, 1)' };
 /** On scroll it opens once some of its space is above this share of the screen, so the drop is seen, not missed. */
 const OPEN_AT = 0.65;
 
