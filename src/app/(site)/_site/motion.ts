@@ -33,8 +33,12 @@ const UNITS = `.band h2, ${ROWS}, ${FADES}`;
 export const CHAR_MS = 7;
 /** How long a character takes to go from blur to sharp. Matches `ty-ink` in site.css. */
 export const INK_MS = 380;
-/** Things that open slide like a drawer (the terminal, job and project details). The easing is `--rv-ease` in site.css. */
-export const DRAWER = { duration: 600, easing: 'cubic-bezier(.2, .7, .2, 1)' };
+/**
+ * Things that open slide like a drawer (the terminal, job and project details): a soft start and a
+ * soft landing, longer for a taller drawer. The page's own easing is too quick off the mark here:
+ * it covers most of the height in the first moments, so a tall drawer seems to appear at once.
+ */
+export const drawerTiming = (px: number) => ({ duration: Math.min(450 + px, 1000), easing: 'cubic-bezier(.6, 0, .2, 1)' });
 /** Between lines of one unit, and between units that enter together. */
 const STEP_MS = 50;
 const MAX_STAGGER = 300;

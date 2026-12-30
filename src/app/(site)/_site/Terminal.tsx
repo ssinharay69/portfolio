@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SkillGroup, SocialLink, TerminalCommand } from '@/lib/data/types';
 import { bareUrl, mailto } from './format';
-import { DRAWER, onEnter, willPlay } from './motion';
+import { drawerTiming, onEnter, willPlay } from './motion';
 import { tokenizeStored } from './text';
 
 type Props = {
@@ -17,6 +17,9 @@ const PS1 = 'visitor@devfolio:~$';
 
 /** On scroll it opens once some of its space is above this share of the screen, so the drop is seen, not missed. */
 const OPEN_AT = 0.65;
+/** That first opening: how long it rests minimised, so it is seen shut, and how long it takes to drop. */
+const REST_MS = 350;
+const DROP_MS = 1300;
 
 /** Whether the visitor minimised it, kept while they move around the site. A new visit starts with the scroll-in opening. */
 let minimised = false;
@@ -348,7 +351,18 @@ export function Terminal({ email, socials, commands, skills, hasResume }: Props)
       held = px;
       box.style.marginBottom = px ? `${px}px` : '';
     };
-    const slide = (min: boolean) => {
+    /** The window's text sharpens line by line behind the opening edge (`ty-ink` in site.css). */
+    const ink = (on: boolean, ms = 0) => {
+      const lines = [...body.querySelectorAll<HTMLElement>('.shell-out p, .shell-in .ps1, .chips button')];
+      const top = body.getBoundingClientRect().top;
+      const h = body.offsetHeight || 1;
+      lines.forEach((l) => {
+        l.classList.toggle('ty-ch', on);
+        const at = (l.getBoundingClientRect().top - top) / h;
+        l.style.animationDelay = on ? `${Math.round(ms * (0.25 + 0.4 * Math.min(1, Math.max(0, at))))}ms` : '';
+      });
+    };
+    const slide = (min: boolean, ms?: number) => {
       const from = body.hidden ? 0 : body.getBoundingClientRect().height;
       slides.forEach((s) => s.cancel());
       slides = [];
@@ -364,13 +378,18 @@ export function Terminal({ email, socials, commands, skills, hasResume }: Props)
         return;
       }
       const to = min ? 0 : full;
-      const move = body.animate(
-        { height: [`${from}px`, `${to}px`], overflow: ['hidden', 'hidden'] },
-        DRAWER
-      );
+      const timing = drawerTiming(full);
+      if (ms) timing.duration = ms;
+      ink(!min && from === 0, timing.duration);
+      body.style.overflow = 'hidden';
+      const move = body.animate({ height: [`${from}px`, `${to}px`] }, timing);
       slides = [move];
-      if (keep) slides.push(box.animate({ marginBottom: [`${full - from}px`, '0px'] }, DRAWER));
-      move.onfinish = () => (body.hidden = min);
+      if (keep) slides.push(box.animate({ marginBottom: [`${full - from}px`, '0px'] }, timing));
+      move.onfinish = () => {
+        body.style.overflow = '';
+        body.hidden = min;
+        setTimeout(() => ink(false), 400); // the last lines are still sharpening
+      };
     };
     const setMin = (min: boolean) => {
       minimised = min;
@@ -392,12 +411,12 @@ export function Terminal({ email, socials, commands, skills, hasResume }: Props)
       stopEnter = onEnter(box, (delay) => {
         enterTimer = window.setTimeout(() => {
           box.dataset.rv = 'in';
-          enterTimer = window.setTimeout(() => delete box.dataset.rv, 900);
+          window.setTimeout(() => delete box.dataset.rv, 900);
           opener = new IntersectionObserver(
             (entries) => {
               if (!entries.some((e) => e.isIntersecting)) return;
               opener?.disconnect();
-              if (held) slide(false);
+              enterTimer = window.setTimeout(() => held && slide(false, DROP_MS), REST_MS);
             },
             { rootMargin: `0px 0px -${Math.round((1 - OPEN_AT) * 100)}% 0px` }
           );
@@ -486,6 +505,7 @@ export function Terminal({ email, socials, commands, skills, hasResume }: Props)
       clearTimeout(enterTimer);
       slides.forEach((s) => s.cancel());
       hold(0);
+      body.style.overflow = '';
       delete box.dataset.rv;
       box.classList.remove('min');
       body.hidden = false;

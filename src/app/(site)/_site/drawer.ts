@@ -1,4 +1,4 @@
-import { DRAWER } from './motion';
+import { drawerTiming } from './motion';
 
 const running = new WeakMap<HTMLElement, Animation>();
 
@@ -32,10 +32,12 @@ export function slide(el: HTMLElement, open: boolean, done: () => void) {
     });
   }
 
-  const move = el.animate([{ ...from, overflow: 'hidden' }, { ...to, overflow: 'hidden' }], DRAWER);
+  el.style.overflow = 'hidden'; // not a keyframe: Safari may not animate it
+  const move = el.animate([from, to], drawerTiming(parseFloat(full.height)));
   running.set(el, move);
   move.onfinish = () => {
     running.delete(el);
+    el.style.overflow = '';
     if (!open) clean();
     done();
   };
