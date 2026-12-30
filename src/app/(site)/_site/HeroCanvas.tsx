@@ -12,6 +12,7 @@ import { cssRgb, onThemeChange } from './themeColor';
  *    tinted green to blue, and pushes characters away from the pointer.
  *
  * Light: one key light from the upper right, so front and sides differ, with strokes shadowing each other.
+ * Depth: folds and whatever lies behind a nearer stroke are darker, further parts dim, lit outward edges lift a little.
  * Shading: a filmic tone curve spreads light over the whole character ramp; the side facing away
  * is still drawn (sparse dots), a soft dot shadow falls down-right, and colour follows light
  * (green highlights → blue shade, like the dot field). On the light theme density is reversed,
@@ -35,6 +36,9 @@ const SCATTER = 120; // pointer push radius, CSS px
 const REVEAL_MS = 4200; // intro: from the first character setting off to the last one landing
 const BORDER = '1.1'; // width of the dark border between overlapping strokes, in character widths
 const KEY = 4.7; // key light strength
+const FOLD = '.8'; // how much darker folds get, 0..1
+const GLOW = '.35'; // how much brighter lit outward edges get
+const DEEP = '.5'; // how much darker the furthest parts get, 0..1
 const TURN = 0.32; // average turning speed, rad/s (a full turn takes about 20 s)
 /** Shapes the turn: about a fifth of the average speed facing the visitor, fastest side-on, near average at the back. */
 const ease = (x: number) => x - 0.35 * Math.sin(x) - 0.225 * Math.sin(2 * x);
@@ -142,7 +146,10 @@ export function HeroCanvas({ label }: { label: string }) {
         uniforms: { reach },
         vertexShader: 'varying float d; void main(){ vec4 v = modelViewMatrix * vec4(position, 1.); d = -v.z; gl_Position = projectionMatrix * v; }',
         fragmentShader: `uniform float reach; varying float d;
-          void main(){ gl_FragColor = vec4(clamp(.5 + (${CAM_Z}. - d) / (2. * reach), 0., 1.), 0., 0., 1.); }`,
+          void main(){
+            float x = clamp(.5 + (${CAM_Z}. - d) / (2. * reach), 0., 1.) * 255.;
+            gl_FragColor = vec4(floor(x) / 255., fract(x), 0., 1.); // green: the finer steps, for the folds
+          }`,
       });
       /** Fit the shadow camera tightly around the mark, so its shadows stay sharp. */
       const fitShadow = () => {
@@ -217,9 +224,11 @@ export function HeroCanvas({ label }: { label: string }) {
       /* ---------- the ASCII pass ---------- */
       let target = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
       let near = new THREE.WebGLRenderTarget(1, 1); // distance and coverage per pixel, for the outline and the dark border
+      let deep = new THREE.WebGLRenderTarget(1, 1); // the same, one exact value per character, for the folds
       const uniforms = {
         tScene: { value: target.texture },
         tNear: { value: near.texture },
+        tDeep: { value: deep.texture },
         tAtlas: { value: atlas },
         grid: { value: new THREE.Vector2(1, 1) }, // cols, rows
         cell: { value: new THREE.Vector2(CW, CH) },
@@ -244,11 +253,12 @@ export function HeroCanvas({ label }: { label: string }) {
       };
       // shared by the two shaders below: which character a cell shows, and how it is drawn
       const cells = `
-            uniform sampler2D tScene; uniform sampler2D tNear; uniform sampler2D tAtlas;
+            uniform sampler2D tScene; uniform sampler2D tNear; uniform sampler2D tDeep; uniform sampler2D tAtlas;
             uniform vec2 grid; uniform vec2 cell; uniform vec2 size; uniform float dpr;
             uniform vec2 ptr; uniform float pull; uniform float paper; uniform float lift; uniform vec3 bg; uniform float reveal;
             const float NC = ${CHARS.length}.0; const float NT = ${TINTS}.0;
             const float R = ${SCATTER}.0;
+            const float FOLD = ${FOLD}; const float GLOW = ${GLOW}; const float DEEP = ${DEEP};
             #define PUSH (${PUSH} * cell.x)
             const vec2 SHADOW = vec2(2., 1.); // drop shadow offset, in cells (right, down)
 
@@ -284,6 +294,28 @@ export function HeroCanvas({ label }: { label: string }) {
               }
               return s.y * (1. - smoothstep(.07, .13, n - s.x));
             }
+            // the mark at the middle of cell c: x = nearness, y = 1 when the mark is there
+            vec2 deep(vec2 c) {
+              vec4 s = texture2D(tDeep, vec2((c.x + .5) / grid.x, 1. - (c.y + .5) / grid.y));
+              return vec2(s.r + s.g / 255., s.a);
+            }
+            // how the surface bends at cell c: > 0 in a fold or beside a nearer stroke, < 0 along an outward edge, 0 on a flat face
+            float bend(vec2 c) {
+              vec2 s = deep(c);
+              if (s.y < .5) return 0.;
+              float sum = 0.; float n = 0.;
+              for (int i = 0; i < 12; i++) { // four directions, one to three characters out
+                float a = mod(float(i), 4.) * .7854;
+                vec2 v = floor(vec2(cos(a) * 1.7, sin(a)) * (1. + floor(float(i) / 4.)) + .5);
+                vec2 u = deep(c + v); vec2 w = deep(c - v);
+                if (u.y < .5 || w.y < .5) continue; // past the outline: nothing to compare with
+                // on a flat face the two sides average out to the middle, whatever its angle
+                float d = (u.x + w.x) * .5 - s.x;
+                sum += d < -.06 ? 0. : min(d, .12); // a big drop is a stroke further back, not an edge
+                n += 1.;
+              }
+              return n > 0. ? sum / n : 0.;
+            }
             // the mark's light in cell c; a cell the outline only clips takes it from the neighbour it belongs to
             vec4 lit(vec2 c) {
               vec4 s = scene(c);
@@ -315,7 +347,12 @@ export function HeroCanvas({ label }: { label: string }) {
               }
               float keep = kept(home);
               if (keep <= 0.) return vec4(0.);
-              float b = tone(dot(s.rgb, vec3(.3, .59, .11)));     // 0 shade .. 1 highlight
+              float l = dot(s.rgb, vec3(.3, .59, .11));
+              float f = bend(c);
+              l *= 1. - FOLD * smoothstep(.002, .03, f);                       // folds, and what lies right behind a nearer stroke, sink into shade
+              l *= 1. + GLOW * smoothstep(.003, .02, -f) * smoothstep(.1, .5, l); // outward edges that face the light lift a little
+              l *= mix(1. - DEEP, 1., smoothstep(.05, .5, deep(c).x + step(deep(c).y, .5))); // and so does what is further back
+              float b = tone(l);     // 0 shade .. 1 highlight
               // light theme: shade is dense, capped below '%' '@', which turn into blots on paper
               float dens = mix(b, (1. - b) * .78, paper);
               float lo = 1. + lift;                                  // at least '.' (':' when lifted, so the shaded side stays visible)
@@ -455,6 +492,9 @@ export function HeroCanvas({ label }: { label: string }) {
         near.dispose();
         near = new THREE.WebGLRenderTarget(Math.ceil(r.width * dpr), Math.ceil(r.height * dpr), { samples: 4 });
         uniforms.tNear.value = near.texture;
+        deep.dispose();
+        deep = new THREE.WebGLRenderTarget(cols, rows, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+        uniforms.tDeep.value = deep.texture;
         uniforms.grid.value.set(cols, rows);
         setSwarm(cols * rows);
         uniforms.size.value.set(r.width, r.height);
@@ -496,6 +536,9 @@ export function HeroCanvas({ label }: { label: string }) {
         renderer.clear();
         scene.overrideMaterial = distance;
         renderer.shadowMap.autoUpdate = false; // the shadows are already up to date
+        renderer.render(scene, camera);
+        renderer.setRenderTarget(deep);
+        renderer.clear();
         renderer.render(scene, camera);
         renderer.shadowMap.autoUpdate = true;
         scene.overrideMaterial = null;
@@ -605,6 +648,7 @@ export function HeroCanvas({ label }: { label: string }) {
         vis.disconnect();
         target.dispose();
         near.dispose();
+        deep.dispose();
         distance.dispose();
         atlas.dispose();
         swarm.geometry.dispose();
