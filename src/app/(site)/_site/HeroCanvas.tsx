@@ -27,9 +27,9 @@ import { cssRgb, onThemeChange } from './themeColor';
  * - Reduced motion: one still frame; the light follows the pointer but nothing animates.
  * - Off screen or tab hidden: nothing renders.
  */
-// darkest → brightest: 18 characters, ordered by how much ink each one has in the site font.
+// darkest → brightest: 12 characters, ordered by how much ink each one has in the site font.
 // No '-' or '=': on side walls they lined up into stripes.
-const CHARS = " .':;!+*vxcoaXwS#&8";
+const CHARS = ' :;+*cxoaX%S#';
 const TINTS = 8;
 const CAM_Z = 14; // camera distance, world units
 const PITCH = 0.28; // how far the camera looks down, radians
@@ -38,7 +38,7 @@ const CELL = { wide: [7, 12], narrow: [5, 9] } as const;
 const NARROW = 640; // px, same breakpoint as site.css
 const SCATTER = 120; // pointer push radius, CSS px
 const REVEAL_MS = 3600; // intro: how long the mark takes to materialise
-const GRAIN = 0.16; // how much a character's brightness may stray from its face's
+const GRAIN = 0.1; // how much a character's brightness may stray from its face's
 const TURN = 0.28; // average turning speed, rad/s (a full turn takes about 22 s)
 const POSE = -0.55; // the angle the turn starts from, and the still pose for reduced motion
 const FAR = 44; // intro: characters that fly in from across the picture
@@ -264,6 +264,10 @@ export function HeroCanvas({ label }: { label: string }) {
               if (c.x < 0. || c.y < 0. || c.x >= grid.x || c.y >= grid.y) return vec4(0.);
               return texture2D(tScene, vec2((c.x + .5) / grid.x, 1. - (c.y + .5) / grid.y));
             }
+            // is another stroke right next to cell c clearly nearer than it?
+            bool behind(vec2 c, float a) {
+              return max(max(scene(c + vec2(1., 0.)).a, scene(c - vec2(1., 0.)).a), max(scene(c + vec2(0., 1.)).a, scene(c - vec2(0., 1.)).a)) - a > .05;
+            }
             vec4 ink(float ci, float ti, vec2 local, float a) {
               vec4 g = texture2D(tAtlas, vec2((ci + local.x) / NC, (ti + local.y) / NT));
               a *= g.a;
@@ -292,12 +296,16 @@ export function HeroCanvas({ label }: { label: string }) {
               float k = born(c);
               if (k <= 0.) return vec4(0.);
               if (s.a < .5) return vec4(0.);
+              // the dark seam: a character right behind a nearer stroke is left out, so overlapping strokes stay apart
+              if (behind(c, s.a)) return vec4(0.);
               float near = (s.a - .55) / .45;
-              float b = clamp(s.r, 0., 1.) * mix(.6, 1., near);   // 0 shade .. 1 highlight, further = dimmer
+              // Stretch the contrast so the lit faces reach '#' and the shaded ones drop well below them.
+              // Distance only dims a little: a face keeps one tone from end to end.
+              float b = smoothstep(.02, .96, s.r) * mix(.82, 1., near);   // 0 shade .. 1 highlight
               b = clamp(b + (hash(c * 1.7 + 2.9) - .5) * ${GRAIN}, 0., 1.); // grain, fixed per cell so it never flickers
               // light theme: shade is dense, lit faces sparse
-              float dens = mix(b, .2 + (1. - b) * .75, paper);
-              float lo = 1. + lift * 2.;                                // at least '.' (':' when lifted, so the shaded side stays visible)
+              float dens = mix(b, .2 + (1. - b) * .8, paper);
+              const float lo = 1.;                                 // never blank: the ramp starts at ':', so the shaded side keeps its outline
               float ci = clamp(lo + floor(dens * (NC - lo)), lo, NC - 1.);
               // still arriving: flicker through random characters, then lock onto the real one
               if (k < .85) ci = clamp(lo + floor(hash(c + floor(tm * 16.)) * (NC - lo)), lo, NC - 1.);
@@ -441,7 +449,7 @@ export function HeroCanvas({ label }: { label: string }) {
           // slow around the front and the back, several times faster side-on
           const turn = (x: number) => x - 0.4 * Math.sin(2 * x);
           mesh.rotation.set(Math.sin(a * 1.2) * 0.06, turn(POSE + a), 0);
-          light.position.set(6 + lx * 3, 8 + ly * 3, 11);
+          light.position.set(6 + lx * 2, 8 + ly * 2, 11);
         }
         uniforms.ptr.value.set(spx, spy);
         uniforms.pull.value = pull;
