@@ -260,7 +260,7 @@ export function HeroCanvas({ label }: { label: string }) {
                 float sh = scene(floor(c - SHADOW * .5 + .5)).a + .8 * scene(c - SHADOW).a + .5 * scene(floor(c - SHADOW * 1.5 + .5)).a;
                 sh /= 2.3;
                 if (sh * (.55 + .9 * hash(c * 1.3 + 4.1)) < .3) return vec4(0.);
-                float sc = 1. + floor(clamp(sh, 0., 1.) * 3.5); // . ' ` ,
+                float sc = 1. + floor(clamp(sh, 0., 1.) * 3.5); // the lightest specks
                 return ink(sc, NT - 1., local, mix(mix(.34, .42, paper), .22, lift) * k); // fainter when lifted, so the silhouette stays clear
               }
               float b = tone(dot(s.rgb, vec3(.3, .59, .11)));     // 0 shade .. 1 highlight
