@@ -4,7 +4,7 @@ import { mailto } from './format';
 import { LocalTime } from './LocalTime';
 import { NowPlaying } from './NowPlaying';
 import { ScrollPos } from './ScrollPos';
-import { Typed } from './Typed';
+import { SignOffTyped } from './SignOffTyped';
 import { WindowLights } from './WindowLights';
 import { ThemeToggle } from '@/lib/theme/ThemeToggle';
 
@@ -35,11 +35,11 @@ export function SignOff({ settings }: { settings: SiteSettings }) {
     <footer className="signoff">
       {settings.footerLine ? (
         <p className="lbl">
-          <Typed text={`// ${settings.footerLine}`} />
+          <SignOffTyped text={`// ${settings.footerLine}`} />
         </p>
       ) : null}
       <a className="big" href={mailto(settings.email)} aria-label={`Email ${first}`}>
-        <span className="ps1">$</span> <Typed kind="cmd" text={`mail ${first.toLowerCase()}`} />
+        <span className="ps1">$</span> <SignOffTyped kind="cmd" text={`mail ${first.toLowerCase()}`} />
         <i className="cur" aria-hidden="true" />
       </a>
       <div className="row">

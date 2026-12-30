@@ -1,6 +1,7 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ProjectItem, ProjectKind } from '@/lib/data/types';
+import { slide } from './drawer';
 import { Typed } from './Typed';
 
 type Filter = 'all' | ProjectKind;
@@ -10,6 +11,22 @@ function rowHint(p: ProjectItem) {
   if (p.liveUrl) return 'opens the live site';
   if (p.codeUrl) return 'opens the code';
   return p.kind === 'work' ? 'client work: details only' : 'no live link: details only';
+}
+
+/** A project's description: slides open and shut once its [+] is clicked; the first collapse after hydration is instant. */
+function Details({ id, open, clicked, children }: { id: string; open: boolean; clicked: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !clicked) return;
+    el.hidden = false; // React has just hidden it: keep it until the drawer is shut
+    slide(el, open, () => (el.hidden = !open));
+  }, [open, clicked]);
+  return (
+    <div className="pdesc" id={id} ref={ref} hidden={!open}>
+      {children}
+    </div>
+  );
 }
 
 /**
@@ -122,10 +139,10 @@ export function ProjectList({ projects, withFilters = false, wide = false }: { p
                   />
                 ) : null}
               </span>
-              <div className="pdesc" id={`pd-${p.id}`} hidden={!isOpen}>
+              <Details id={`pd-${p.id}`} open={isOpen} clicked={p.id in open}>
                 {p.description}
                 {p.tech.length > 0 ? <span className="stack">{p.tech.join(', ')}</span> : null}
-              </div>
+              </Details>
             </div>
           );
         })}

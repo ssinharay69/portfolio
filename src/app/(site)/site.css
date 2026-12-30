@@ -233,7 +233,7 @@ html.win-away, html.win-away body { overflow: hidden; }
 .commit .msg b { color: var(--blue-lt); font-weight: 500; }
 .commit .toggle { grid-column: 3; grid-row: 1; color: var(--amber); white-space: nowrap; }
 .commit .toggle::before { content: '[+] details'; }
-.commit[open] .toggle::before { content: '[-] close'; }
+.commit[open]:not([data-closing]) .toggle::before { content: '[-] close'; }
 .commit summary:hover .toggle, .commit summary:focus-visible .toggle { text-decoration: underline; text-underline-offset: 4px; }
 .commit .body { padding: 2px 0 14px calc(19ch + 1.5ch); }
 .commit .body ul { margin: 0 0 8px; padding: 0; list-style: none; color: var(--text-2); }
@@ -270,8 +270,8 @@ html.win-away, html.win-away body { overflow: hidden; }
 .proj .acts { white-space: nowrap; display: flex; gap: 1.5ch; align-items: baseline; }
 .proj .priv { color: var(--dim); font-size: 13px; }
 .more { font: inherit; font-variation-settings: inherit; background: none; border: 0; padding: 0; color: var(--amber); cursor: pointer; }
-.more::before { content: '[+]'; }
-.more[aria-expanded="true"]::before { content: '[-]'; }
+button.more::before { content: '[+]'; }
+button.more[aria-expanded="true"]::before { content: '[-]'; }
 .more:hover, .more:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
 .pdesc { grid-column: 3 / 5; color: var(--text-2); max-width: 64ch; padding-top: 8px; }
 .pdesc[hidden] { display: none; }
@@ -385,13 +385,16 @@ html.win-away, html.win-away body { overflow: hidden; }
 /* Narrow phones: the history toggle loses its word so it never runs into the dates. */
 @media (max-width: 400px) {
   .commit .toggle::before { content: '[+]'; }
-  .commit[open] .toggle::before { content: '[-]'; }
+  .commit[open]:not([data-closing]) .toggle::before { content: '[-]'; }
 }
 @media (prefers-reduced-motion: reduce) { .tcaret { animation: none; } .caret { transition: none; } }
 
 @media (max-width: 640px) {
   .ind, .df dd { padding-left: 0; margin-left: 0; }
-  .stage { height: 62vh; }
+  /* the hero is the whole first screen: what the header (50px) leaves, with the text clear of the
+     status bar (32px). svh: the height with the browser's own bars showing, as on arrival */
+  .stage { height: max(calc(100vh - 50px), 400px); height: max(calc(100svh - 50px), 400px); }
+  .stage .over { bottom: 56px; }
   .field-canvas { background-size: 11px 15px; } /* CharField's narrow cell */
   .df { --dot: rgba(245, 245, 245, .055); } /* dark: the finer grid is busier, so each dot is fainter (light theme overrides) */
   .hint { display: none; }
@@ -462,25 +465,55 @@ html.win-away, html.win-away body { overflow: hidden; }
 .nf-links a { min-width: 14ch; font-weight: 500; }
 .nf-links span { color: var(--dim); }
 
-/* ---------- scroll-in: sections fade in (Reveal.tsx), text types itself in (Typed.tsx) ---------- */
-/* only what JS marked below the fold is hidden; without JS everything is plain text */
+/* ---------- scroll-in: when it plays is in motion.ts, rows are marked by Reveal.tsx, text by Typed.tsx ---------- */
+/* only what JS marked below the screen is hidden; without JS everything is plain text. One easing throughout. */
+.df { --rv-ease: cubic-bezier(.2, .7, .2, 1); }
 .df [data-rv='rise'] { opacity: 0; transform: translateY(14px); }
 .df [data-rv='fade'] { opacity: 0; }
-.df [data-rv='in'] { transition: opacity .8s ease, transform .8s cubic-bezier(.2, .7, .2, 1); }
-/* text not typed yet keeps its place (same wrapping, no shift) and stays readable to screen readers */
-.ty-rest { color: transparent; -webkit-text-fill-color: transparent; text-decoration-color: transparent; }
-/* a label shows when the text it belongs to starts typing, not before: `feat:` with its message,
-   `was 1.88s` with its number, the years with their school, `$` with `mail <name>` */
+.df [data-rv='in'] { transition: opacity .38s var(--rv-ease), transform .6s var(--rv-ease); }
+
+/* text: each character goes from a sideways smear to sharp. Shadows, not filter: they work on
+   inline text without a layer per character, and never change where a line wraps */
+.ty-ch { animation: ty-ink .38s var(--rv-ease) backwards; }
+@keyframes ty-ink {
+  0% { -webkit-text-fill-color: transparent; text-shadow: .9em 0 .5em transparent, .45em 0 .3em transparent; }
+  35% { -webkit-text-fill-color: transparent; text-shadow: .4em 0 .32em color-mix(in srgb, currentcolor 45%, transparent), .16em 0 .18em color-mix(in srgb, currentcolor 70%, transparent); }
+  100% { -webkit-text-fill-color: currentcolor; text-shadow: 0 0 0 transparent, 0 0 0 transparent; }
+}
+/* text not written yet keeps its place and stays readable to screen readers */
+[data-ty='wait'] { -webkit-text-fill-color: transparent; text-decoration-color: transparent; }
+/* a label arrives with the text it belongs to: `feat:` with its message, `was 1.88s` with its
+   number, the years with their school */
+.msg > b, .metric > s, dt > span { transition: opacity .38s var(--rv-ease); }
 .msg:has(> [data-ty='wait']) > b,
 .metric:has(> [data-ty='wait']) > s,
-dt:has(> [data-ty='wait']) > span,
+dt:has(> [data-ty='wait']) > span:not([data-ty]) { opacity: 0; }
+
+/* the sign-off keeps its letter-by-letter typing (SignOffTyped.tsx): a slower fade, and a block
+   caret that rides the typing point without taking any width */
+.df .signoff > [data-rv='in'] { transition: opacity .8s ease; }
+.ty-rest { color: transparent; -webkit-text-fill-color: transparent; text-decoration-color: transparent; }
 .big:has(> [data-ty='wait']) > .ps1 { visibility: hidden; }
-/* the block caret rides the typing point without taking any width */
 .ty-caret { position: relative; display: inline-block; width: 0; height: 1em; vertical-align: -0.12em; }
 .ty-caret::after { content: ''; position: absolute; left: 0; top: -0.04em; width: .6em; height: 1.08em; background: var(--amber); pointer-events: none; }
+
+/* History: the line drops from one job to the next, then that job slides open from under it.
+   Clipped, not resized, so the page below never moves. The clip reaches left to take in the `*` */
+.commit[data-rv='drawer'] summary { clip-path: inset(0 -1ch 100% -4ch); transform: translateY(-18px); }
+.commit[data-rv='open'] summary { clip-path: inset(0 -1ch 0 -4ch); transition: clip-path .6s var(--rv-ease), transform .6s var(--rv-ease); }
+/* clipping makes the summary the `*`'s frame of reference: put it back where it was (.commit's padding, the summary's) */
+.commit[data-rv='drawer'] .node, .commit[data-rv='open'] .node { left: -3ch; top: 10px; }
+.commit[data-line]::before { transform-origin: top; }
+.commit[data-line='wait']::before { transform: scaleY(0); }
+.commit[data-line='drop']::before { animation: cm-line .24s cubic-bezier(.5, 0, .3, 1) backwards, cm-cool .7s .24s ease-out backwards; }
+@keyframes cm-line { from { transform: scaleY(0); border-color: var(--blue-lt); } to { transform: none; border-color: var(--blue-lt); } }
+@keyframes cm-cool { from { border-color: var(--blue-lt); } }
+
 @media (prefers-reduced-motion: reduce) {
-  .df [data-rv] { opacity: 1 !important; transform: none !important; transition: none; }
-  .ty-rest { color: inherit; -webkit-text-fill-color: currentColor; }
+  .df [data-rv], .df [data-rv] summary { opacity: 1 !important; transform: none !important; clip-path: none !important; transition: none; }
+  .df .commit[data-line]::before { transform: none; animation: none; }
+  .ty-ch { animation: none; }
+  [data-ty='wait'], .ty-rest { color: inherit; -webkit-text-fill-color: currentcolor; }
   .ty-caret { display: none; }
 }
 
