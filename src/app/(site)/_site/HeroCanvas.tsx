@@ -34,6 +34,7 @@ const CELL = { wide: [7, 12], narrow: [5, 9] } as const;
 const NARROW = 640; // px, same breakpoint as site.css
 const SCATTER = 120; // pointer push radius, CSS px
 const REVEAL_MS = 3600; // intro: how long the mark takes to materialise
+const BORDER = '1.1'; // width of the dark border between overlapping strokes, in character widths
 const KEY = 4.7; // key light strength
 const TURN = 0.32; // average turning speed, rad/s (a full turn takes about 20 s)
 /** Shapes the turn: about a fifth of the average speed facing the visitor, fastest side-on, near average at the back. */
@@ -134,7 +135,17 @@ export function HeroCanvas({ label }: { label: string }) {
       let mesh: InstanceType<typeof THREE.Mesh> | null = null;
       let markW = 1;
       let markH = 1;
-      const reach = { value: 1 }; // half the mark's width, world units: scales the distance above
+      /*
+       * The dark border between overlapping strokes is cut at pixel level, not per character, so it runs smoothly
+       * along the strokes' real edges. It needs the distance of every pixel: this material draws just that.
+       */
+      const reach = { value: 1 }; // half the mark's width, world units
+      const distance = new THREE.ShaderMaterial({
+        uniforms: { reach },
+        vertexShader: 'varying float d; void main(){ vec4 v = modelViewMatrix * vec4(position, 1.); d = -v.z; gl_Position = projectionMatrix * v; }',
+        fragmentShader: `uniform float reach; varying float d;
+          void main(){ gl_FragColor = vec4(clamp(.5 + (${CAM_Z}. - d) / (2. * reach), 0., 1.), 0., 0., 1.); }`,
+      });
       /** Fit the shadow camera tightly around the mark, so its shadows stay sharp. */
       const fitShadow = () => {
         if (!mesh) return;
@@ -207,8 +218,10 @@ export function HeroCanvas({ label }: { label: string }) {
 
       /* ---------- the ASCII pass ---------- */
       let target = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+      let near = new THREE.WebGLRenderTarget(1, 1); // distance per pixel, for the dark border
       const uniforms = {
         tScene: { value: target.texture },
+        tNear: { value: near.texture },
         tAtlas: { value: atlas },
         grid: { value: new THREE.Vector2(1, 1) }, // cols, rows
         cell: { value: new THREE.Vector2(CW, CH) },
@@ -243,7 +256,7 @@ export function HeroCanvas({ label }: { label: string }) {
           depthWrite: false,
           vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
           fragmentShader: `
-            uniform sampler2D tScene; uniform sampler2D tAtlas;
+            uniform sampler2D tScene; uniform sampler2D tNear; uniform sampler2D tAtlas;
             uniform vec2 grid; uniform vec2 cell; uniform vec2 size; uniform float dpr;
             uniform vec2 ptr; uniform float pull; uniform float paper; uniform float lift; uniform vec3 bg; uniform float reveal; uniform float tm; uniform vec4 far[${FAR}];
             const float NC = ${CHARS.length}.0; const float NT = ${TINTS}.0;
@@ -266,10 +279,18 @@ export function HeroCanvas({ label }: { label: string }) {
               return vec4(g.rgb * a, a);
             }
 
-            // is another stroke right next to cell c clearly nearer than it?
-            bool behind(vec2 c, float a) {
-              float n = max(max(scene(c + vec2(1., 0.)).a, scene(c - vec2(1., 0.)).a), max(scene(c + vec2(0., 1.)).a, scene(c - vec2(0., 1.)).a));
-              return n - a > .05;
+            // how much of the pixel at p (CSS px) is kept: 0 on the dark border, where a nearer stroke is within BORDER of it
+            float kept(vec2 p) {
+              vec4 s = texture2D(tNear, vec2(p.x, size.y - p.y) / size);
+              if (s.a < .5) return 1.;
+              float n = 0.;
+              for (int i = 0; i < 16; i++) {
+                float a = float(i) * .7854 + (i < 8 ? 0. : .3927);
+                vec2 q = p + vec2(cos(a), sin(a)) * cell.x * (i < 8 ? ${BORDER} : ${BORDER} * .5);
+                vec4 o = texture2D(tNear, vec2(q.x, size.y - q.y) / size);
+                n = max(n, o.r * step(.5, o.a));
+              }
+              return 1. - smoothstep(.07, .13, n - s.r);
             }
 
             // the character for cell c, sampled at 'local' (0..1 inside the cell); premultiplied colour
@@ -296,7 +317,6 @@ export function HeroCanvas({ label }: { label: string }) {
                 if (scene(c - SHADOW).a < .5) return vec4(0.);
                 return ink(1., NT - 1., local, mix(mix(.32, .4, paper), .2, lift) * k); // fainter when lifted, so the silhouette stays clear
               }
-              if (behind(c, s.a)) return vec4(0.); // the dark border: a stroke behind another stops one character short of it
               float b = tone(dot(s.rgb, vec3(.3, .59, .11)));     // 0 shade .. 1 highlight
               // light theme: shade is dense, capped below '%' '@', which turn into blots on paper
               float dens = mix(b, (1. - b) * .78, paper);
@@ -343,6 +363,7 @@ export function HeroCanvas({ label }: { label: string }) {
                   }
                 }
               }
+              col *= kept(p);
               // far flyers: one character each, over whatever is in its cell
               if (reveal < 1.) {
                 for (int f = 0; f < ${FAR}; f++) {
@@ -380,6 +401,9 @@ export function HeroCanvas({ label }: { label: string }) {
         target.dispose();
         target = new THREE.WebGLRenderTarget(cols, rows, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
         uniforms.tScene.value = target.texture;
+        near.dispose();
+        near = new THREE.WebGLRenderTarget(Math.ceil(r.width * dpr), Math.ceil(r.height * dpr));
+        uniforms.tNear.value = near.texture;
         uniforms.grid.value.set(cols, rows);
         uniforms.size.value.set(r.width, r.height);
         uniforms.dpr.value = dpr;
@@ -466,6 +490,13 @@ export function HeroCanvas({ label }: { label: string }) {
         renderer.setRenderTarget(target);
         renderer.clear();
         renderer.render(scene, camera);
+        renderer.setRenderTarget(near);
+        renderer.clear();
+        scene.overrideMaterial = distance;
+        renderer.shadowMap.autoUpdate = false; // the shadows are already up to date
+        renderer.render(scene, camera);
+        renderer.shadowMap.autoUpdate = true;
+        scene.overrideMaterial = null;
         renderer.setRenderTarget(null);
         renderer.clear();
         renderer.render(asciiScene, flat);
@@ -548,19 +579,7 @@ export function HeroCanvas({ label }: { label: string }) {
         const box = geo.boundingBox!;
         markW = box.max.x - box.min.x;
         markH = box.max.y - box.min.y;
-        const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0 });
-        // alpha carries the distance (0.55 far .. 1 near) so the ASCII pass can tell which stroke is in front
-        mat.onBeforeCompile = (sh) => {
-          sh.uniforms.reach = reach;
-          sh.fragmentShader = sh.fragmentShader
-            .replace('void main() {', 'uniform float reach;\nvoid main() {')
-            .replace(
-              '#include <dithering_fragment>',
-              `#include <dithering_fragment>
-               gl_FragColor.a = .55 + .45 * clamp(.5 + (${CAM_Z}. - vViewPosition.z) / (2. * reach), 0., 1.);`,
-            );
-        };
-        mesh = new THREE.Mesh(geo, mat);
+        mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0 }));
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         placeMark();
@@ -584,6 +603,8 @@ export function HeroCanvas({ label }: { label: string }) {
         ac.abort();
         vis.disconnect();
         target.dispose();
+        near.dispose();
+        distance.dispose();
         atlas.dispose();
         quad.geometry.dispose();
         (quad.material as InstanceType<typeof THREE.Material>).dispose();
