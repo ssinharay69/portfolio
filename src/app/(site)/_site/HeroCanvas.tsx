@@ -11,31 +11,36 @@ import { cssRgb, onThemeChange } from './themeColor';
  * 2. a full-screen shader turns each cell's brightness into a character from a glyph atlas,
  *    tinted green to blue, and pushes characters away from the pointer.
  *
- * Shading: a filmic tone curve spreads light over the whole character ramp; the side facing away
- * is still drawn (sparse dots), a soft dot shadow falls down-right, and colour follows light
- * (green highlights → blue shade, like the dot field). On the light theme density is reversed,
- * pencil-style: lit faces are sparse, shade is dense.
+ * Shading, so the mark reads as a solid block at every angle:
+ * - the key light always comes from the upper right, never head-on, so the front and the sides differ in brightness;
+ * - strokes cast real shadows on each other;
+ * - parts further away are dimmer, and a fixed grain keeps flat faces from looking like a printed pattern;
+ * - the turn lingers on the front and back and hurries through the side-on view, where the mark is only a bar.
+ * Colour follows light (green highlights → blue shade). On the light theme density is reversed, pencil-style:
+ * lit faces are sparse, shade is dense.
  *
  * - Intro (after formflux's rose, Sxnjiq, MIT): the mark rises from below over REVEAL_MS, bottom first. Most
  *   characters condense nearby on swirling paths, flickering through random glyphs before they lock on; about
  *   one in five (FAR) flies in from across the picture and dissolves into its cell as it lands.
- *   Once formed, a few characters at a time (SHED) peel off, drift outward, rise and fade, like the rose's.
  * - No WebGL: the canvas stays empty; the hero text stands on its own.
  * - Touch and pen: no pointer effects (the scatter would stay stuck after a tap); the mark still rotates.
  * - Reduced motion: one still frame; the light follows the pointer but nothing animates.
  * - Off screen or tab hidden: nothing renders.
  */
-// darkest → brightest. No '-' or '=': on side walls they lined up into stripes.
-const CHARS = ' .:;+*x#%@';
+// darkest → brightest: few, clearly different steps, so each face reads as one tone.
+// No '-' or '=': on side walls they lined up into stripes.
+const CHARS = ' .:;i+xoX%#';
 const TINTS = 8;
+const CAM_Z = 14; // camera distance, world units
+const PITCH = 0.28; // how far the camera looks down, radians
 // character cell, CSS px. Phones get smaller cells so the mark keeps enough characters to read as 3D.
 const CELL = { wide: [7, 12], narrow: [5, 9] } as const;
 const NARROW = 640; // px, same breakpoint as site.css
 const SCATTER = 120; // pointer push radius, CSS px
 const REVEAL_MS = 3600; // intro: how long the mark takes to materialise
-const SHED = 10; // after the intro: characters peeling off the mark, a few at a time
-const SHED_MS = 2600;
-const TURN = 0.28; // turning speed, rad/s (a full turn takes about 22 s)
+const GRAIN = 0.16; // how much a character's brightness may stray from its face's
+const TURN = 0.28; // average turning speed, rad/s (a full turn takes about 22 s)
+const POSE = -0.55; // the angle the turn starts from, and the still pose for reduced motion
 const FAR = 44; // intro: characters that fly in from across the picture
 const PUSH = 5.4; // how far characters fly at the centre, in cell widths (fits the shader's ±6 × ±4 cell search)
 
@@ -99,19 +104,49 @@ export function HeroCanvas({ label }: { label: string }) {
       /* ---------- the 3D scene ---------- */
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
-      camera.position.set(0, 0, 14);
-      // key: green, follows the pointer. Softer than before so faces keep a gradient instead of clipping.
-      const light = new THREE.PointLight(0x34d399, 130, 0, 1.6);
-      light.position.set(6, 4, 10);
-      // fill: blue from the lower left
-      const blue = new THREE.DirectionalLight(0x05a3ca, 1.6);
-      blue.position.set(-8, -3, 6);
-      // sky/ground fill, so no surface goes fully black
-      const fill = new THREE.HemisphereLight(0x9fe8d8, 0x06222b, 0.3);
-      // rim from behind, so the silhouette and the far edges catch a little light
-      const rim = new THREE.DirectionalLight(0x4cc4e4, 1.2);
-      rim.position.set(2, 5, -9);
-      scene.add(light, blue, fill, rim);
+      // looks down a little, so the tops of the strokes show
+      camera.position.set(0, CAM_Z * Math.sin(PITCH), CAM_Z * Math.cos(PITCH));
+      camera.lookAt(0, 0, 0);
+      // key light: from the upper right, nudged by the pointer. Casts the shadows.
+      const light = new THREE.DirectionalLight(0xffffff, 3.3);
+      light.castShadow = true;
+      light.shadow.mapSize.set(1024, 1024);
+      light.shadow.bias = -0.002;
+      light.shadow.normalBias = 0.04;
+      const fill = new THREE.HemisphereLight(0xffffff, 0x000000, 0.4); // tops a little lighter than undersides
+      scene.add(light, fill);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      /*
+       * The scene is not drawn as colours but as data for the ASCII pass, one pixel per character:
+       * red = light, alpha = 0.55..1 (nearer = higher), 0 where
+       * there is no mark.
+       */
+      const reach = { value: 1 }; // half the mark's width in world units: scales the depth
+      const markMat = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
+      markMat.onBeforeCompile = (sh) => {
+        sh.uniforms.reach = reach;
+        sh.fragmentShader = sh.fragmentShader
+          .replace('void main() {', 'uniform float reach;\nvoid main() {')
+          .replace(
+            '#include <dithering_fragment>',
+            `float near = clamp(.5 + (${CAM_Z}. - vViewPosition.z) / (2. * reach), 0., 1.);
+             gl_FragColor = vec4(outgoingLight.r, 0., 0., .55 + .45 * near);`,
+          );
+      };
+      /** Fit the shadow camera around the mark. */
+      const placeShadow = () => {
+        if (!mesh) return;
+        const half = (markW * mesh.scale.x) / 2;
+        reach.value = half;
+        const cam = light.shadow.camera;
+        cam.left = cam.bottom = -half * 1.5;
+        cam.right = cam.top = half * 1.5;
+        cam.near = 1;
+        cam.far = 40;
+        cam.updateProjectionMatrix();
+      };
 
       let mesh: InstanceType<typeof THREE.Mesh> | null = null;
       let markW = 1;
@@ -127,9 +162,17 @@ export function HeroCanvas({ label }: { label: string }) {
         const visH = 2 * Math.tan((camera.fov * Math.PI) / 360) * camera.position.z; // world units at z = 0
         const visW = visH * camera.aspect;
         const wide = camera.aspect >= 1.15;
+        // The mark stays at the origin and the picture is shifted instead, so it is seen from the same
+        // angle wherever it sits in the hero.
+        const put = (x: number, y: number) => {
+          const w = stage.clientWidth || 1;
+          const sh = stage.clientHeight || 1;
+          camera.setViewOffset(w, sh, (-x / visW) * w, (y / visH) * sh, w, sh);
+          placeShadow();
+        };
         if (wide) {
           mesh.scale.setScalar(Math.min((visW * 0.5) / markW, (visH * 0.62) / markH));
-          mesh.position.set(visW * 0.16, visH * 0.04, 0);
+          put(visW * 0.16, visH * 0.06);
           return;
         }
         // the free band above the name, as shares of the hero height (0 = top)
@@ -137,11 +180,11 @@ export function HeroCanvas({ label }: { label: string }) {
         const h = stage.clientHeight || 1;
         const top = 12 / h;
         const bottom = over ? Math.max(top + 0.2, (over.offsetTop - 20) / h) : 0.6;
-        // 0.8: room for the shadow that falls below the mark
+        // 0.8: some air above the name
         const scale = Math.min((visW * 0.86) / markW, (visH * Math.min(0.4, (bottom - top) * 0.8)) / markH);
         mesh.scale.setScalar(scale);
         const centre = top + (bottom - top) * 0.46;
-        mesh.position.set(0, visH * (0.5 - centre), 0);
+        put(0, visH * (0.5 - centre));
       };
 
       /* ---------- glyph atlas: characters across, tints down ---------- */
@@ -186,7 +229,7 @@ export function HeroCanvas({ label }: { label: string }) {
         paper: { value: document.documentElement.dataset.theme === 'light' ? 1 : 0 }, // light theme
         lift: { value: 0 }, // small dark-theme screens: brighter tone curve and denser ink (set in resize)
         reveal: { value: reduce ? 1 : 0 }, // intro progress 0..1 (1 = fully drawn)
-        far: { value: Array.from({ length: FAR + SHED }, () => new THREE.Vector4(0, 0, 0, 0)) }, // intro flyers: x, y (CSS px), glyph, alpha
+        far: { value: Array.from({ length: FAR }, () => new THREE.Vector4(0, 0, 0, 0)) }, // intro flyers: x, y (CSS px), glyph, alpha
         tm: { value: 0 }, // seconds, drives the flicker while a character decodes
         bg: { value: new THREE.Vector3(0, 0, 0) }, // the page colour: the mark's solid backing (set by setBg)
       };
@@ -212,20 +255,14 @@ export function HeroCanvas({ label }: { label: string }) {
           fragmentShader: `
             uniform sampler2D tScene; uniform sampler2D tAtlas;
             uniform vec2 grid; uniform vec2 cell; uniform vec2 size; uniform float dpr;
-            uniform vec2 ptr; uniform float pull; uniform float paper; uniform float lift; uniform vec3 bg; uniform float reveal; uniform float tm; uniform vec4 far[${FAR + SHED}];
+            uniform vec2 ptr; uniform float pull; uniform float paper; uniform float lift; uniform vec3 bg; uniform float reveal; uniform float tm; uniform vec4 far[${FAR}];
             const float NC = ${CHARS.length}.0; const float NT = ${TINTS}.0;
             const float R = ${SCATTER}.0;
             #define PUSH (${PUSH} * cell.x)
-            const vec2 SHADOW = vec2(2., 1.); // drop shadow offset, in cells (right, down)
 
             vec4 scene(vec2 c) {
               if (c.x < 0. || c.y < 0. || c.x >= grid.x || c.y >= grid.y) return vec4(0.);
               return texture2D(tScene, vec2((c.x + .5) / grid.x, 1. - (c.y + .5) / grid.y));
-            }
-            // filmic (ACES) curve: highlights roll off instead of clipping
-            float tone(float x) {
-              x = x * mix(.9, 1.25, lift);
-              return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.);
             }
             vec4 ink(float ci, float ti, vec2 local, float a) {
               vec4 g = texture2D(tAtlas, vec2((ci + local.x) / NC, (ti + local.y) / NT));
@@ -254,27 +291,25 @@ export function HeroCanvas({ label }: { label: string }) {
               vec4 s = scene(c);
               float k = born(c);
               if (k <= 0.) return vec4(0.);
-              if (s.a < .5) {
-                // not the mark: a sparse dot shadow where the mark is up-left of here
-                if (scene(c - SHADOW).a < .5) return vec4(0.);
-                return ink(1., NT - 1., local, mix(mix(.32, .4, paper), .2, lift) * k); // fainter when lifted, so the silhouette stays clear
-              }
-              float b = tone(dot(s.rgb, vec3(.3, .59, .11)));     // 0 shade .. 1 highlight
-              // light theme: shade is dense, capped below '%' '@', which turn into blots on paper
-              float dens = mix(b, (1. - b) * .78, paper);
-              float lo = 1. + lift;                                  // at least '.' (':' when lifted, so the shaded side stays visible)
+              if (s.a < .5) return vec4(0.);
+              float near = (s.a - .55) / .45;
+              float b = clamp(s.r, 0., 1.) * mix(.6, 1., near);   // 0 shade .. 1 highlight, further = dimmer
+              b = clamp(b + (hash(c * 1.7 + 2.9) - .5) * ${GRAIN}, 0., 1.); // grain, fixed per cell so it never flickers
+              // light theme: shade is dense, lit faces sparse
+              float dens = mix(b, .2 + (1. - b) * .75, paper);
+              float lo = 1. + lift;                                // at least '.' (':' when lifted, so the shaded side stays visible)
               float ci = clamp(lo + floor(dens * (NC - lo)), lo, NC - 1.);
               // still arriving: flicker through random characters, then lock onto the real one
               if (k < .85) ci = clamp(lo + floor(hash(c + floor(tm * 16.)) * (NC - lo)), lo, NC - 1.);
               float ti = floor((1. - b) * (NT - 1.) + .5);          // highlight green → shade blue
-              return ink(ci, ti, local, (mix(.5, .7, lift) + mix(.5, .3, lift) * dens) * k);
+              return ink(ci, ti, local, (mix(.45, .6, lift) + mix(.55, .4, lift) * dens) * k);
             }
-            // 1 when cell c is part of the mark, its shadow, or within a cell or two of either: the backing's area
+            // 1 when cell c is part of the mark or within a cell or two of it: the backing's area
             float backed(vec2 c) {
               for (int j = -1; j <= 1; j++) {
                 for (int i = -2; i <= 2; i++) {
                   vec2 n = c + vec2(float(i), float(j));
-                  if (scene(n).a > .5 || scene(n - SHADOW).a > .5) return 1.;
+                  if (scene(n).a > .5) return 1.;
                 }
               }
               return 0.;
@@ -307,7 +342,7 @@ export function HeroCanvas({ label }: { label: string }) {
               }
               // far flyers: one character each, over whatever is in its cell
               {
-                for (int f = 0; f < ${FAR + SHED}; f++) {
+                for (int f = 0; f < ${FAR}; f++) {
                   vec4 fl = far[f];
                   if (fl.w > .01 && floor(fl.xy / cell) == c0) {
                     vec4 g = ink(fl.z, 2., fract(p / cell), fl.w);
@@ -393,51 +428,27 @@ export function HeroCanvas({ label }: { label: string }) {
           };
         });
       };
-      // peel-off: a few characters leave the formed mark, drift outward and up, and fade
-      type Shed = { at: number; x: number; y: number; dx: number; dy: number; ci: number };
-      const shed: (Shed | null)[] = Array.from({ length: SHED }, () => null);
-      let shedCells: number[] = [];
-      let shedRead = 0;
-      let shedSpawn = 0;
-      const stepShed = (now: number) => {
-        if (now - shedRead > 900) {
-          shedRead = now;
-          shedCells = markCells().cells;
-        }
-        const slot = shed.findIndex((x) => !x || now - x.at > SHED_MS);
-        if (slot >= 0 && shedCells.length && now - shedSpawn > 260) {
-          shedSpawn = now;
-          const n = Math.floor(Math.random() * (shedCells.length / 2)) * 2;
-          const x = (shedCells[n] + 0.5) * CW;
-          const y = (shedCells[n + 1] + 0.5) * CH;
-          // away from the stage centre of the mark, so characters peel outward
-          const ax = x - uniforms.size.value.x * (camera.aspect >= 1.15 ? 0.58 : 0.5);
-          const ay = y - uniforms.size.value.y * 0.4;
-          const len = Math.hypot(ax, ay) || 1;
-          shed[slot] = { at: now, x, y, dx: (ax / len) * (30 + Math.random() * 50), dy: (ay / len) * 20 - 20 - Math.random() * 40, ci: 2 + Math.floor(Math.random() * (CHARS.length - 2)) };
-        }
-        shed.forEach((c, i) => {
-          const v = uniforms.far.value[FAR + i];
-          const k = c ? (now - c.at) / SHED_MS : 1;
-          if (!c || k >= 1) return v.set(0, 0, 0, 0);
-          const sway = Math.sin(k * 6 + i) * 6 * k;
-          v.set(c.x + c.dx * k + sway, c.y + c.dy * k * (0.4 + k), c.ci, Math.min(1, k * 8) * (1 - k) * 0.9);
-        });
-      };
       let revealAt = 0; // when the intro started (set once the mark exists)
-      let tx = 6;
-      let ty = 4;
+      let tx = 0; // pointer (or drift) offset of the key light, -1..1 each way
+      let ty = 0;
+      let lx = 0;
+      let ly = 0;
 
       const frame = (now: number) => {
         const t = now / 1000;
-        if (mesh) mesh.rotation.set(Math.sin(t * 0.6) * 0.25, t * TURN, 0);
+        if (mesh) {
+          const a = reduce || !revealAt ? 0 : ((now - revealAt) / 1000) * TURN;
+          // slow around the front and the back, several times faster side-on
+          const turn = (x: number) => x - 0.4 * Math.sin(2 * x);
+          mesh.rotation.set(Math.sin(a * 1.2) * 0.06, turn(POSE + a), 0);
+          light.position.set(6 + lx * 3, 8 + ly * 3, 11);
+        }
         uniforms.ptr.value.set(spx, spy);
         uniforms.pull.value = pull;
         uniforms.tm.value = t;
         if (!reduce && revealAt > 0) {
           const r = Math.min(1, (now - revealAt) / REVEAL_MS);
           uniforms.reveal.value = r;
-          if (r >= 1) stepShed(now);
           if (flyers.length) {
             flyers.forEach((f, i) => {
               const k = Math.min(1, Math.max(0, (r * 1.5 - f.th) / 0.3));
@@ -447,7 +458,7 @@ export function HeroCanvas({ label }: { label: string }) {
               const a = Math.min(1, k * 5) * (1 - Math.min(1, Math.max(0, (k - 0.85) / 0.15)));
               v.set(f.sx + (f.hx - f.sx) * e + arc, f.sy + (f.hy - f.sy) * e, k < 1 ? f.ci : 0, k > 0 && k < 1 ? a * (0.4 + 0.6 * k * k) : 0);
             });
-            if (r >= 1) flyers = []; // all landed
+            if (r >= 1) flyers = [];
           }
         }
         renderer.setRenderTarget(target);
@@ -465,8 +476,8 @@ export function HeroCanvas({ label }: { label: string }) {
           const r = stage.getBoundingClientRect();
           const u = (e.clientX - r.left) / r.width;
           const v = (e.clientY - r.top) / r.height;
-          tx = (u - 0.5) * 22;
-          ty = -(v - 0.5) * 14;
+          tx = (u - 0.5) * 2;
+          ty = -(v - 0.5) * 2;
           px = e.clientX - r.left;
           py = e.clientY - r.top;
           inside = true;
@@ -475,7 +486,8 @@ export function HeroCanvas({ label }: { label: string }) {
             spy = py;
           }
           if (reduce) {
-            light.position.set(tx, ty, 10);
+            lx = tx;
+            ly = ty;
             frame(performance.now());
           }
         },
@@ -507,11 +519,11 @@ export function HeroCanvas({ label }: { label: string }) {
         last = now;
         if (drift) {
           const t = now / 1000;
-          tx = 7 * Math.cos(t * 0.4);
-          ty = 2 + 4 * Math.sin(t * 0.55);
+          tx = Math.cos(t * 0.4);
+          ty = Math.sin(t * 0.55);
         }
-        light.position.x += (tx - light.position.x) * 0.1;
-        light.position.y += (ty - light.position.y) * 0.1;
+        lx += (tx - lx) * 0.1;
+        ly += (ty - ly) * 0.1;
         pull += ((inside ? 1 : 0) - pull) * 0.12;
         spx += (px - spx) * 0.35;
         spy += (py - spy) * 0.35;
@@ -528,13 +540,15 @@ export function HeroCanvas({ label }: { label: string }) {
       });
       new FontLoader().load('/fonts/helvetiker_bold.typeface.json', (font) => {
         if (disposed) return;
-        const geo = new TextGeometry('</>', { font, size: 3, height: 1.4, curveSegments: 8, bevelEnabled: true, bevelThickness: 0.25, bevelSize: 0.12, bevelSegments: 3 });
+        const geo = new TextGeometry('</>', { font, size: 3, height: 1.7, curveSegments: 8, bevelEnabled: false });
         geo.center();
         geo.computeBoundingBox();
         const box = geo.boundingBox!;
         markW = box.max.x - box.min.x;
         markH = box.max.y - box.min.y;
-        mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0 }));
+        mesh = new THREE.Mesh(geo, markMat);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
         placeMark();
         scene.add(mesh);
         frame(performance.now()); // draw once so the mark's cells can be read back
@@ -561,8 +575,9 @@ export function HeroCanvas({ label }: { label: string }) {
         (quad.material as InstanceType<typeof THREE.Material>).dispose();
         if (mesh) {
           mesh.geometry.dispose();
-          (mesh.material as InstanceType<typeof THREE.Material>).dispose();
         }
+        markMat.dispose();
+        light.dispose();
         renderer.dispose();
       };
     })();
