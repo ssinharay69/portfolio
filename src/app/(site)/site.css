@@ -553,4 +553,4 @@ dt:has(> [data-ty='wait']) > span:not([data-ty]) { opacity: 0; }
 html.sweeping::view-transition { pointer-events: none; }
 html.sweeping::view-transition-group(*), html.sweeping::view-transition-old(*), html.sweeping::view-transition-new(*) { animation-duration: .9s; }
 html.sweeping::view-transition-old(root), html.sweeping::view-transition-new(root), html.sweeping::view-transition-new(theme-sweep) { animation-name: none; mix-blend-mode: normal; }
-html.sweeping .df, html.sweeping .df * { transition: none !important; } /* colours change at once behind the front, not with their own fades */
+html.sweeping .df, html.sweeping .df * { transition: none !important; } /* colours change at once behind the ring, not with their own fades */

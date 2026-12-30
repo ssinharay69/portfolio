@@ -1,6 +1,6 @@
 /**
- * The site's theme switch: a diagonal front of ASCII characters crosses the screen from the button
- * outwards and leaves the other theme behind it.
+ * The site's theme switch: a ring of ASCII characters grows out of the button
+ * until it has crossed the screen, and leaves the other theme behind it.
  *
  * The browser's View Transitions give a still picture of the old theme under the live page in the
  * new one. The new page is revealed by a moving clip, and a canvas on top hides the clip's edge
@@ -9,7 +9,8 @@
  * Browsers without View Transitions, and reduced motion, switch at once.
  */
 const MS = 900;
-const BAND = 0.2; // depth of the front, as a share of the way it travels
+const BAND = 0.2; // depth of the ring, as a share of the way it travels
+const LEAVE = BAND / 2 / (1 + BAND); // when the ring's middle leaves the switch, 0..1 of the time
 const CHARS = '.:;+*x#%@';
 
 let running = false;
@@ -22,7 +23,8 @@ const hash = (x: number, y: number) => {
   return s - Math.floor(s);
 };
 
-export function sweepTheme(change: () => void) {
+/** `from`: the switch, where the ring starts. */
+export function sweepTheme(change: () => void, from: Element) {
   const root = document.documentElement;
   const site = document.querySelector('.df');
   if (running) return; // a second click mid-sweep would cut the first one short
@@ -33,6 +35,9 @@ export function sweepTheme(change: () => void) {
   running = true;
   const W = innerWidth;
   const H = innerHeight;
+  const box = from.getBoundingClientRect();
+  const cx = box.left + box.width / 2;
+  const cy = box.top + box.height / 2;
   const narrow = W < 640;
   const CW = narrow ? 10 : 14;
   const CH = narrow ? 18 : 24;
@@ -62,16 +67,12 @@ export function sweepTheme(change: () => void) {
   shift.finished.then(done, done);
   shift.ready.then(
     () => {
-      // the front is a line at 45°, moving from the bottom right corner (where the switch is) to the top left
-      const far = W + H;
-      const at = (k: number) => k * (1 + BAND) - BAND / 2; // middle of the front, 0..1 of the way
-      const clip = (k: number) => {
-        const d = at(k) * far;
-        // the corner triangle x + y > far - d, large enough to cover the screen at the end
-        return `polygon(${W - d}px ${H}px, ${W}px ${H - d}px, ${W + far}px ${H - d}px, ${W + far}px ${H + far}px, ${W - d}px ${H + far}px)`;
-      };
+      const far = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)); // to the furthest corner
+      const at = (k: number) => k * (1 + BAND) - BAND / 2; // radius of the ring's middle, as a share of the way
+      const clip = (k: number) => `circle(${Math.max(0, at(k) * far)}px at ${cx}px ${cy}px)`;
       root.animate(
-        { clipPath: [clip(0), clip(1)] },
+        // three steps, as the ring's middle only leaves the switch a little after the start
+        { clipPath: [clip(0), clip(LEAVE), clip(1)], offset: [0, LEAVE, 1] },
         { duration: MS, easing: 'linear', fill: 'both', pseudoElement: '::view-transition-new(root)' },
       );
       if (!g) return;
@@ -87,8 +88,8 @@ export function sweepTheme(change: () => void) {
         const mid = at(k);
         for (let y = 0; y * CH < H; y++) {
           for (let x = 0; x * CW < W; x++) {
-            const way = (W - (x + 0.5) * CW + H - (y + 0.5) * CH) / far; // 0 at the switch, 1 at the far corner
-            const p = (mid - way) / BAND + 0.5; // 0 at the leading edge of the front, 1 at its tail
+            const way = Math.hypot((x + 0.5) * CW - cx, (y + 0.5) * CH - cy) / far; // 0 at the switch, 1 at the furthest corner
+            const p = (mid - way) / BAND + 0.5; // 0 at the leading edge of the ring, 1 at its tail
             if (p <= 0 || p >= 1) continue;
             const h = hash(x, y);
             // thin out towards both edges, solid in the middle where the clip runs

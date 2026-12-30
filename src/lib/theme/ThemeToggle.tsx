@@ -21,8 +21,8 @@ function apply(t: Theme, save: boolean) {
 /**
  * Switches between the dark and light themes and remembers the choice.
  * Until a visitor picks one, the theme follows their device setting, live.
- * - "site": `theme: dark` in the status bar, in the site's terminal style. A front of characters
- *   carries the new theme across the screen (sweep.ts).
+ * - "site": `theme: dark` in the status bar, in the site's terminal style. A ring of characters
+ *   grows out of it and leaves the new theme behind (sweep.ts).
  * - "admin": a sun / moon icon button.
  */
 export function ThemeToggle({ variant }: { variant: 'site' | 'admin' }) {
@@ -51,7 +51,8 @@ export function ThemeToggle({ variant }: { variant: 'site' | 'admin' }) {
   }, []);
 
   const next: Theme = theme === 'light' ? 'dark' : 'light';
-  const toggle = () => (variant === 'site' ? sweepTheme(() => apply(next, true)) : apply(next, true));
+  const toggle = (e: React.MouseEvent<HTMLElement>) =>
+    variant === 'site' ? sweepTheme(() => apply(next, true), e.currentTarget) : apply(next, true);
   const label = `Switch to ${next} theme`;
 
   if (variant === 'admin') {
