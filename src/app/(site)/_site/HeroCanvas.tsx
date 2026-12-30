@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import { cssRgb, onThemeChange } from './themeColor';
+import { joinBoot, noHero, type Seats } from './handoff';
 
 /**
  * The ASCII 3D `</>` mark in the hero.
@@ -20,6 +21,7 @@ import { cssRgb, onThemeChange } from './themeColor';
  *
  * - Intro: every character of the finished mark flies in from beyond the edges of the hero, from all sides, and
  *   settles in its own place over REVEAL_MS. One small quad per character cell; they are gone once all have landed.
+ *   After a boot screen they burst out of its text instead (handoff.ts).
  * - No WebGL: the canvas stays empty; the hero text stands on its own.
  * - Touch and pen: no pointer effects (the scatter would stay stuck after a tap); the mark still rotates.
  * - Reduced motion: one still frame; the light follows the pointer but nothing animates.
@@ -64,7 +66,10 @@ export function HeroCanvas({ label }: { label: string }) {
     let cleanup = () => {};
     (async () => {
       // No WebGL or Data Saver on: skip three.js entirely (saves ~160 KB and its parse time).
-      if (!hasWebGL() || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+      if (!hasWebGL() || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) {
+        noHero();
+        return;
+      }
       // Wait for a quiet moment so the 3D mark never competes with the page becoming interactive.
       await new Promise<void>((r) =>
         'requestIdleCallback' in window ? requestIdleCallback(() => r(), { timeout: 2500 }) : setTimeout(r, 300)
@@ -93,6 +98,7 @@ export function HeroCanvas({ label }: { label: string }) {
       try {
         renderer = new THREE.WebGLRenderer({ canvas: out, antialias: false, alpha: true, powerPreference: 'high-performance' });
       } catch {
+        noHero();
         cleanup = () => {
           ac.abort();
           vis.disconnect();
@@ -239,6 +245,7 @@ export function HeroCanvas({ label }: { label: string }) {
         paper: { value: document.documentElement.dataset.theme === 'light' ? 1 : 0 }, // light theme
         lift: { value: 0 }, // small dark-theme screens: brighter tone curve and denser ink (set in resize)
         reveal: { value: reduce ? 1 : 0 }, // intro progress 0..1 (1 = fully drawn)
+        boot: { value: 0 }, // 1: the intro's characters start from the boot screen's text
         bg: { value: new THREE.Vector3(0, 0, 0) }, // the page colour: the mark's solid backing (set by setBg)
       };
       /** The mark sits on a backing in the page colour, so the dot field and its glows never show through or around it. */
@@ -431,7 +438,7 @@ export function HeroCanvas({ label }: { label: string }) {
           depthWrite: false,
           side: THREE.DoubleSide,
           vertexShader: `
-            attribute float index1; varying vec2 vCell; varying vec2 vLocal;
+            attribute float index1; attribute vec2 seat; uniform float boot; varying vec2 vCell; varying vec2 vLocal;
             ${cells}
             void main(){
               vec2 c = vec2(mod(index1, grid.x), floor(index1 / grid.x));
@@ -446,6 +453,12 @@ export function HeroCanvas({ label }: { label: string }) {
                 vec2 from = size * .5 + vec2(cos(dir), sin(dir)) * size * (.73 + .15 * hash(c + 19.1));
                 float left = pow(1. - k, 2.5);
                 vec2 way = from - at;
+                if (boot > .5) {
+                  // from a character of the boot text: thrown outward, then drawn in on a curve
+                  way = seat - at;
+                  left = 1. - k * k * k * (k * (k * 6. - 15.) + 10.);
+                  at += vec2(cos(dir), sin(dir)) * min(size.x, size.y) * (.15 + .5 * hash(c + 19.1)) * left * (1. - left);
+                }
                 at += way * left + vec2(-way.y, way.x) * .35 * (hash(c + 3.7) - .5) * left * (1. - left);
               }
               vec2 q = at + shove(c * cell + cell * .5) + position.xy * cell;
@@ -464,12 +477,24 @@ export function HeroCanvas({ label }: { label: string }) {
       swarm.renderOrder = 1;
       swarm.visible = !reduce;
       asciiScene.add(swarm);
+      let seats: Seats | null = null; // the boot screen's characters, when the mark builds from them
       const setSwarm = (n: number) => {
         if (!swarm.visible) return;
         const g = new THREE.InstancedBufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], 3));
         g.setIndex([0, 1, 2, 0, 2, 3]);
         g.setAttribute('index1', new THREE.InstancedBufferAttribute(Float32Array.from({ length: n }, (_, i) => i), 1));
+        // every cell starts at one of the boot text's characters, picked at random (px inside the hero)
+        const from = new Float32Array(n * 2);
+        if (seats) {
+          const r = stage.getBoundingClientRect();
+          for (let i = 0; i < n; i++) {
+            const s = Math.floor(Math.random() * (seats.length / 2)) * 2;
+            from[i * 2] = seats[s] - r.left;
+            from[i * 2 + 1] = seats[s + 1] - r.top - CH / 2;
+          }
+        }
+        g.setAttribute('seat', new THREE.InstancedBufferAttribute(from, 2));
         g.instanceCount = n;
         swarm.geometry.dispose();
         swarm.geometry = g;
@@ -630,7 +655,16 @@ export function HeroCanvas({ label }: { label: string }) {
         placeMark();
         scene.add(mesh);
         frame(performance.now()); // the still frame for reduced motion; compiles the shaders before the intro starts otherwise
-        revealAt = performance.now();
+        if (reduce) return;
+        joinBoot().then((from) => {
+          if (disposed) return;
+          if (from?.length) {
+            seats = from;
+            uniforms.boot.value = 1;
+            setSwarm(uniforms.grid.value.x * uniforms.grid.value.y);
+          }
+          revealAt = performance.now();
+        });
       });
       if (!reduce) raf = requestAnimationFrame(tick);
       const stopTheme = onThemeChange(() => {
