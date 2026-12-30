@@ -16,6 +16,8 @@ import { cssRgb, onThemeChange } from './themeColor';
  * (green highlights → blue shade, like the dot field). On the light theme density is reversed,
  * pencil-style: lit faces are sparse, shade is dense.
  *
+ * - Intro: the characters fade in and settle slowly (REVEAL_MS), sweeping in from the left; each starts
+ *   as a flickering random glyph a few cells away and decodes into its final character and place.
  * - No WebGL: the canvas stays empty; the hero text stands on its own.
  * - Touch and pen: no pointer effects (the scatter would stay stuck after a tap); the mark still rotates.
  * - Reduced motion: one still frame; the light follows the pointer but nothing animates.
@@ -28,6 +30,7 @@ const TINTS = 8;
 const CELL = { wide: [7, 12], narrow: [5, 9] } as const;
 const NARROW = 640; // px, same breakpoint as site.css
 const SCATTER = 120; // pointer push radius, CSS px
+const REVEAL_MS = 3600; // intro: how long the mark takes to materialise
 const PUSH = 5.4; // how far characters fly at the centre, in cell widths (fits the shader's ±6 × ±4 cell search)
 
 /** Can this browser make a WebGL context? Tested on a throwaway canvas, then released. */
@@ -176,6 +179,8 @@ export function HeroCanvas({ label }: { label: string }) {
         pull: { value: 0 },
         paper: { value: document.documentElement.dataset.theme === 'light' ? 1 : 0 }, // light theme
         lift: { value: 0 }, // small dark-theme screens: brighter tone curve and denser ink (set in resize)
+        reveal: { value: reduce ? 1 : 0 }, // intro progress 0..1 (1 = fully drawn)
+        tm: { value: 0 }, // seconds, drives the flicker while a character decodes
         bg: { value: new THREE.Vector3(0, 0, 0) }, // the page colour: the mark's solid backing (set by setBg)
       };
       /** The mark sits on a backing in the page colour, so the dot field and its glows never show through or around it. */
@@ -200,7 +205,7 @@ export function HeroCanvas({ label }: { label: string }) {
           fragmentShader: `
             uniform sampler2D tScene; uniform sampler2D tAtlas;
             uniform vec2 grid; uniform vec2 cell; uniform vec2 size; uniform float dpr;
-            uniform vec2 ptr; uniform float pull; uniform float paper; uniform float lift; uniform vec3 bg;
+            uniform vec2 ptr; uniform float pull; uniform float paper; uniform float lift; uniform vec3 bg; uniform float reveal; uniform float tm;
             const float NC = ${CHARS.length}.0; const float NT = ${TINTS}.0;
             const float R = ${SCATTER}.0;
             #define PUSH (${PUSH} * cell.x)
@@ -222,20 +227,38 @@ export function HeroCanvas({ label }: { label: string }) {
             }
 
             // the character for cell c, sampled at 'local' (0..1 inside the cell); premultiplied colour
+            float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+            // intro progress of one character, 0 (not there yet) .. 1 (settled): a sweep from the left, with jitter
+            float born(vec2 c) {
+              float th = clamp(c.x / grid.x * .65 + hash(c) * .35, 0., 1.);
+              float k = clamp((reveal * 1.5 - th) / .5, 0., 1.);
+              return k * k * (3. - 2. * k);
+            }
+            // where a character still arriving is displaced to, in px
+            vec2 arrive(vec2 c) {
+              float k = born(c);
+              if (k >= 1.) return vec2(0.);
+              vec2 r = vec2(hash(c + 7.3), hash(c + 19.1)) * 2. - 1.;
+              return r * vec2(5., 3.) * cell * pow(1. - k, 2.);
+            }
             vec4 glyph(vec2 c, vec2 local) {
               vec4 s = scene(c);
+              float k = born(c);
+              if (k <= 0.) return vec4(0.);
               if (s.a < .5) {
                 // not the mark: a sparse dot shadow where the mark is up-left of here
                 if (scene(c - SHADOW).a < .5) return vec4(0.);
-                return ink(1., NT - 1., local, mix(mix(.32, .4, paper), .2, lift)); // fainter when lifted, so the silhouette stays clear
+                return ink(1., NT - 1., local, mix(mix(.32, .4, paper), .2, lift) * k); // fainter when lifted, so the silhouette stays clear
               }
               float b = tone(dot(s.rgb, vec3(.3, .59, .11)));     // 0 shade .. 1 highlight
               // light theme: shade is dense, capped below '%' '@', which turn into blots on paper
               float dens = mix(b, (1. - b) * .78, paper);
               float lo = 1. + lift;                                  // at least '.' (':' when lifted, so the shaded side stays visible)
               float ci = clamp(lo + floor(dens * (NC - lo)), lo, NC - 1.);
+              // still arriving: flicker through random characters, then lock onto the real one
+              if (k < .85) ci = clamp(lo + floor(hash(c + floor(tm * 16.)) * (NC - lo)), lo, NC - 1.);
               float ti = floor((1. - b) * (NT - 1.) + .5);          // highlight green → shade blue
-              return ink(ci, ti, local, mix(.5, .7, lift) + mix(.5, .3, lift) * dens);
+              return ink(ci, ti, local, (mix(.5, .7, lift) + mix(.5, .3, lift) * dens) * k);
             }
             // 1 when cell c is part of the mark, its shadow, or within a cell or two of either: the backing's area
             float backed(vec2 c) {
@@ -258,7 +281,7 @@ export function HeroCanvas({ label }: { label: string }) {
               vec2 p = vec2(gl_FragCoord.x, size.y * dpr - gl_FragCoord.y) / dpr;   // CSS px, top-left origin
               vec2 c0 = floor(p / cell);
               vec4 col = vec4(0.);
-              if (pull < .01 || length(p - ptr) > R + PUSH + cell.x) {
+              if (reveal >= 1. && (pull < .01 || length(p - ptr) > R + PUSH + cell.x)) {
                 col = glyph(c0, fract(p / cell));
               } else {
                 // near the pointer whole characters fly outward: find any neighbour cell that landed here
@@ -266,7 +289,7 @@ export function HeroCanvas({ label }: { label: string }) {
                   for (int i = -6; i <= 6; i++) {
                     vec2 c = c0 + vec2(float(i), float(j));
                     vec2 o = c * cell;
-                    vec2 q = p - o - shove(o + cell * .5);
+                    vec2 q = p - o - shove(o + cell * .5) - arrive(c);
                     if (q.x < 0. || q.y < 0. || q.x >= cell.x || q.y >= cell.y) continue;
                     vec4 g = glyph(c, q / cell);
                     if (g.a > col.a) col = g;
@@ -274,7 +297,10 @@ export function HeroCanvas({ label }: { label: string }) {
                 }
               }
               // the backing: page colour under the mark and a small margin, hiding the dot field behind it
-              if (backed(c0) > .5) col = vec4(col.rgb + bg * (1. - col.a), 1.);
+              if (backed(c0) > .5) {
+                float ba = min(1., reveal * 2.5);
+                col = col + vec4(bg * ba, ba) * (1. - col.a);
+              }
               if (col.a < .01) discard;
               gl_FragColor = col;
             }`,
@@ -313,6 +339,7 @@ export function HeroCanvas({ label }: { label: string }) {
       let spy = -1e4;
       let inside = false;
       let pull = 0;
+      let revealAt = 0; // when the intro started (set once the mark exists)
       let tx = 6;
       let ty = 4;
 
@@ -321,6 +348,8 @@ export function HeroCanvas({ label }: { label: string }) {
         if (mesh) mesh.rotation.set(Math.sin(t * 0.6) * 0.25, t * 0.5, 0);
         uniforms.ptr.value.set(spx, spy);
         uniforms.pull.value = pull;
+        uniforms.tm.value = t;
+        if (!reduce && revealAt > 0) uniforms.reveal.value = Math.min(1, (now - revealAt) / REVEAL_MS);
         renderer.setRenderTarget(target);
         renderer.clear();
         renderer.render(scene, camera);
@@ -408,6 +437,7 @@ export function HeroCanvas({ label }: { label: string }) {
         mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0 }));
         placeMark();
         scene.add(mesh);
+        revealAt = performance.now();
         frame(performance.now());
       });
       if (!reduce) raf = requestAnimationFrame(tick);
