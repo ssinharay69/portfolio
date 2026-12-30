@@ -29,7 +29,7 @@ export default async function ProjectsPage() {
             cd ..
           </SectionLink>
           <h1 className="page-title">
-            <Typed kind="cmd" text="projects" />
+            <Typed text="projects" />
           </h1>
           <ProjectList projects={projects} withFilters wide />
         </div>

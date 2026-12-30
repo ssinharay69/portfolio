@@ -81,7 +81,7 @@ export default async function Home() {
         {featured.length > 0 ? (
           <>
             <h2 id="examples">
-              <Typed kind="cmd" text="EXAMPLES" />
+              <Typed text="EXAMPLES" />
             </h2>
             <div className="ind">
               <ProjectList projects={featured} />
@@ -95,7 +95,7 @@ export default async function Home() {
         ) : null}
 
         <h2 id="know-more">
-          <Typed kind="cmd" text="KNOW MORE" />
+          <Typed text="KNOW MORE" />
         </h2>
         <div className="ind">
           <Terminal email={settings.email} socials={settings.socials} commands={withSkills(commands)} skills={skills} hasResume={settings.hasResume} />

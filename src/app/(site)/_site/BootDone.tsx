@@ -14,8 +14,8 @@ declare global {
 
 /**
  * Hides the boot screen (Boot.tsx) once React has hydrated (this effect runs), the window `load`
- * event has fired and the fonts are in, with a cap. Holds scroll meanwhile, so the scroll-in typing
- * (Typed.tsx) can't start behind it, including the wheel that Lenis (SmoothScroll) listens to.
+ * event has fired and the fonts are in, with a cap. Holds scroll meanwhile, so the scroll-in motion
+ * (motion.ts) can't start behind it, including the wheel that Lenis (SmoothScroll) listens to.
  */
 export function BootDone() {
   useEffect(() => {

@@ -338,10 +338,8 @@ html.win-away, html.win-away body { overflow: hidden; }
 .signoff .cur { display: inline-block; width: .55ch; height: .85em; margin-left: .08em; vertical-align: -.05em; background: var(--amber); animation: blink 1.1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .signoff .cur { animation: none; } }
-/* while `mail <name>` types, its own block caret rides the text; the blinking cursor takes over once it is done */
-.signoff .big:has(.ty-rest, .ty-caret) .cur { visibility: hidden; }
-.signoff .big .ty-caret { vertical-align: -.05em; height: .85em; }
-.signoff .big .ty-caret::after { left: .08em; top: 0; width: .55ch; height: .85em; }
+/* the blinking cursor arrives with `mail <name>` */
+.signoff .big:has(> [data-ty='wait']) .cur { visibility: hidden; }
 .signoff .row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 5ch; margin-top: 32px; font-size: 13px; color: var(--dim); }
 .signoff .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 2.5ch; }
 @media (max-width: 640px) {
@@ -462,26 +460,48 @@ html.win-away, html.win-away body { overflow: hidden; }
 .nf-links a { min-width: 14ch; font-weight: 500; }
 .nf-links span { color: var(--dim); }
 
-/* ---------- scroll-in: sections fade in (Reveal.tsx), text types itself in (Typed.tsx) ---------- */
-/* only what JS marked below the fold is hidden; without JS everything is plain text */
+/* ---------- scroll-in: when it plays is in motion.ts, rows are marked by Reveal.tsx, text by Typed.tsx ---------- */
+/* only what JS marked below the screen is hidden; without JS everything is plain text. One easing throughout. */
+.df { --rv-ease: cubic-bezier(.2, .7, .2, 1); }
 .df [data-rv='rise'] { opacity: 0; transform: translateY(14px); }
 .df [data-rv='fade'] { opacity: 0; }
-.df [data-rv='in'] { transition: opacity .45s ease, transform .45s cubic-bezier(.2, .7, .2, 1); }
-/* text not typed yet keeps its place (same wrapping, no shift) and stays readable to screen readers */
-.ty-rest { color: transparent; -webkit-text-fill-color: transparent; text-decoration-color: transparent; }
-/* a label shows when the text it belongs to starts typing, not before: `feat:` with its message,
-   `was 1.88s` with its number, the years with their school, `$` with `mail <name>` */
+.df [data-rv='in'] { transition: opacity .38s var(--rv-ease), transform .6s var(--rv-ease); }
+
+/* text: each character goes from a sideways smear to sharp. Shadows, not filter: they work on
+   inline text without a layer per character, and never change where a line wraps */
+.ty-ch { animation: ty-ink .38s var(--rv-ease) backwards; }
+@keyframes ty-ink {
+  0% { -webkit-text-fill-color: transparent; text-shadow: .9em 0 .5em transparent, .45em 0 .3em transparent; }
+  35% { -webkit-text-fill-color: transparent; text-shadow: .4em 0 .32em color-mix(in srgb, currentcolor 45%, transparent), .16em 0 .18em color-mix(in srgb, currentcolor 70%, transparent); }
+  100% { -webkit-text-fill-color: currentcolor; text-shadow: 0 0 0 transparent, 0 0 0 transparent; }
+}
+/* text not written yet keeps its place and stays readable to screen readers */
+[data-ty='wait'] { -webkit-text-fill-color: transparent; text-decoration-color: transparent; }
+/* a label arrives with the text it belongs to: `feat:` with its message, `was 1.88s` with its
+   number, the years with their school, `$` with `mail <name>` */
+.msg > b, .metric > s, dt > span, .signoff .big > .ps1 { transition: opacity .38s var(--rv-ease); }
 .msg:has(> [data-ty='wait']) > b,
 .metric:has(> [data-ty='wait']) > s,
-dt:has(> [data-ty='wait']) > span,
-.big:has(> [data-ty='wait']) > .ps1 { visibility: hidden; }
-/* the block caret rides the typing point without taking any width */
-.ty-caret { position: relative; display: inline-block; width: 0; height: 1em; vertical-align: -0.12em; }
-.ty-caret::after { content: ''; position: absolute; left: 0; top: -0.04em; width: .6em; height: 1.08em; background: var(--amber); pointer-events: none; }
+dt:has(> [data-ty='wait']) > span:not([data-ty]),
+.big:has(> [data-ty='wait']) > .ps1 { opacity: 0; }
+
+/* History: the line drops from one job to the next, then that job slides open from under it.
+   Clipped, not resized, so the page below never moves. The clip reaches left to take in the `*` */
+.commit[data-rv='drawer'] summary { clip-path: inset(0 -1ch 100% -4ch); transform: translateY(-18px); }
+.commit[data-rv='open'] summary { clip-path: inset(0 -1ch 0 -4ch); transition: clip-path .6s var(--rv-ease), transform .6s var(--rv-ease); }
+/* clipping makes the summary the `*`'s frame of reference: put it back where it was (.commit's padding, the summary's) */
+.commit[data-rv='drawer'] .node, .commit[data-rv='open'] .node { left: -3ch; top: 10px; }
+.commit[data-line]::before { transform-origin: top; }
+.commit[data-line='wait']::before { transform: scaleY(0); }
+.commit[data-line='drop']::before { animation: cm-line .24s cubic-bezier(.5, 0, .3, 1) backwards, cm-cool .7s .24s ease-out backwards; }
+@keyframes cm-line { from { transform: scaleY(0); border-color: var(--blue-lt); } to { transform: none; border-color: var(--blue-lt); } }
+@keyframes cm-cool { from { border-color: var(--blue-lt); } }
+
 @media (prefers-reduced-motion: reduce) {
-  .df [data-rv] { opacity: 1 !important; transform: none !important; transition: none; }
-  .ty-rest { color: inherit; -webkit-text-fill-color: currentColor; }
-  .ty-caret { display: none; }
+  .df [data-rv], .df [data-rv] summary { opacity: 1 !important; transform: none !important; clip-path: none !important; transition: none; }
+  .df .commit[data-line]::before { transform: none; animation: none; }
+  .ty-ch { animation: none; }
+  [data-ty='wait'] { -webkit-text-fill-color: currentcolor; }
 }
 
 /* ── boot screen (Boot.tsx): a terminal session in the centre, covering the page on a full load until it is ready ── */

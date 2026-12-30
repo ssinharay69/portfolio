@@ -7,7 +7,7 @@ export function Description({ settings, results }: { settings: SiteSettings; res
   return (
     <>
       <h2>
-        <Typed kind="cmd" text="DESCRIPTION" />
+        <Typed text="DESCRIPTION" />
       </h2>
       <div className="ind">
         {settings.description ? (
@@ -41,7 +41,7 @@ export function History({ jobs, hasResume }: { jobs: Job[]; hasResume: boolean }
   return (
     <>
       <h2>
-        <Typed kind="cmd" text="HISTORY" />
+        <Typed text="HISTORY" />
       </h2>
       <div className="ind">
         {jobs.map((j) => (
@@ -109,7 +109,7 @@ export function Education({ degrees }: { degrees: Degree[] }) {
   return (
     <>
       <h2>
-        <Typed kind="cmd" text="EDUCATION" />
+        <Typed text="EDUCATION" />
       </h2>
       <dl className="ind">
         {degrees.map((d) => (

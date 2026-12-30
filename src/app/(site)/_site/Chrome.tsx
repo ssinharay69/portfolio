@@ -39,7 +39,7 @@ export function SignOff({ settings }: { settings: SiteSettings }) {
         </p>
       ) : null}
       <a className="big" href={mailto(settings.email)} aria-label={`Email ${first}`}>
-        <span className="ps1">$</span> <Typed kind="cmd" text={`mail ${first.toLowerCase()}`} />
+        <span className="ps1">$</span> <Typed text={`mail ${first.toLowerCase()}`} />
         <i className="cur" aria-hidden="true" />
       </a>
       <div className="row">
