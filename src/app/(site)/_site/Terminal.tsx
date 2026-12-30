@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SkillGroup, SocialLink, TerminalCommand } from '@/lib/data/types';
 import { bareUrl, mailto } from './format';
+import { onEnter, willPlay } from './motion';
 import { tokenizeStored } from './text';
 
 type Props = {
@@ -13,6 +14,14 @@ type Props = {
 };
 
 const PS1 = 'visitor@devfolio:~$';
+
+/** The window slides open and closed like a drawer, on the page's one easing (`--rv-ease` in site.css). */
+const DRAWER = { duration: 600, easing: 'cubic-bezier(.2, .7, .2, 1)' };
+/** On scroll it opens once some of its space is above this share of the screen, so the drop is seen, not missed. */
+const OPEN_AT = 0.65;
+
+/** Whether the visitor minimised it, kept while they move around the site. A new visit starts with the scroll-in opening. */
+let minimised = false;
 
 /**
  * KNOW MORE: a simulated terminal with a fixed command set (no real shell).
@@ -328,21 +337,75 @@ export function Terminal({ email, socials, commands, skills, hasResume }: Props)
     setCharW();
     placeCaret();
 
-    // ---------- minimise / restore (remembered on this device) ----------
-    const setMin = (min: boolean, save = true) => {
+    // ---------- minimise / restore: the body slides open and closed ----------
+    const shut = () => {
+      box.classList.add('min');
+      body.hidden = true;
+      minBtn.setAttribute('aria-expanded', 'false');
+      minBtn.setAttribute('aria-label', 'Restore terminal');
+    };
+    let slides: Animation[] = [];
+    let held = 0; // space kept under the minimised window until it first opens, so the page never moves
+    const hold = (px: number) => {
+      held = px;
+      box.style.marginBottom = px ? `${px}px` : '';
+    };
+    const slide = (min: boolean) => {
+      const from = body.hidden ? 0 : body.getBoundingClientRect().height;
+      slides.forEach((s) => s.cancel());
+      slides = [];
       box.classList.toggle('min', min);
-      body.hidden = min;
       minBtn.setAttribute('aria-expanded', String(!min));
       minBtn.setAttribute('aria-label', min ? 'Restore terminal' : 'Minimise terminal');
-      if (save) {
-        try {
-          localStorage.setItem('devfolio-shell-min', min ? '1' : '0');
-        } catch {}
+      body.hidden = false;
+      const full = body.getBoundingClientRect().height;
+      const keep = held > 0;
+      hold(0);
+      if (reduce) {
+        body.hidden = min;
+        return;
       }
+      const to = min ? 0 : full;
+      const move = body.animate(
+        { height: [`${from}px`, `${to}px`], overflow: ['hidden', 'hidden'] },
+        DRAWER
+      );
+      slides = [move];
+      if (keep) slides.push(box.animate({ marginBottom: [`${full - from}px`, '0px'] }, DRAWER));
+      move.onfinish = () => (body.hidden = min);
+    };
+    const setMin = (min: boolean) => {
+      minimised = min;
+      slide(min);
       if (!min) {
         out.scrollTop = out.scrollHeight;
         input.focus({ preventScroll: true });
       }
+    };
+    // first scroll to it: the minimised window comes in, then drops open (no focus, so no keyboard on phones)
+    let stopEnter = () => {};
+    let opener: IntersectionObserver | null = null;
+    let enterTimer = 0;
+    const arm = () => {
+      const open = box.getBoundingClientRect().height;
+      shut();
+      hold(open - box.getBoundingClientRect().height);
+      box.dataset.rv = 'rise';
+      stopEnter = onEnter(box, (delay) => {
+        enterTimer = window.setTimeout(() => {
+          box.dataset.rv = 'in';
+          enterTimer = window.setTimeout(() => delete box.dataset.rv, 900);
+          opener = new IntersectionObserver(
+            (entries) => {
+              if (!entries.some((e) => e.isIntersecting)) return;
+              opener?.disconnect();
+              if (held) slide(false);
+            },
+            { rootMargin: `0px 0px -${Math.round((1 - OPEN_AT) * 100)}% 0px` }
+          );
+          opener.observe(box.parentElement!); // its height includes the space held below the window
+        }, delay);
+      });
     };
     minBtn.addEventListener(
       'click',
@@ -355,9 +418,7 @@ export function Terminal({ email, socials, commands, skills, hasResume }: Props)
     box
       .querySelector('.shell-bar')!
       .addEventListener('click', () => box.classList.contains('min') && setMin(false), on);
-    try {
-      if (localStorage.getItem('devfolio-shell-min') === '1') setMin(true, false);
-    } catch {}
+    if (minimised) shut();
 
     // pointing at the terminal with a mouse puts the cursor in the prompt (never while selecting text)
     box.addEventListener(
@@ -418,9 +479,18 @@ export function Terminal({ email, socials, commands, skills, hasResume }: Props)
     line(span(`Last login: ${today} on devfolio`, 'dim'));
     line('type help, or click a command below.');
     line('');
+    if (!minimised && willPlay(box)) arm();
 
     return () => {
       ac.abort();
+      stopEnter();
+      opener?.disconnect();
+      clearTimeout(enterTimer);
+      slides.forEach((s) => s.cancel());
+      hold(0);
+      delete box.dataset.rv;
+      box.classList.remove('min');
+      body.hidden = false;
       clearTimeout(typingTimer);
     };
   }, [ready, email, commands, skills, hasResume]);
