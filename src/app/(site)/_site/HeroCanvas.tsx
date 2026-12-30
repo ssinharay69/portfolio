@@ -19,6 +19,7 @@ import { cssRgb, onThemeChange } from './themeColor';
  * - Intro (after formflux's rose, Sxnjiq, MIT): the mark rises from below over REVEAL_MS, bottom first. Most
  *   characters condense nearby on swirling paths, flickering through random glyphs before they lock on; about
  *   one in five (FAR) flies in from across the picture and dissolves into its cell as it lands.
+ *   Once formed, a few characters at a time (SHED) peel off, drift outward, rise and fade, like the rose's.
  * - No WebGL: the canvas stays empty; the hero text stands on its own.
  * - Touch and pen: no pointer effects (the scatter would stay stuck after a tap); the mark still rotates.
  * - Reduced motion: one still frame; the light follows the pointer but nothing animates.
@@ -32,6 +33,8 @@ const CELL = { wide: [7, 12], narrow: [5, 9] } as const;
 const NARROW = 640; // px, same breakpoint as site.css
 const SCATTER = 120; // pointer push radius, CSS px
 const REVEAL_MS = 3600; // intro: how long the mark takes to materialise
+const SHED = 10; // after the intro: characters peeling off the mark, a few at a time
+const SHED_MS = 2600;
 const FAR = 44; // intro: characters that fly in from across the picture
 const PUSH = 5.4; // how far characters fly at the centre, in cell widths (fits the shader's ±6 × ±4 cell search)
 
@@ -182,7 +185,7 @@ export function HeroCanvas({ label }: { label: string }) {
         paper: { value: document.documentElement.dataset.theme === 'light' ? 1 : 0 }, // light theme
         lift: { value: 0 }, // small dark-theme screens: brighter tone curve and denser ink (set in resize)
         reveal: { value: reduce ? 1 : 0 }, // intro progress 0..1 (1 = fully drawn)
-        far: { value: Array.from({ length: FAR }, () => new THREE.Vector4(0, 0, 0, 0)) }, // intro flyers: x, y (CSS px), glyph, alpha
+        far: { value: Array.from({ length: FAR + SHED }, () => new THREE.Vector4(0, 0, 0, 0)) }, // intro flyers: x, y (CSS px), glyph, alpha
         tm: { value: 0 }, // seconds, drives the flicker while a character decodes
         bg: { value: new THREE.Vector3(0, 0, 0) }, // the page colour: the mark's solid backing (set by setBg)
       };
@@ -208,7 +211,7 @@ export function HeroCanvas({ label }: { label: string }) {
           fragmentShader: `
             uniform sampler2D tScene; uniform sampler2D tAtlas;
             uniform vec2 grid; uniform vec2 cell; uniform vec2 size; uniform float dpr;
-            uniform vec2 ptr; uniform float pull; uniform float paper; uniform float lift; uniform vec3 bg; uniform float reveal; uniform float tm; uniform vec4 far[${FAR}];
+            uniform vec2 ptr; uniform float pull; uniform float paper; uniform float lift; uniform vec3 bg; uniform float reveal; uniform float tm; uniform vec4 far[${FAR + SHED}];
             const float NC = ${CHARS.length}.0; const float NT = ${TINTS}.0;
             const float R = ${SCATTER}.0;
             #define PUSH (${PUSH} * cell.x)
@@ -302,8 +305,8 @@ export function HeroCanvas({ label }: { label: string }) {
                 }
               }
               // far flyers: one character each, over whatever is in its cell
-              if (reveal < 1.) {
-                for (int f = 0; f < ${FAR}; f++) {
+              {
+                for (int f = 0; f < ${FAR + SHED}; f++) {
                   vec4 fl = far[f];
                   if (fl.w > .01 && floor(fl.xy / cell) == c0) {
                     vec4 g = ink(fl.z, 2., fract(p / cell), fl.w);
@@ -357,20 +360,27 @@ export function HeroCanvas({ label }: { label: string }) {
       // intro flyers: homes are picked from the mark's cells once it has drawn
       type Flyer = { sx: number; sy: number; hx: number; hy: number; th: number; ci: number; bend: number };
       let flyers: Flyer[] = [];
-      const seedFlyers = () => {
+      /** The mark's cells right now: [col, row from top] pairs. One small read-back of the cell-sized target. */
+      const markCells = () => {
         const cols = uniforms.grid.value.x;
         const rows = uniforms.grid.value.y;
         const buf = new Uint8Array(cols * rows * 4);
         renderer.readRenderTargetPixels(target, 0, 0, cols, rows, buf);
+        const out: number[] = [];
+        for (let i = 0; i < cols * rows; i++) if (buf[i * 4 + 3] > 127) out.push(i % cols, rows - 1 - Math.floor(i / cols));
+        return { cols, rows, cells: out };
+      };
+      const seedFlyers = () => {
+        const { cols, rows, cells: marked } = markCells();
         const cells: number[] = [];
-        for (let i = 0; i < cols * rows; i++) if (buf[i * 4 + 3] > 127) cells.push(i);
+        for (let i = 0; i < marked.length; i += 2) cells.push(marked[i + 1] * cols + marked[i]);
         if (!cells.length) return;
         const w = uniforms.size.value.x;
         const h = uniforms.size.value.y;
         flyers = Array.from({ length: FAR }, () => {
           const i = cells[Math.floor(Math.random() * cells.length)];
           const cx = i % cols;
-          const cy = rows - 1 - Math.floor(i / cols); // row 0 of the buffer is the bottom
+          const cy = Math.floor(i / cols);
           return {
             sx: Math.random() * w, // from across the picture, below the hero
             sy: h * (1.05 + Math.random() * 0.4),
@@ -380,6 +390,37 @@ export function HeroCanvas({ label }: { label: string }) {
             ci: 2 + Math.floor(Math.random() * (CHARS.length - 2)),
             bend: (Math.random() - 0.5) * 2,
           };
+        });
+      };
+      // peel-off: a few characters leave the formed mark, drift outward and up, and fade
+      type Shed = { at: number; x: number; y: number; dx: number; dy: number; ci: number };
+      const shed: (Shed | null)[] = Array.from({ length: SHED }, () => null);
+      let shedCells: number[] = [];
+      let shedRead = 0;
+      let shedSpawn = 0;
+      const stepShed = (now: number) => {
+        if (now - shedRead > 900) {
+          shedRead = now;
+          shedCells = markCells().cells;
+        }
+        const slot = shed.findIndex((x) => !x || now - x.at > SHED_MS);
+        if (slot >= 0 && shedCells.length && now - shedSpawn > 260) {
+          shedSpawn = now;
+          const n = Math.floor(Math.random() * (shedCells.length / 2)) * 2;
+          const x = (shedCells[n] + 0.5) * CW;
+          const y = (shedCells[n + 1] + 0.5) * CH;
+          // away from the stage centre of the mark, so characters peel outward
+          const ax = x - uniforms.size.value.x * (camera.aspect >= 1.15 ? 0.58 : 0.5);
+          const ay = y - uniforms.size.value.y * 0.4;
+          const len = Math.hypot(ax, ay) || 1;
+          shed[slot] = { at: now, x, y, dx: (ax / len) * (30 + Math.random() * 50), dy: (ay / len) * 20 - 20 - Math.random() * 40, ci: 2 + Math.floor(Math.random() * (CHARS.length - 2)) };
+        }
+        shed.forEach((c, i) => {
+          const v = uniforms.far.value[FAR + i];
+          const k = c ? (now - c.at) / SHED_MS : 1;
+          if (!c || k >= 1) return v.set(0, 0, 0, 0);
+          const sway = Math.sin(k * 6 + i) * 6 * k;
+          v.set(c.x + c.dx * k + sway, c.y + c.dy * k * (0.4 + k), c.ci, Math.min(1, k * 8) * (1 - k) * 0.9);
         });
       };
       let revealAt = 0; // when the intro started (set once the mark exists)
@@ -395,6 +436,7 @@ export function HeroCanvas({ label }: { label: string }) {
         if (!reduce && revealAt > 0) {
           const r = Math.min(1, (now - revealAt) / REVEAL_MS);
           uniforms.reveal.value = r;
+          if (r >= 1) stepShed(now);
           if (r < 1 && flyers.length) {
             flyers.forEach((f, i) => {
               const k = Math.min(1, Math.max(0, (r * 1.5 - f.th) / 0.3));
