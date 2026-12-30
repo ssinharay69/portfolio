@@ -17,9 +17,8 @@ import { cssRgb, onThemeChange } from './themeColor';
  * (green highlights → blue shade, like the dot field). On the light theme density is reversed,
  * pencil-style: lit faces are sparse, shade is dense.
  *
- * - Intro: characters come in from all sides and build the mark over REVEAL_MS. Most condense from a few cells
- *   away in every direction, flickering through random glyphs before they lock on; FAR of them fly in from
- *   beyond the edges of the hero and dissolve into their cell as they land.
+ * - Intro: every character of the finished mark flies in from beyond the edges of the hero, from all sides, and
+ *   settles in its own place over REVEAL_MS. One small quad per character cell; they are gone once all have landed.
  * - No WebGL: the canvas stays empty; the hero text stands on its own.
  * - Touch and pen: no pointer effects (the scatter would stay stuck after a tap); the mark still rotates.
  * - Reduced motion: one still frame; the light follows the pointer but nothing animates.
@@ -33,13 +32,12 @@ const CAM_Z = 14; // camera distance, world units
 const CELL = { wide: [7, 12], narrow: [5, 9] } as const;
 const NARROW = 640; // px, same breakpoint as site.css
 const SCATTER = 120; // pointer push radius, CSS px
-const REVEAL_MS = 3600; // intro: how long the mark takes to materialise
+const REVEAL_MS = 4200; // intro: from the first character setting off to the last one landing
 const BORDER = '1.1'; // width of the dark border between overlapping strokes, in character widths
 const KEY = 4.7; // key light strength
 const TURN = 0.32; // average turning speed, rad/s (a full turn takes about 20 s)
 /** Shapes the turn: about a fifth of the average speed facing the visitor, fastest side-on, near average at the back. */
 const ease = (x: number) => x - 0.35 * Math.sin(x) - 0.225 * Math.sin(2 * x);
-const FAR = 120; // intro: characters that fly in from beyond the hero's edges
 const PUSH = 5.4; // how far characters fly at the centre, in cell widths (fits the shader's ±6 × ±4 cell search)
 
 /** Can this browser make a WebGL context? Tested on a throwaway canvas, then released. */
@@ -232,8 +230,6 @@ export function HeroCanvas({ label }: { label: string }) {
         paper: { value: document.documentElement.dataset.theme === 'light' ? 1 : 0 }, // light theme
         lift: { value: 0 }, // small dark-theme screens: brighter tone curve and denser ink (set in resize)
         reveal: { value: reduce ? 1 : 0 }, // intro progress 0..1 (1 = fully drawn)
-        far: { value: Array.from({ length: FAR }, () => new THREE.Vector4(0, 0, 0, 0)) }, // intro flyers: x, y (CSS px), glyph, alpha
-        tm: { value: 0 }, // seconds, drives the flicker while a character decodes
         bg: { value: new THREE.Vector3(0, 0, 0) }, // the page colour: the mark's solid backing (set by setBg)
       };
       /** The mark sits on a backing in the page colour, so the dot field and its glows never show through or around it. */
@@ -246,19 +242,11 @@ export function HeroCanvas({ label }: { label: string }) {
       const setLift = () => {
         uniforms.lift.value = CW < CELL.wide[0] && !uniforms.paper.value ? 1 : 0;
       };
-      const quad = new THREE.Mesh(
-        new THREE.PlaneGeometry(2, 2),
-        new THREE.ShaderMaterial({
-          uniforms,
-          transparent: true,
-          premultipliedAlpha: true, // the shader outputs premultiplied colour
-          depthTest: false,
-          depthWrite: false,
-          vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
-          fragmentShader: `
+      // shared by the two shaders below: which character a cell shows, and how it is drawn
+      const cells = `
             uniform sampler2D tScene; uniform sampler2D tNear; uniform sampler2D tAtlas;
             uniform vec2 grid; uniform vec2 cell; uniform vec2 size; uniform float dpr;
-            uniform vec2 ptr; uniform float pull; uniform float paper; uniform float lift; uniform vec3 bg; uniform float reveal; uniform float tm; uniform vec4 far[${FAR}];
+            uniform vec2 ptr; uniform float pull; uniform float paper; uniform float lift; uniform vec3 bg; uniform float reveal;
             const float NC = ${CHARS.length}.0; const float NT = ${TINTS}.0;
             const float R = ${SCATTER}.0;
             #define PUSH (${PUSH} * cell.x)
@@ -309,22 +297,12 @@ export function HeroCanvas({ label }: { label: string }) {
 
             // the character for cell c, sampled at 'local' (0..1 inside the cell); premultiplied colour
             float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-            // intro progress of one character, 0 (not there yet) .. 1 (settled), in random order
-            float born(vec2 c) {
-              float th = hash(c);
-              float k = clamp((reveal * 1.5 - th) / .5, 0., 1.);
-              return k * k * (3. - 2. * k);
-            }
-            // where a character still arriving is displaced to, in px
-            vec2 arrive(vec2 c) {
-              float k = born(c);
-              if (k >= 1.) return vec2(0.);
-              float dir = 6.2832 * hash(c + 7.3) + (1. - k) * 1.5; // any direction, curling in a little
-              return vec2(cos(dir) * 5.5, sin(dir) * 3.8) * cell * (.4 + .6 * hash(c + 19.1)) * pow(1. - k, 2.);
-            }
+            // intro progress of one character's flight, 0 (not set off) .. 1 (landed); they set off in random order
+            float born(vec2 c) { return clamp((reveal * 1.8 - hash(c)) / .8, 0., 1.); }
             vec4 glyph(vec2 c, vec2 local) {
               float k = born(c);
               if (k <= 0.) return vec4(0.);
+              k = min(1., k * 5.) * mix(.75, 1., k);
               vec4 s = scene(c);
               // characters are trimmed to the mark's real outline, so slanted edges run straight instead of in cell steps
               vec2 home = (c + local) * cell;
@@ -333,7 +311,7 @@ export function HeroCanvas({ label }: { label: string }) {
               if (s.a < .5) {
                 // not the mark: a sparse dot shadow where the mark is up-left of here
                 if (scene(c - SHADOW).a < .5) return vec4(0.);
-                return ink(1., NT - 1., local, mix(mix(.32, .4, paper), .2, lift) * k); // fainter when lifted, so the silhouette stays clear
+                return ink(1., NT - 1., local, mix(mix(.32, .4, paper), .2, lift) * smoothstep(.65, 1., reveal)); // fainter when lifted, so the silhouette stays clear
               }
               float keep = kept(home);
               if (keep <= 0.) return vec4(0.);
@@ -342,8 +320,6 @@ export function HeroCanvas({ label }: { label: string }) {
               float dens = mix(b, (1. - b) * .78, paper);
               float lo = 1. + lift;                                  // at least '.' (':' when lifted, so the shaded side stays visible)
               float ci = clamp(lo + floor(dens * (NC - lo)), lo, NC - 1.);
-              // still arriving: flicker through random characters, then lock onto the real one
-              if (k < .85) ci = clamp(lo + floor(hash(c + floor(tm * 16.)) * (NC - lo)), lo, NC - 1.);
               float ti = floor((1. - b) * (NT - 1.) + .5);          // highlight green → shade blue
               return ink(ci, ti, local, (mix(.5, .7, lift) + mix(.5, .3, lift) * dens) * k * keep);
             }
@@ -362,13 +338,25 @@ export function HeroCanvas({ label }: { label: string }) {
               vec2 d = q - ptr; float dist = length(d);
               if (dist >= R || dist < .5) return vec2(0.);
               return d / dist * pow(1. - dist / R, 2.) * PUSH * pull;
-            }
-
+            }`;
+      const quad = new THREE.Mesh(
+        new THREE.PlaneGeometry(2, 2),
+        new THREE.ShaderMaterial({
+          uniforms,
+          transparent: true,
+          premultipliedAlpha: true, // the shader outputs premultiplied colour
+          depthTest: false,
+          depthWrite: false,
+          vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+          fragmentShader: `
+            ${cells}
             void main(){
               vec2 p = vec2(gl_FragCoord.x, size.y * dpr - gl_FragCoord.y) / dpr;   // CSS px, top-left origin
               vec2 c0 = floor(p / cell);
               vec4 col = vec4(0.);
-              if (reveal >= 1. && (pull < .01 || length(p - ptr) > R + PUSH + cell.x)) {
+              if (reveal < 1.) {
+                // intro: the characters are drawn by the flying quads instead
+              } else if (pull < .01 || length(p - ptr) > R + PUSH + cell.x) {
                 col = glyph(c0, fract(p / cell));
               } else {
                 // near the pointer whole characters fly outward: find any neighbour cell that landed here
@@ -376,19 +364,9 @@ export function HeroCanvas({ label }: { label: string }) {
                   for (int i = -6; i <= 6; i++) {
                     vec2 c = c0 + vec2(float(i), float(j));
                     vec2 o = c * cell;
-                    vec2 q = p - o - shove(o + cell * .5) - arrive(c);
+                    vec2 q = p - o - shove(o + cell * .5);
                     if (q.x < 0. || q.y < 0. || q.x >= cell.x || q.y >= cell.y) continue;
                     vec4 g = glyph(c, q / cell);
-                    if (g.a > col.a) col = g;
-                  }
-                }
-              }
-              // far flyers: one character each, over whatever is in its cell
-              if (reveal < 1.) {
-                for (int f = 0; f < ${FAR}; f++) {
-                  vec4 fl = far[f];
-                  if (fl.w > .01 && floor(fl.xy / cell) == c0) {
-                    vec4 g = ink(fl.z, 2., fract(p / cell), fl.w);
                     if (g.a > col.a) col = g;
                   }
                 }
@@ -405,6 +383,60 @@ export function HeroCanvas({ label }: { label: string }) {
       );
       const asciiScene = new THREE.Scene();
       asciiScene.add(quad);
+      // the intro: one quad per character cell, drawn over the backing
+      const swarm = new THREE.Mesh(
+        new THREE.InstancedBufferGeometry(),
+        new THREE.ShaderMaterial({
+          uniforms,
+          transparent: true,
+          premultipliedAlpha: true,
+          depthTest: false,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          vertexShader: `
+            attribute float index1; varying vec2 vCell; varying vec2 vLocal;
+            ${cells}
+            void main(){
+              vec2 c = vec2(mod(index1, grid.x), floor(index1 / grid.x));
+              vCell = c; vLocal = position.xy;
+              float k = born(c);
+              bool mark = lit(c).a > .5;
+              if (!(mark && k > 0.) && scene(c - SHADOW).a < .5) { gl_Position = vec4(2., 2., 0., 1.); return; }
+              vec2 at = c * cell;
+              if (mark) {
+                // from a point on a ring around the whole hero, so they come from every side; a slight curve on the way
+                float dir = 6.2832 * hash(c + 7.3);
+                vec2 from = size * .5 + vec2(cos(dir), sin(dir)) * size * (.73 + .15 * hash(c + 19.1));
+                float left = pow(1. - k, 2.5);
+                vec2 way = from - at;
+                at += way * left + vec2(-way.y, way.x) * .35 * (hash(c + 3.7) - .5) * left * (1. - left);
+              }
+              vec2 q = at + shove(c * cell + cell * .5) + position.xy * cell;
+              gl_Position = vec4(q.x / size.x * 2. - 1., 1. - q.y / size.y * 2., 0., 1.);
+            }`,
+          fragmentShader: `
+            varying vec2 vCell; varying vec2 vLocal;
+            ${cells}
+            void main(){
+              gl_FragColor = glyph(floor(vCell + .5), vLocal);
+              if (gl_FragColor.a < .01) discard;
+            }`,
+        }),
+      );
+      swarm.frustumCulled = false; // placed by its shader
+      swarm.renderOrder = 1;
+      swarm.visible = !reduce;
+      asciiScene.add(swarm);
+      const setSwarm = (n: number) => {
+        if (!swarm.visible) return;
+        const g = new THREE.InstancedBufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], 3));
+        g.setIndex([0, 1, 2, 0, 2, 3]);
+        g.setAttribute('index1', new THREE.InstancedBufferAttribute(Float32Array.from({ length: n }, (_, i) => i), 1));
+        g.instanceCount = n;
+        swarm.geometry.dispose();
+        swarm.geometry = g;
+      };
       const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
       const resize = () => {
@@ -424,6 +456,7 @@ export function HeroCanvas({ label }: { label: string }) {
         near = new THREE.WebGLRenderTarget(Math.ceil(r.width * dpr), Math.ceil(r.height * dpr), { samples: 4 });
         uniforms.tNear.value = near.texture;
         uniforms.grid.value.set(cols, rows);
+        setSwarm(cols * rows);
         uniforms.size.value.set(r.width, r.height);
         uniforms.dpr.value = dpr;
         camera.aspect = r.width / r.height;
@@ -439,45 +472,6 @@ export function HeroCanvas({ label }: { label: string }) {
       let spy = -1e4;
       let inside = false;
       let pull = 0;
-      // intro flyers: homes are picked from the mark's cells once it has drawn
-      type Flyer = { sx: number; sy: number; hx: number; hy: number; th: number; ci: number; bend: number };
-      let flyers: Flyer[] = [];
-      /** The mark's cells right now: [col, row from top] pairs. One small read-back of the cell-sized target. */
-      const markCells = () => {
-        const cols = uniforms.grid.value.x;
-        const rows = uniforms.grid.value.y;
-        const buf = new Uint8Array(cols * rows * 4);
-        renderer.readRenderTargetPixels(target, 0, 0, cols, rows, buf);
-        const out: number[] = [];
-        for (let i = 0; i < cols * rows; i++) if (buf[i * 4 + 3] > 127) out.push(i % cols, rows - 1 - Math.floor(i / cols));
-        return { cols, rows, cells: out };
-      };
-      const seedFlyers = () => {
-        const { cols, cells: marked } = markCells();
-        const cells: number[] = [];
-        for (let i = 0; i < marked.length; i += 2) cells.push(marked[i + 1] * cols + marked[i]);
-        if (!cells.length) return;
-        const w = uniforms.size.value.x;
-        const h = uniforms.size.value.y;
-        flyers = Array.from({ length: FAR }, (_, n) => {
-          const i = cells[Math.floor(Math.random() * cells.length)];
-          const cx = i % cols;
-          const cy = Math.floor(i / cols);
-          // a point just outside the hero, spread evenly around all four sides
-          const side = n % 4;
-          const along = Math.random();
-          const out = 20 + Math.random() * 60;
-          return {
-            sx: side === 0 ? -out : side === 1 ? w + out : along * w,
-            sy: side === 2 ? -out : side === 3 ? h + out : along * h,
-            hx: (cx + 0.5) * CW,
-            hy: (cy + 0.5) * CH,
-            th: Math.random(),
-            ci: 2 + Math.floor(Math.random() * (CHARS.length - 2)),
-            bend: (Math.random() - 0.5) * 2,
-          };
-        });
-      };
       let revealAt = 0; // when the intro started (set once the mark exists)
       let tx = 0;
       let ty = 0;
@@ -490,21 +484,10 @@ export function HeroCanvas({ label }: { label: string }) {
         placeLight();
         uniforms.ptr.value.set(spx, spy);
         uniforms.pull.value = pull;
-        uniforms.tm.value = t;
         if (!reduce && revealAt > 0) {
           const r = Math.min(1, (now - revealAt) / REVEAL_MS);
           uniforms.reveal.value = r;
-          if (flyers.length) {
-            flyers.forEach((f, i) => {
-              const k = Math.min(1, Math.max(0, (r * 1.5 - f.th) / 0.5));
-              const e = k * k * (3 - 2 * k);
-              const arc = Math.sin(Math.PI * k) * 60 * f.bend;
-              const v = uniforms.far.value[i];
-              const a = Math.min(1, k * 5) * (1 - Math.min(1, Math.max(0, (k - 0.85) / 0.15)));
-              v.set(f.sx + (f.hx - f.sx) * e + arc, f.sy + (f.hy - f.sy) * e, k < 1 ? f.ci : 0, k > 0 && k < 1 ? a * (0.75 + 0.25 * k) : 0);
-            });
-            if (r >= 1) flyers = []; // all landed
-          }
+          swarm.visible = r < 1;
         }
         renderer.setRenderTarget(target);
         renderer.clear();
@@ -603,8 +586,7 @@ export function HeroCanvas({ label }: { label: string }) {
         mesh.receiveShadow = true;
         placeMark();
         scene.add(mesh);
-        frame(performance.now()); // draw once so the mark's cells can be read back
-        if (!reduce) seedFlyers();
+        frame(performance.now()); // the still frame for reduced motion; compiles the shaders before the intro starts otherwise
         revealAt = performance.now();
       });
       if (!reduce) raf = requestAnimationFrame(tick);
@@ -625,6 +607,8 @@ export function HeroCanvas({ label }: { label: string }) {
         near.dispose();
         distance.dispose();
         atlas.dispose();
+        swarm.geometry.dispose();
+        swarm.material.dispose();
         quad.geometry.dispose();
         (quad.material as InstanceType<typeof THREE.Material>).dispose();
         if (mesh) {
