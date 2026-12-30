@@ -11,6 +11,7 @@ import { cssRgb, onThemeChange } from './themeColor';
  * 2. a full-screen shader turns each cell's brightness into a character from a glyph atlas,
  *    tinted green to blue, and pushes characters away from the pointer.
  *
+ * Light: one key light from the upper right, so front and sides differ, with strokes shadowing each other.
  * Shading: a filmic tone curve spreads light over the whole character ramp; the side facing away
  * is still drawn (sparse dots), a soft dot shadow falls down-right, and colour follows light
  * (green highlights → blue shade, like the dot field). On the light theme density is reversed,
@@ -32,6 +33,7 @@ const CELL = { wide: [7, 12], narrow: [5, 9] } as const;
 const NARROW = 640; // px, same breakpoint as site.css
 const SCATTER = 120; // pointer push radius, CSS px
 const REVEAL_MS = 3600; // intro: how long the mark takes to materialise
+const KEY = 4.7; // key light strength
 const TURN = 0.28; // turning speed, rad/s (a full turn takes about 22 s)
 const FAR = 120; // intro: characters that fly in from beyond the hero's edges
 const PUSH = 5.4; // how far characters fly at the centre, in cell widths (fits the shader's ±6 × ±4 cell search)
@@ -97,22 +99,49 @@ export function HeroCanvas({ label }: { label: string }) {
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
       camera.position.set(0, 0, 14);
-      // key: green, follows the pointer. Softer than before so faces keep a gradient instead of clipping.
-      const light = new THREE.PointLight(0x34d399, 130, 0, 1.6);
-      light.position.set(6, 4, 10);
+      // key: green, from the upper right and nudged by the pointer. Never head-on, so the front and the sides
+      // always differ in brightness, and it casts the strokes' shadows onto each other.
+      const light = new THREE.DirectionalLight(0x34d399, KEY);
+      light.castShadow = true;
+      light.shadow.mapSize.set(1024, 1024);
+      light.shadow.bias = -0.002;
+      light.shadow.normalBias = 0.05;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      let lx = 0; // eased pointer (or drift) offset of the key light
+      let ly = 0;
+      const placeLight = () => {
+        light.position.set(7.5 + lx * 0.2, 6 + ly * 0.25, 10);
+        if (mesh) {
+          light.position.add(mesh.position);
+          light.target.position.copy(mesh.position);
+          light.target.updateMatrixWorld();
+        }
+      };
       // fill: blue from the lower left
-      const blue = new THREE.DirectionalLight(0x05a3ca, 1.6);
+      const blue = new THREE.DirectionalLight(0x05a3ca, 1.2);
       blue.position.set(-8, -3, 6);
       // sky/ground fill, so no surface goes fully black
       const fill = new THREE.HemisphereLight(0x9fe8d8, 0x06222b, 0.3);
       // rim from behind, so the silhouette and the far edges catch a little light
       const rim = new THREE.DirectionalLight(0x4cc4e4, 1.2);
       rim.position.set(2, 5, -9);
-      scene.add(light, blue, fill, rim);
+      scene.add(light, light.target, blue, fill, rim);
 
       let mesh: InstanceType<typeof THREE.Mesh> | null = null;
       let markW = 1;
       let markH = 1;
+      /** Fit the shadow camera tightly around the mark, so its shadows stay sharp. */
+      const fitShadow = () => {
+        if (!mesh) return;
+        const half = (markW * mesh.scale.x) * 0.62;
+        const cam = light.shadow.camera;
+        cam.left = cam.bottom = -half;
+        cam.right = cam.top = half;
+        cam.near = 1;
+        cam.far = 30;
+        cam.updateProjectionMatrix();
+      };
       /**
        * Size and place the mark as a share of the hero, so it keeps the same proportion on every screen.
        * Wide hero: about half its width, right of centre. Tall hero (phones): most of the width,
@@ -127,6 +156,7 @@ export function HeroCanvas({ label }: { label: string }) {
         if (wide) {
           mesh.scale.setScalar(Math.min((visW * 0.5) / markW, (visH * 0.62) / markH));
           mesh.position.set(visW * 0.16, visH * 0.04, 0);
+          fitShadow();
           return;
         }
         // the free band above the name, as shares of the hero height (0 = top)
@@ -139,6 +169,7 @@ export function HeroCanvas({ label }: { label: string }) {
         mesh.scale.setScalar(scale);
         const centre = top + (bottom - top) * 0.46;
         mesh.position.set(0, visH * (0.5 - centre), 0);
+        fitShadow();
       };
 
       /* ---------- glyph atlas: characters across, tints down ---------- */
@@ -393,14 +424,15 @@ export function HeroCanvas({ label }: { label: string }) {
         });
       };
       let revealAt = 0; // when the intro started (set once the mark exists)
-      let tx = 6;
-      let ty = 4;
+      let tx = 0;
+      let ty = 0;
 
       const frame = (now: number) => {
         const t = now / 1000;
         // the turn starts a little left of head-on, so the mark faces the visitor while it forms
         const turned = reduce ? t * TURN : ((now - (revealAt || now)) / 1000) * TURN - 0.5;
         if (mesh) mesh.rotation.set(Math.sin(t * 0.6) * 0.25, turned, 0);
+        placeLight();
         uniforms.ptr.value.set(spx, spy);
         uniforms.pull.value = pull;
         uniforms.tm.value = t;
@@ -444,7 +476,8 @@ export function HeroCanvas({ label }: { label: string }) {
             spy = py;
           }
           if (reduce) {
-            light.position.set(tx, ty, 10);
+            lx = tx;
+            ly = ty;
             frame(performance.now());
           }
         },
@@ -477,10 +510,10 @@ export function HeroCanvas({ label }: { label: string }) {
         if (drift) {
           const t = now / 1000;
           tx = 7 * Math.cos(t * 0.4);
-          ty = 2 + 4 * Math.sin(t * 0.55);
+          ty = 4 * Math.sin(t * 0.55);
         }
-        light.position.x += (tx - light.position.x) * 0.1;
-        light.position.y += (ty - light.position.y) * 0.1;
+        lx += (tx - lx) * 0.1;
+        ly += (ty - ly) * 0.1;
         pull += ((inside ? 1 : 0) - pull) * 0.12;
         spx += (px - spx) * 0.35;
         spy += (py - spy) * 0.35;
@@ -504,6 +537,8 @@ export function HeroCanvas({ label }: { label: string }) {
         markW = box.max.x - box.min.x;
         markH = box.max.y - box.min.y;
         mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0 }));
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
         placeMark();
         scene.add(mesh);
         frame(performance.now()); // draw once so the mark's cells can be read back
@@ -532,6 +567,7 @@ export function HeroCanvas({ label }: { label: string }) {
           mesh.geometry.dispose();
           (mesh.material as InstanceType<typeof THREE.Material>).dispose();
         }
+        light.dispose();
         renderer.dispose();
       };
     })();
