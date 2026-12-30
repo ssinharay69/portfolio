@@ -136,8 +136,8 @@ export function HeroCanvas({ label }: { label: string }) {
       let markW = 1;
       let markH = 1;
       /*
-       * The dark border between overlapping strokes is cut at pixel level, not per character, so it runs smoothly
-       * along the strokes' real edges. It needs the distance of every pixel: this material draws just that.
+       * The outline and the dark border between overlapping strokes are cut at pixel level, not per character, so they
+       * run smoothly along the strokes' real edges. That needs the distance of every pixel: this material draws just that.
        */
       const reach = { value: 1 }; // half the mark's width, world units
       const distance = new THREE.ShaderMaterial({
@@ -218,7 +218,7 @@ export function HeroCanvas({ label }: { label: string }) {
 
       /* ---------- the ASCII pass ---------- */
       let target = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-      let near = new THREE.WebGLRenderTarget(1, 1); // distance per pixel, for the dark border
+      let near = new THREE.WebGLRenderTarget(1, 1); // distance and coverage per pixel, for the outline and the dark border
       const uniforms = {
         tScene: { value: target.texture },
         tNear: { value: near.texture },
@@ -279,18 +279,32 @@ export function HeroCanvas({ label }: { label: string }) {
               return vec4(g.rgb * a, a);
             }
 
-            // how much of the pixel at p (CSS px) is kept: 0 on the dark border, where a nearer stroke is within BORDER of it
-            float kept(vec2 p) {
+            // the mark at pixel p (CSS px): x = nearness, y = how much of the pixel it covers
+            vec2 solid(vec2 p) {
               vec4 s = texture2D(tNear, vec2(p.x, size.y - p.y) / size);
-              if (s.a < .5) return 1.;
+              return vec2(s.r / max(s.a, .01), s.a);
+            }
+            // how much ink pixel p keeps: none outside the mark's outline, none on the dark border next to a nearer stroke
+            float kept(vec2 p) {
+              vec2 s = solid(p);
+              if (s.y < .02) return 0.;
               float n = 0.;
               for (int i = 0; i < 16; i++) {
                 float a = float(i) * .7854 + (i < 8 ? 0. : .3927);
-                vec2 q = p + vec2(cos(a), sin(a)) * cell.x * (i < 8 ? ${BORDER} : ${BORDER} * .5);
-                vec4 o = texture2D(tNear, vec2(q.x, size.y - q.y) / size);
-                n = max(n, o.r * step(.5, o.a));
+                vec2 o = solid(p + vec2(cos(a), sin(a)) * cell.x * (i < 8 ? ${BORDER} : ${BORDER} * .5));
+                n = max(n, o.x * step(.5, o.y));
               }
-              return 1. - smoothstep(.07, .13, n - s.r);
+              return s.y * (1. - smoothstep(.07, .13, n - s.x));
+            }
+            // the mark's light in cell c; a cell the outline only clips takes it from the neighbour it belongs to
+            vec4 lit(vec2 c) {
+              vec4 s = scene(c);
+              for (int i = 0; i < 8; i++) {
+                if (s.a > .5) break;
+                float a = float(i < 4 ? i : i - 4) * 1.5708 + (i < 4 ? 0. : .7854);
+                s = scene(c + floor(vec2(cos(a), sin(a)) * 1.3 + .5));
+              }
+              return s;
             }
 
             // the character for cell c, sampled at 'local' (0..1 inside the cell); premultiplied colour
@@ -309,14 +323,20 @@ export function HeroCanvas({ label }: { label: string }) {
               return vec2(cos(dir) * 5.5, sin(dir) * 3.8) * cell * (.4 + .6 * hash(c + 19.1)) * pow(1. - k, 2.);
             }
             vec4 glyph(vec2 c, vec2 local) {
-              vec4 s = scene(c);
               float k = born(c);
               if (k <= 0.) return vec4(0.);
+              vec4 s = scene(c);
+              // characters are trimmed to the mark's real outline, so slanted edges run straight instead of in cell steps
+              vec2 home = (c + local) * cell;
+              float cover = solid(home).y;
+              if (s.a < .5 && cover > .02) s = lit(c);
               if (s.a < .5) {
                 // not the mark: a sparse dot shadow where the mark is up-left of here
                 if (scene(c - SHADOW).a < .5) return vec4(0.);
                 return ink(1., NT - 1., local, mix(mix(.32, .4, paper), .2, lift) * k); // fainter when lifted, so the silhouette stays clear
               }
+              float keep = kept(home);
+              if (keep <= 0.) return vec4(0.);
               float b = tone(dot(s.rgb, vec3(.3, .59, .11)));     // 0 shade .. 1 highlight
               // light theme: shade is dense, capped below '%' '@', which turn into blots on paper
               float dens = mix(b, (1. - b) * .78, paper);
@@ -325,7 +345,7 @@ export function HeroCanvas({ label }: { label: string }) {
               // still arriving: flicker through random characters, then lock onto the real one
               if (k < .85) ci = clamp(lo + floor(hash(c + floor(tm * 16.)) * (NC - lo)), lo, NC - 1.);
               float ti = floor((1. - b) * (NT - 1.) + .5);          // highlight green → shade blue
-              return ink(ci, ti, local, (mix(.5, .7, lift) + mix(.5, .3, lift) * dens) * k);
+              return ink(ci, ti, local, (mix(.5, .7, lift) + mix(.5, .3, lift) * dens) * k * keep);
             }
             // 1 when cell c is part of the mark, its shadow, or within a cell or two of either: the backing's area
             float backed(vec2 c) {
@@ -363,7 +383,6 @@ export function HeroCanvas({ label }: { label: string }) {
                   }
                 }
               }
-              col *= kept(p);
               // far flyers: one character each, over whatever is in its cell
               if (reveal < 1.) {
                 for (int f = 0; f < ${FAR}; f++) {
@@ -402,7 +421,7 @@ export function HeroCanvas({ label }: { label: string }) {
         target = new THREE.WebGLRenderTarget(cols, rows, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
         uniforms.tScene.value = target.texture;
         near.dispose();
-        near = new THREE.WebGLRenderTarget(Math.ceil(r.width * dpr), Math.ceil(r.height * dpr));
+        near = new THREE.WebGLRenderTarget(Math.ceil(r.width * dpr), Math.ceil(r.height * dpr), { samples: 4 });
         uniforms.tNear.value = near.texture;
         uniforms.grid.value.set(cols, rows);
         uniforms.size.value.set(r.width, r.height);
