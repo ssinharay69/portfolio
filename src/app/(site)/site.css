@@ -338,8 +338,10 @@ html.win-away, html.win-away body { overflow: hidden; }
 .signoff .cur { display: inline-block; width: .55ch; height: .85em; margin-left: .08em; vertical-align: -.05em; background: var(--amber); animation: blink 1.1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .signoff .cur { animation: none; } }
-/* the blinking cursor arrives with `mail <name>` */
-.signoff .big:has(> [data-ty='wait']) .cur { visibility: hidden; }
+/* while `mail <name>` types, its own block caret rides the text; the blinking cursor takes over once it is done */
+.signoff .big:has(.ty-rest, .ty-caret) .cur { visibility: hidden; }
+.signoff .big .ty-caret { vertical-align: -.05em; height: .85em; }
+.signoff .big .ty-caret::after { left: .08em; top: 0; width: .55ch; height: .85em; }
 .signoff .row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 5ch; margin-top: 32px; font-size: 13px; color: var(--dim); }
 .signoff .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 2.5ch; }
 @media (max-width: 640px) {
@@ -478,12 +480,19 @@ html.win-away, html.win-away body { overflow: hidden; }
 /* text not written yet keeps its place and stays readable to screen readers */
 [data-ty='wait'] { -webkit-text-fill-color: transparent; text-decoration-color: transparent; }
 /* a label arrives with the text it belongs to: `feat:` with its message, `was 1.88s` with its
-   number, the years with their school, `$` with `mail <name>` */
-.msg > b, .metric > s, dt > span, .signoff .big > .ps1 { transition: opacity .38s var(--rv-ease); }
+   number, the years with their school */
+.msg > b, .metric > s, dt > span { transition: opacity .38s var(--rv-ease); }
 .msg:has(> [data-ty='wait']) > b,
 .metric:has(> [data-ty='wait']) > s,
-dt:has(> [data-ty='wait']) > span:not([data-ty]),
-.big:has(> [data-ty='wait']) > .ps1 { opacity: 0; }
+dt:has(> [data-ty='wait']) > span:not([data-ty]) { opacity: 0; }
+
+/* the sign-off keeps its letter-by-letter typing (SignOffTyped.tsx): a slower fade, and a block
+   caret that rides the typing point without taking any width */
+.df .signoff > [data-rv='in'] { transition: opacity .8s ease; }
+.ty-rest { color: transparent; -webkit-text-fill-color: transparent; text-decoration-color: transparent; }
+.big:has(> [data-ty='wait']) > .ps1 { visibility: hidden; }
+.ty-caret { position: relative; display: inline-block; width: 0; height: 1em; vertical-align: -0.12em; }
+.ty-caret::after { content: ''; position: absolute; left: 0; top: -0.04em; width: .6em; height: 1.08em; background: var(--amber); pointer-events: none; }
 
 /* History: the line drops from one job to the next, then that job slides open from under it.
    Clipped, not resized, so the page below never moves. The clip reaches left to take in the `*` */
@@ -501,7 +510,8 @@ dt:has(> [data-ty='wait']) > span:not([data-ty]),
   .df [data-rv], .df [data-rv] summary { opacity: 1 !important; transform: none !important; clip-path: none !important; transition: none; }
   .df .commit[data-line]::before { transform: none; animation: none; }
   .ty-ch { animation: none; }
-  [data-ty='wait'] { -webkit-text-fill-color: currentcolor; }
+  [data-ty='wait'], .ty-rest { color: inherit; -webkit-text-fill-color: currentcolor; }
+  .ty-caret { display: none; }
 }
 
 /* ── boot screen (Boot.tsx): a terminal session in the centre, covering the page on a full load until it is ready ── */

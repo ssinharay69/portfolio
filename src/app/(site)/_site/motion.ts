@@ -25,7 +25,7 @@ export const ROWS = [
   '.band.plain .cmd',
   '.band.plain .total',
 ].join(', ');
-/** Only fades: the sign-off is a scroll-snap target, so it must not move. */
+/** Only fades: the sign-off is a scroll-snap target, so it must not move. It plays in SignOffTyped.tsx, not here. */
 export const FADES = '.signoff > *';
 const UNITS = `.band h2, ${ROWS}, ${FADES}`;
 
