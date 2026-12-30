@@ -27,9 +27,9 @@ import { cssRgb, onThemeChange } from './themeColor';
  * - Reduced motion: one still frame; the light follows the pointer but nothing animates.
  * - Off screen or tab hidden: nothing renders.
  */
-// darkest → brightest: few, clearly different steps, so each face reads as one tone.
+// darkest → brightest: 18 characters, ordered by how much ink each one has in the site font.
 // No '-' or '=': on side walls they lined up into stripes.
-const CHARS = ' .:;i+xoX%#';
+const CHARS = " .':;!+*vxcoaXwS#&8";
 const TINTS = 8;
 const CAM_Z = 14; // camera distance, world units
 const PITCH = 0.28; // how far the camera looks down, radians
@@ -297,7 +297,7 @@ export function HeroCanvas({ label }: { label: string }) {
               b = clamp(b + (hash(c * 1.7 + 2.9) - .5) * ${GRAIN}, 0., 1.); // grain, fixed per cell so it never flickers
               // light theme: shade is dense, lit faces sparse
               float dens = mix(b, .2 + (1. - b) * .75, paper);
-              float lo = 1. + lift;                                // at least '.' (':' when lifted, so the shaded side stays visible)
+              float lo = 1. + lift * 2.;                                // at least '.' (':' when lifted, so the shaded side stays visible)
               float ci = clamp(lo + floor(dens * (NC - lo)), lo, NC - 1.);
               // still arriving: flicker through random characters, then lock onto the real one
               if (k < .85) ci = clamp(lo + floor(hash(c + floor(tm * 16.)) * (NC - lo)), lo, NC - 1.);
