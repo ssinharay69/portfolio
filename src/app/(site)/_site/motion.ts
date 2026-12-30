@@ -50,6 +50,8 @@ const JOB_CAP = 1000;
 
 /** The share of the screen height at which a unit counts as on screen: just clear of the status bar. */
 const EDGE = 0.93;
+/** In px. Not from innerHeight, nor the observer's own bounds: phones report both too tall while the page settles into its width. */
+const edge = () => document.documentElement.clientHeight * EDGE;
 
 type Run = (delay: number) => void;
 const waiting = new Map<Element, Set<Run>>();
@@ -76,8 +78,7 @@ const unitOf = (el: Element) => el.closest(UNITS) ?? el;
 /** Whether this element should animate: full motion, first showing, and its unit still below the screen. */
 export function willPlay(el: Element) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return false;
-  // not innerHeight: phones report it too tall while the page is still settling into its width
-  return !seenBefore() && unitOf(el).getBoundingClientRect().top > document.documentElement.clientHeight * EDGE;
+  return !seenBefore() && unitOf(el).getBoundingClientRect().top > edge();
 }
 
 /** Drop the line from this job to the next one (site.css), after `delay` ms. */
@@ -115,7 +116,14 @@ function play(unit: Element, now: number, delay: number) {
 function entered(entries: IntersectionObserverEntry[]) {
   const now = performance.now();
   entries
-    .filter((e) => e.isIntersecting && waiting.has(e.target))
+    .filter((e) => {
+      if (!e.isIntersecting || !waiting.has(e.target)) return false;
+      if (e.target.getBoundingClientRect().top <= edge() + 1) return true;
+      // a false alarm (see edge): look again once things have settled
+      io?.unobserve(e.target);
+      setTimeout(() => waiting.has(e.target) && io?.observe(e.target), 200);
+      return false;
+    })
     .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
     .forEach(({ target }, i) => {
       const delay = Math.min(i * STEP_MS, MAX_STAGGER);
