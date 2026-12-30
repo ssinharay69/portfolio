@@ -28,13 +28,16 @@ import { cssRgb, onThemeChange } from './themeColor';
 // darkest → brightest. No '-' or '=': on side walls they lined up into stripes.
 const CHARS = ' .:;+*x#%@';
 const TINTS = 8;
+const CAM_Z = 14; // camera distance, world units
 // character cell, CSS px. Phones get smaller cells so the mark keeps enough characters to read as 3D.
 const CELL = { wide: [7, 12], narrow: [5, 9] } as const;
 const NARROW = 640; // px, same breakpoint as site.css
 const SCATTER = 120; // pointer push radius, CSS px
 const REVEAL_MS = 3600; // intro: how long the mark takes to materialise
 const KEY = 4.7; // key light strength
-const TURN = 0.28; // turning speed, rad/s (a full turn takes about 22 s)
+const TURN = 0.32; // average turning speed, rad/s (a full turn takes about 20 s)
+/** Shapes the turn: about a fifth of the average speed facing the visitor, fastest side-on, near average at the back. */
+const ease = (x: number) => x - 0.35 * Math.sin(x) - 0.225 * Math.sin(2 * x);
 const FAR = 120; // intro: characters that fly in from beyond the hero's edges
 const PUSH = 5.4; // how far characters fly at the centre, in cell widths (fits the shader's ±6 × ±4 cell search)
 
@@ -98,7 +101,7 @@ export function HeroCanvas({ label }: { label: string }) {
       /* ---------- the 3D scene ---------- */
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
-      camera.position.set(0, 0, 14);
+      camera.position.set(0, 0, CAM_Z);
       // key: green, from the upper right and nudged by the pointer. Never head-on, so the front and the sides
       // always differ in brightness, and it casts the strokes' shadows onto each other.
       const light = new THREE.DirectionalLight(0x34d399, KEY);
@@ -131,10 +134,12 @@ export function HeroCanvas({ label }: { label: string }) {
       let mesh: InstanceType<typeof THREE.Mesh> | null = null;
       let markW = 1;
       let markH = 1;
+      const reach = { value: 1 }; // half the mark's width, world units: scales the distance above
       /** Fit the shadow camera tightly around the mark, so its shadows stay sharp. */
       const fitShadow = () => {
         if (!mesh) return;
-        const half = (markW * mesh.scale.x) * 0.62;
+        reach.value = (markW * mesh.scale.x) / 2;
+        const half = reach.value * 1.24;
         const cam = light.shadow.camera;
         cam.left = cam.bottom = -half;
         cam.right = cam.top = half;
@@ -261,6 +266,12 @@ export function HeroCanvas({ label }: { label: string }) {
               return vec4(g.rgb * a, a);
             }
 
+            // is another stroke right next to cell c clearly nearer than it?
+            bool behind(vec2 c, float a) {
+              float n = max(max(scene(c + vec2(1., 0.)).a, scene(c - vec2(1., 0.)).a), max(scene(c + vec2(0., 1.)).a, scene(c - vec2(0., 1.)).a));
+              return n - a > .05;
+            }
+
             // the character for cell c, sampled at 'local' (0..1 inside the cell); premultiplied colour
             float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
             // intro progress of one character, 0 (not there yet) .. 1 (settled), in random order
@@ -285,6 +296,7 @@ export function HeroCanvas({ label }: { label: string }) {
                 if (scene(c - SHADOW).a < .5) return vec4(0.);
                 return ink(1., NT - 1., local, mix(mix(.32, .4, paper), .2, lift) * k); // fainter when lifted, so the silhouette stays clear
               }
+              if (behind(c, s.a)) return vec4(0.); // the dark border: a stroke behind another stops one character short of it
               float b = tone(dot(s.rgb, vec3(.3, .59, .11)));     // 0 shade .. 1 highlight
               // light theme: shade is dense, capped below '%' '@', which turn into blots on paper
               float dens = mix(b, (1. - b) * .78, paper);
@@ -430,7 +442,7 @@ export function HeroCanvas({ label }: { label: string }) {
       const frame = (now: number) => {
         const t = now / 1000;
         // the turn starts a little left of head-on, so the mark faces the visitor while it forms
-        const turned = reduce ? t * TURN : ((now - (revealAt || now)) / 1000) * TURN - 0.5;
+        const turned = ease(reduce ? t * TURN : ((now - (revealAt || now)) / 1000) * TURN - 0.9);
         if (mesh) mesh.rotation.set(Math.sin(t * 0.6) * 0.25, turned, 0);
         placeLight();
         uniforms.ptr.value.set(spx, spy);
@@ -536,7 +548,19 @@ export function HeroCanvas({ label }: { label: string }) {
         const box = geo.boundingBox!;
         markW = box.max.x - box.min.x;
         markH = box.max.y - box.min.y;
-        mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0 }));
+        const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0 });
+        // alpha carries the distance (0.55 far .. 1 near) so the ASCII pass can tell which stroke is in front
+        mat.onBeforeCompile = (sh) => {
+          sh.uniforms.reach = reach;
+          sh.fragmentShader = sh.fragmentShader
+            .replace('void main() {', 'uniform float reach;\nvoid main() {')
+            .replace(
+              '#include <dithering_fragment>',
+              `#include <dithering_fragment>
+               gl_FragColor.a = .55 + .45 * clamp(.5 + (${CAM_Z}. - vViewPosition.z) / (2. * reach), 0., 1.);`,
+            );
+        };
+        mesh = new THREE.Mesh(geo, mat);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         placeMark();
