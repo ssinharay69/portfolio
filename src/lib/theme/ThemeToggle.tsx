@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { THEME_KEY } from './script';
+import { sweepTheme } from './sweep';
 
 type Theme = 'light' | 'dark';
 
@@ -20,7 +21,8 @@ function apply(t: Theme, save: boolean) {
 /**
  * Switches between the dark and light themes and remembers the choice.
  * Until a visitor picks one, the theme follows their device setting, live.
- * - "site": `theme: dark` in the status bar, in the site's terminal style.
+ * - "site": `theme: dark` in the status bar, in the site's terminal style. A front of characters
+ *   carries the new theme across the screen (sweep.ts).
  * - "admin": a sun / moon icon button.
  */
 export function ThemeToggle({ variant }: { variant: 'site' | 'admin' }) {
@@ -49,7 +51,7 @@ export function ThemeToggle({ variant }: { variant: 'site' | 'admin' }) {
   }, []);
 
   const next: Theme = theme === 'light' ? 'dark' : 'light';
-  const toggle = () => apply(next, true);
+  const toggle = () => (variant === 'site' ? sweepTheme(() => apply(next, true)) : apply(next, true));
   const label = `Switch to ${next} theme`;
 
   if (variant === 'admin') {
