@@ -25,11 +25,12 @@ import { cssRgb, onThemeChange } from './themeColor';
  * - Reduced motion: one still frame; the light follows the pointer but nothing animates.
  * - Off screen or tab hidden: nothing renders.
  */
-// darkest → brightest. No '-' or '=': on side walls they lined up into stripes.
-const CHARS = ' .:;+*x#%@';
+// darkest → brightest: a fine ramp of 38 glyphs, from specks to heavy letters, so shading reads as texture and
+// not as banding. No '-', '=', '_', '~', '|': on side walls they lined up into stripes.
+const CHARS = " .'`,:;^*+ozcvnuxXYUCOZ0mwpdbkhq#MW&8%B@";
 const TINTS = 8;
 // character cell, CSS px. Phones get smaller cells so the mark keeps enough characters to read as 3D.
-const CELL = { wide: [7, 12], narrow: [5, 9] } as const;
+const CELL = { wide: [6, 10], narrow: [5, 9] } as const;
 const NARROW = 640; // px, same breakpoint as site.css
 const SCATTER = 120; // pointer push radius, CSS px
 const REVEAL_MS = 3600; // intro: how long the mark takes to materialise
@@ -160,7 +161,7 @@ export function HeroCanvas({ label }: { label: string }) {
         a.setTransform(dpr, 0, 0, dpr, 0, 0);
         a.clearRect(0, 0, CHARS.length * CW, TINTS * CH);
         // lifted (phone + dark theme): a heavier face, so 8px glyphs keep their colour instead of thinning to hairlines
-        a.font = `${uniforms.lift.value ? 700 : 600} ${CW < CELL.wide[0] ? 8 : 11}px ${getComputedStyle(stage).fontFamily}`;
+        a.font = `${uniforms.lift.value ? 700 : 600} ${CW < CELL.wide[0] ? 8 : 10}px ${getComputedStyle(stage).fontFamily}`;
         a.textBaseline = 'middle';
         a.textAlign = 'center';
         for (let ti = 0; ti < TINTS; ti++) {
@@ -254,14 +255,19 @@ export function HeroCanvas({ label }: { label: string }) {
               float k = born(c);
               if (k <= 0.) return vec4(0.);
               if (s.a < .5) {
-                // not the mark: a sparse dot shadow where the mark is up-left of here
-                if (scene(c - SHADOW).a < .5) return vec4(0.);
-                return ink(1., NT - 1., local, mix(mix(.32, .4, paper), .2, lift) * k); // fainter when lifted, so the silhouette stays clear
+                // not the mark: a soft stippled shadow falling down-right. Three taps along the throw give a
+                // denser core near the mark that thins out; per-cell grain breaks it into specks.
+                float sh = scene(floor(c - SHADOW * .5 + .5)).a + .8 * scene(c - SHADOW).a + .5 * scene(floor(c - SHADOW * 1.5 + .5)).a;
+                sh /= 2.3;
+                if (sh * (.55 + .9 * hash(c * 1.3 + 4.1)) < .3) return vec4(0.);
+                float sc = 1. + floor(clamp(sh, 0., 1.) * 3.5); // . ' ` ,
+                return ink(sc, NT - 1., local, mix(mix(.34, .42, paper), .22, lift) * k); // fainter when lifted, so the silhouette stays clear
               }
               float b = tone(dot(s.rgb, vec3(.3, .59, .11)));     // 0 shade .. 1 highlight
               // light theme: shade is dense, capped below '%' '@', which turn into blots on paper
               float dens = mix(b, (1. - b) * .78, paper);
-              float lo = 1. + lift;                                  // at least '.' (':' when lifted, so the shaded side stays visible)
+              dens = clamp(dens + (hash(c * 1.7 + 2.9) - .5) * .12, 0., 1.); // film-like grain, fixed per cell
+              float lo = 1. + lift * 4.;                                // at least '.' (':' when lifted, so the shaded side stays visible)
               float ci = clamp(lo + floor(dens * (NC - lo)), lo, NC - 1.);
               // still arriving: flicker through random characters, then lock onto the real one
               if (k < .85) ci = clamp(lo + floor(hash(c + floor(tm * 16.)) * (NC - lo)), lo, NC - 1.);
