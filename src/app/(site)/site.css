@@ -391,7 +391,10 @@ button.more[aria-expanded="true"]::before { content: '[-]'; }
 
 @media (max-width: 640px) {
   .ind, .df dd { padding-left: 0; margin-left: 0; }
-  .stage { height: 62vh; }
+  /* the hero is the whole first screen: what the header (50px) leaves, with the text clear of the
+     status bar (32px). svh: the height with the browser's own bars showing, as on arrival */
+  .stage { height: max(calc(100vh - 50px), 400px); height: max(calc(100svh - 50px), 400px); }
+  .stage .over { bottom: 56px; }
   .field-canvas { background-size: 11px 15px; } /* CharField's narrow cell */
   .df { --dot: rgba(245, 245, 245, .055); } /* dark: the finer grid is busier, so each dot is fainter (light theme overrides) */
   .hint { display: none; }

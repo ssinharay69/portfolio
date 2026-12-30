@@ -76,7 +76,8 @@ const unitOf = (el: Element) => el.closest(UNITS) ?? el;
 /** Whether this element should animate: full motion, first showing, and its unit still below the screen. */
 export function willPlay(el: Element) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return false;
-  return !seenBefore() && unitOf(el).getBoundingClientRect().top > innerHeight * EDGE;
+  // not innerHeight: phones report it too tall while the page is still settling into its width
+  return !seenBefore() && unitOf(el).getBoundingClientRect().top > document.documentElement.clientHeight * EDGE;
 }
 
 /** Drop the line from this job to the next one (site.css), after `delay` ms. */
