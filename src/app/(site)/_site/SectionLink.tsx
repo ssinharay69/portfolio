@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { SECTION_KEY } from './SmoothScroll';
+import { WaveLink } from './WaveLink';
 
 /**
  * A link to a homepage section that keeps the address clean: it goes to `/` (no `#section`),
@@ -18,7 +18,7 @@ export function SectionLink({
   children: React.ReactNode;
 }) {
   return (
-    <Link
+    <WaveLink
       href="/"
       scroll={false}
       className={className}
@@ -29,6 +29,6 @@ export function SectionLink({
       }}
     >
       {children}
-    </Link>
+    </WaveLink>
   );
 }

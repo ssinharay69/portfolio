@@ -6,6 +6,7 @@ import { Boot } from './_site/Boot';
 import { Cursor } from './_site/Cursor';
 import { Reveal } from './_site/Reveal';
 import { SmoothScroll } from './_site/SmoothScroll';
+import { WaveArrival } from './_site/WaveLink';
 
 /** Public site shell: one font, the plain-CSS system in site.css, the boot screen, the caret cursor, smooth scrolling, scroll-in reveals and the visit counter. */
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
@@ -18,6 +19,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <Boot />
       <Cursor />
       <SmoothScroll />
+      <WaveArrival />
       <Reveal />
       <Beacon enabled={analyticsEnabled} />
       {children}

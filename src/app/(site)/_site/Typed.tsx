@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { CHAR_MS, INK_MS, onEnter, willPlay } from './motion';
+import { layOver } from './overlay';
 
 /**
  * Text that writes itself in, reusable anywhere on the public site: `<Typed text="…" />`.
@@ -19,51 +20,17 @@ import { CHAR_MS, INK_MS, onEnter, willPlay } from './motion';
 /** Characters per step of the wave: two are too close together to tell apart, and halve the work. */
 const CHUNK = 2;
 
-/** Lay the wave over the text in `el`: each word at the spot its real one has. Returns the copy. */
+/** The wave: a copy of the text in `el`, split into characters that appear one after the other. */
 function writeOver(el: HTMLElement) {
-  const node = el.firstChild as Text;
-  const text = node.data;
-  const range = document.createRange();
-  const rectsOf = (from: number, to: number) => {
-    range.setStart(node, from);
-    range.setEnd(node, to);
-    return range.getClientRects();
-  };
-  // each word's place; one that is itself broken over two lines (at a hyphen, say) counts as two
-  const words: { from: number; to: number; box: DOMRect }[] = [];
-  for (const m of text.matchAll(/\S+/g)) {
-    const end = m.index + m[0].length;
-    let from = m.index;
-    if (rectsOf(from, end).length > 1) {
-      for (let i = from + 1; i < end; i++) {
-        if (rectsOf(from, i + 1).length < 2) continue;
-        words.push({ from, to: i, box: rectsOf(from, i)[0] });
-        from = i;
-      }
-    }
-    const box = rectsOf(from, end)[0];
-    if (box) words.push({ from, to: end, box });
-  }
-
-  const wave = document.createElement('span');
-  wave.className = 'ty-wave';
-  wave.setAttribute('aria-hidden', 'true');
-  el.append(wave);
-  const origin = wave.getBoundingClientRect();
-  for (const { from, to, box } of words) {
-    const word = document.createElement('span');
-    word.className = 'ty-word';
-    word.style.cssText = `left:${box.left - origin.left}px;top:${box.top - origin.top}px;line-height:${box.height}px`;
-    for (let i = from; i < to; i += CHUNK) {
+  return layOver(el, (word, text, from) => {
+    for (let i = 0; i < text.length; i += CHUNK) {
       const s = document.createElement('span');
       s.className = 'ty-ch';
-      s.style.animationDelay = `${i * CHAR_MS}ms`;
-      s.textContent = text.slice(i, Math.min(i + CHUNK, to));
+      s.style.animationDelay = `${(from + i) * CHAR_MS}ms`;
+      s.textContent = text.slice(i, i + CHUNK);
       word.append(s);
     }
-    wave.append(word);
-  }
-  return wave;
+  });
 }
 
 function Line({ text, className }: { text: string; className?: string }) {

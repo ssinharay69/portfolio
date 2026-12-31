@@ -1,6 +1,7 @@
 'use client';
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ProjectItem, ProjectKind } from '@/lib/data/types';
+import { decode } from './decode';
 import { slide } from './drawer';
 import { Typed } from './Typed';
 
@@ -11,6 +12,12 @@ function rowHint(p: ProjectItem) {
   if (p.liveUrl) return 'opens the live site';
   if (p.codeUrl) return 'opens the code';
   return p.kind === 'work' ? 'client work: details only' : 'no live link: details only';
+}
+
+/** The name decodes when the mouse enters its row, or the keyboard reaches its link. Not on touch, where it would play on every tap. */
+function decodeName(row: Element) {
+  const name = row.querySelector<HTMLElement>('.pname > span');
+  if (name) decode(name);
 }
 
 /** A project's description: slides open and shut once its [+] is clicked; the first collapse after hydration is instant. */
@@ -97,8 +104,12 @@ export function ProjectList({ projects, withFilters = false, wide = false }: { p
             <div
               className="proj"
               key={p.id}
+              onPointerEnter={(e) => e.pointerType === 'mouse' && decodeName(e.currentTarget)}
               onPointerOver={(e) => say((e.target as Element).closest('[data-hint]'))}
-              onFocus={(e) => say((e.target as Element).closest('[data-hint]'))}
+              onFocus={(e) => {
+                say((e.target as Element).closest('[data-hint]'));
+                if (e.target.matches('.pname:focus-visible')) decodeName(e.currentTarget);
+              }}
               onPointerLeave={() => setHint('')}
               onBlur={() => setHint('')}
             >

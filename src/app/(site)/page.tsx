@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { getCommands, getEducation, getExperience, getProjects, getResults, getSiteSettings, getSkills } from '@/lib/data';
 import { ManHead, SignOff, StatusBar } from './_site/Chrome';
 import { CharField } from './_site/CharField';
@@ -10,6 +9,7 @@ import type { TerminalCommand } from '@/lib/data/types';
 import { Description, Education, History } from './_site/Sections';
 import { Terminal } from './_site/Terminal';
 import { Typed } from './_site/Typed';
+import { WaveLink } from './_site/WaveLink';
 import { mailto } from './_site/format';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -86,9 +86,9 @@ export default async function Home() {
             <div className="ind">
               <ProjectList projects={featured} />
               <p className="ls-all">
-                <Link href="/projects">
+                <WaveLink href="/projects">
                   <Typed text={`all projects (${all.length})`} />
-                </Link>
+                </WaveLink>
               </p>
             </div>
           </>

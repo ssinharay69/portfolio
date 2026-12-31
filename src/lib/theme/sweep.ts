@@ -1,12 +1,11 @@
 /**
- * The site's theme switch: a ring of ASCII characters grows out of the button
- * until it has crossed the screen, and leaves the other theme behind it.
+ * The site's wave: a ring of ASCII characters grows out of what was clicked until it has crossed
+ * the screen, and leaves the new state behind it: the other theme, or the next page.
  *
- * The browser's View Transitions give a still picture of the old theme under the live page in the
- * new one. The new page is revealed by a moving clip, and a canvas on top hides the clip's edge
+ * The browser's View Transitions give a still picture of the old page under the live new one. The new page is revealed by a moving clip, and a canvas on top hides the clip's edge
  * under character cells that flip from the old page colour to the new one in random order.
  *
- * Browsers without View Transitions, and reduced motion, switch at once.
+ * Browsers without View Transitions, and reduced motion, change at once.
  */
 const MS = 900;
 const BAND = 0.2; // depth of the ring, as a share of the way it travels
@@ -23,14 +22,17 @@ const hash = (x: number, y: number) => {
   return s - Math.floor(s);
 };
 
-/** `from`: the switch, where the ring starts. */
-export function sweepTheme(change: () => void, from: Element) {
+/**
+ * `from`: what was clicked, where the ring starts. `change` may take a moment (loading a page): the old
+ * picture holds until it is done. Returns false if a wave is already running, and then changes nothing.
+ */
+export function sweep(change: () => void | Promise<void>, from: Element): boolean {
   const root = document.documentElement;
-  const site = document.querySelector('.df');
-  if (running) return; // a second click mid-sweep would cut the first one short
+  let site = document.querySelector('.df');
+  if (running) return false; // a second click mid-sweep would cut the first one short
   if (!site || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    change();
-    return;
+    void change();
+    return true;
   }
   running = true;
   const W = innerWidth;
@@ -58,11 +60,12 @@ export function sweepTheme(change: () => void, from: Element) {
     root.classList.remove('sweeping');
     running = false;
   };
-  const shift = document.startViewTransition(() => {
-    change();
+  const shift = document.startViewTransition(async () => {
+    await change();
+    site = document.querySelector('.df') ?? site; // the next page may bring its own shell
     after = colour(root, '--page');
-    ink = [colour(site, '--glow-hot'), colour(site, '--glow-cool')];
-    site.append(canvas);
+    ink = [colour(site!, '--glow-hot'), colour(site!, '--glow-cool')];
+    site!.append(canvas);
   });
   shift.finished.then(done, done);
   shift.ready.then(
@@ -77,7 +80,7 @@ export function sweepTheme(change: () => void, from: Element) {
       );
       if (!g) return;
       g.scale(dpr, dpr);
-      g.font = `600 ${narrow ? 14 : 18}px ${getComputedStyle(site).fontFamily}`;
+      g.font = `600 ${narrow ? 14 : 18}px ${getComputedStyle(site!).fontFamily}`;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       const start = performance.now();
@@ -105,6 +108,7 @@ export function sweepTheme(change: () => void, from: Element) {
       };
       draw();
     },
-    () => {}, // skipped (tab hidden): the theme has changed anyway
+    () => {}, // skipped (tab hidden): the change has happened anyway
   );
+  return true;
 }
