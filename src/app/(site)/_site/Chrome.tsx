@@ -41,7 +41,7 @@ export function SignOff({ settings }: { settings: SiteSettings }) {
           <SignOffTyped text={`// ${settings.footerLine}`} />
         </p>
       ) : null}
-      <a className="big" href={mailto(settings.email)} aria-label={`Email ${first}`}>
+      <a className="big" href={mailto(settings.email)} aria-label={`$ mail ${first.toLowerCase()}, opens your email app`}>
         <span className="ps1">$</span> <SignOffTyped kind="cmd" text={`mail ${first.toLowerCase()}`} />
         <i className="cur" aria-hidden="true" />
       </a>
@@ -67,7 +67,7 @@ export function SignOff({ settings }: { settings: SiteSettings }) {
 /** The vim-like status line: the live Spotify line (when switched on in Settings) and the scroll position. */
 export function StatusBar({ settings }: { settings: SiteSettings }) {
   return (
-    <div className="status glass">
+    <div className="status glass" role="region" aria-label="Status bar">
       <span className="mode">NORMAL</span>
       <span className="grow">{settings.showNowPlaying ? <NowPlaying /> : null}</span>
       {settings.location ? <span className="loc">{settings.location}</span> : null}
