@@ -434,6 +434,7 @@ button.more[aria-expanded="true"]::before { content: '[-]'; }
 [data-ty='play'] { position: relative; }
 .ty-wave { position: absolute; left: 0; top: 0; pointer-events: none; user-select: none; -webkit-text-fill-color: currentcolor; }
 .ty-word { position: absolute; white-space: pre; }
+.decoding { color: var(--blue-lt); } /* letters still shuffling (decode.ts) */
 .ty-ch { animation: ty-ink .38s var(--rv-ease) backwards; }
 @keyframes ty-ink {
   0% { -webkit-text-fill-color: transparent; text-shadow: .9em 0 .5em transparent, .45em 0 .3em transparent; }
