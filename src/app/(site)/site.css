@@ -431,7 +431,11 @@ button.more[aria-expanded="true"]::before { content: '[-]'; }
 .df [data-rv='in'] { transition: opacity .38s var(--rv-ease), transform .6s var(--rv-ease); }
 
 /* text: each character goes from a sideways smear to sharp. Shadows, not filter: they work on
-   inline text without a layer per character, and never change where a line wraps */
+   inline text without a layer per character. They play on a copy laid over the real text
+   (Typed.tsx), which holds the place see-through, so lines never wrap differently */
+[data-ty='play'] { position: relative; }
+.ty-wave { position: absolute; left: 0; top: 0; pointer-events: none; user-select: none; -webkit-text-fill-color: currentcolor; }
+.ty-word { position: absolute; white-space: pre; }
 .ty-ch { animation: ty-ink .38s var(--rv-ease) backwards; }
 @keyframes ty-ink {
   0% { -webkit-text-fill-color: transparent; text-shadow: .9em 0 .5em transparent, .45em 0 .3em transparent; }
@@ -439,7 +443,7 @@ button.more[aria-expanded="true"]::before { content: '[-]'; }
   100% { -webkit-text-fill-color: currentcolor; text-shadow: 0 0 0 transparent, 0 0 0 transparent; }
 }
 /* text not written yet keeps its place and stays readable to screen readers */
-[data-ty='wait'] { -webkit-text-fill-color: transparent; text-decoration-color: transparent; }
+[data-ty='wait'], [data-ty='play'] { -webkit-text-fill-color: transparent; text-decoration-color: transparent; }
 /* a label arrives with the text it belongs to: `feat:` with its message, `was 1.88s` with its
    number, the years with their school */
 .msg > b, .metric > s, dt > span { transition: opacity .38s var(--rv-ease); }
@@ -471,7 +475,8 @@ dt:has(> [data-ty='wait']) > span:not([data-ty]) { opacity: 0; }
   .df [data-rv], .df [data-rv] summary { opacity: 1 !important; transform: none !important; clip-path: none !important; transition: none; }
   .df .commit[data-line]::before { transform: none; animation: none; }
   .ty-ch { animation: none; }
-  [data-ty='wait'], .ty-rest { color: inherit; -webkit-text-fill-color: currentcolor; }
+  .ty-wave { display: none; }
+  [data-ty='wait'], [data-ty='play'], .ty-rest { color: inherit; -webkit-text-fill-color: currentcolor; }
   .ty-caret { display: none; }
 }
 
