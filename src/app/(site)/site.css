@@ -121,55 +121,13 @@ html[data-theme="light"] .df {
 .mh-r { text-align: right; }
 .manhead > :first-child { display: flex; }
 
-/* macOS-style window buttons (WindowLights): close, minimise, full screen. Symbols show on hover, or always on touch. */
+/* macOS-style window dots: decoration only, they do nothing */
 .lights { display: inline-flex; gap: 8px; align-items: center; flex: none; }
-.lights > * { position: relative; width: 12px; height: 12px; padding: 0; border-radius: 50%; border: 0; display: grid; place-items: center; font: 700 9px/1 system-ui, sans-serif; color: rgba(0, 0, 0, .55); cursor: pointer; box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .25); }
-.lights > i { cursor: default; }
-.df.has-caret .lights > button { cursor: pointer; } /* plain pointer here, not the caret cursor */
-.df.has-caret .lights > button:disabled { cursor: default; }
-.lights .l-close { background: #ff5f57; }
-.lights .l-min { background: #febc2e; }
-.lights .l-max { background: #28c840; }
-.lights .l-max:disabled { background: var(--line); cursor: default; }
-.lights > button::before { opacity: 0; transition: opacity .12s; }
-.lights .l-close::before { content: '×'; font-size: 11px; }
-.lights .l-min::before { content: '−'; font-size: 11px; }
-.lights .l-max::before { content: '+'; font-size: 11px; }
-.lights .l-max[aria-pressed="true"]::before { content: '−'; }
-.lights .l-max:disabled::before { content: none; }
-.lights:hover > button::before, .lights > button:focus-visible::before { opacity: 1; }
-.lights > button::after { content: ''; position: absolute; inset: -8px -4px; } /* bigger tap target without bigger dots */
-.df .lights > button:focus-visible { outline-offset: 1px; }
-/* phones and tablets: no window buttons; the title takes their place on the left */
+.lights > i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .25); }
+.lights > i:nth-child(2) { background: #febc2e; }
+.lights > i:nth-child(3) { background: #28c840; }
+/* phones and tablets: no window dots; the title takes their place on the left */
 @media (hover: none) and (pointer: coarse) { .manhead { grid-template-columns: auto 1fr; } .manhead > :first-child { display: none; } }
-
-/* minimise / close: the page shrinks into the bottom of the screen, or fades, then hides */
-.df.win-anim { transition: transform .42s cubic-bezier(.5, 0, .75, 0), opacity .42s ease-in; will-change: transform, opacity; }
-.df.win-to-min { transform: translateY(8vh) scale(.06, .02); opacity: 0; pointer-events: none; }
-.df.win-to-close { transform: scale(.96); opacity: 0; pointer-events: none; transition-duration: .42s; }
-.df.win-hidden { visibility: hidden; }
-html.win-away, html.win-away body { overflow: hidden; }
-.df.win-ui { position: fixed; inset: 0; min-height: 0; z-index: 100; pointer-events: none; }
-.win-ui > * { pointer-events: auto; }
-.win-ui .dim { color: var(--dim); }
-.win-desk { position: absolute; inset: 0; color: var(--bone);
-  background: radial-gradient(120% 80% at 50% 110%, var(--hover), transparent 60%), var(--shell-bg); } /* the dot field is CharField's canvas */
-.desk-bar { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; padding: 6px 16px; font-size: 12px; }
-.desk-bar b { font-weight: 600; }
-.desk-dock { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: 10px; padding: 8px 10px 6px; border: 1px solid var(--line); border-radius: 18px; animation: win-pop .3s ease-out; }
-.dock-app { position: relative; display: grid; justify-items: center; gap: 4px; padding: 0; background: none; border: 0; cursor: pointer; font: inherit; }
-.dock-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); color: var(--amber); font-size: 18px; font-weight: 700; transition: transform .18s cubic-bezier(.3, .7, .4, 1.4); }
-.dock-app:hover .dock-icon, .dock-app:focus-visible .dock-icon { transform: translateY(-8px) scale(1.12); }
-.dock-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--bone); }
-.dock-tip { position: absolute; bottom: calc(100% + 14px); padding: 2px 8px; border-radius: 4px; background: var(--panel); border: 1px solid var(--line); font-size: 12px; color: var(--bone); white-space: nowrap; opacity: 0; transition: opacity .12s; pointer-events: none; }
-.dock-app:hover .dock-tip, .dock-app:focus-visible .dock-tip { opacity: 1; }
-.win-closed { position: absolute; inset: 0; padding: 24px; font-size: 14px; color: var(--bone); background: var(--shell-bg); }
-.win-closed p { margin: 0; }
-.win-closed .ps1 { color: var(--blue-lt); }
-.win-closed button { margin-top: 24px; font: inherit; color: var(--amber); background: none; border: 1px solid var(--amber); border-radius: 4px; padding: 8px 14px; cursor: pointer; }
-.win-closed button:hover { background: var(--amber); color: var(--on-accent); }
-@keyframes win-pop { from { transform: translate(-50%, 16px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .desk-dock { animation: none; } .dock-icon { transition: none; } }
 
 /* ---------- hero ---------- */
 .stage { position: relative; height: min(78vh, 720px); overflow: hidden; }

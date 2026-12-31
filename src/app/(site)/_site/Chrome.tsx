@@ -5,15 +5,18 @@ import { LocalTime } from './LocalTime';
 import { NowPlaying } from './NowPlaying';
 import { ScrollPos } from './ScrollPos';
 import { SignOffTyped } from './SignOffTyped';
-import { WindowLights } from './WindowLights';
 import { ThemeToggle } from '@/lib/theme/ThemeToggle';
 
-/** The man-page header: macOS-style window buttons, the brand mark (home link), the section name. */
+/** The man-page header: macOS-style window dots (decoration only), the brand mark (home link), the section name. */
 export function ManHead({ section }: { section: string }) {
   return (
     <header className="manhead glass">
       <span>
-        <WindowLights />
+        <span className="lights" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
       </span>
       <Link href="/" aria-label="Devfolio home">
         &lt;Devfolio /&gt;
