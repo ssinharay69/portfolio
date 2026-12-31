@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { THEME_KEY } from './script';
-import { sweepTheme } from './sweep';
+import { sweep } from './sweep';
 
 type Theme = 'light' | 'dark';
 
@@ -52,7 +52,7 @@ export function ThemeToggle({ variant }: { variant: 'site' | 'admin' }) {
 
   const next: Theme = theme === 'light' ? 'dark' : 'light';
   const toggle = (e: React.MouseEvent<HTMLElement>) =>
-    variant === 'site' ? sweepTheme(() => apply(next, true), e.currentTarget) : apply(next, true);
+    variant === 'site' ? sweep(() => apply(next, true), e.currentTarget) : apply(next, true);
   const label = `Switch to ${next} theme`;
 
   if (variant === 'admin') {
