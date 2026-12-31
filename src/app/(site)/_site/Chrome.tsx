@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { SiteSettings } from '@/lib/data';
+import { CommandLine } from './CommandLine';
 import { mailto } from './format';
 import { LocalTime } from './LocalTime';
 import { NowPlaying } from './NowPlaying';
@@ -64,11 +65,11 @@ export function SignOff({ settings }: { settings: SiteSettings }) {
   );
 }
 
-/** The vim-like status line: the live Spotify line (when switched on in Settings) and the scroll position. */
+/** The vim-like status line: the mode and command line, the live Spotify line (when switched on in Settings) and the scroll position. */
 export function StatusBar({ settings }: { settings: SiteSettings }) {
   return (
     <div className="status glass">
-      <span className="mode">NORMAL</span>
+      <CommandLine />
       <span className="grow">{settings.showNowPlaying ? <NowPlaying /> : null}</span>
       {settings.location ? <span className="loc">{settings.location}</span> : null}
       <ScrollPos />

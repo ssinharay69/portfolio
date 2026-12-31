@@ -66,15 +66,19 @@ export function scrollToId(id: string) {
   const el = document.getElementById(id);
   if (!el) return;
   if (lenis) {
-    lenis.scrollTo(el, {
-      offset: -parseFloat(getComputedStyle(el).scrollMarginTop || '0'),
-      duration: 1.1,
-      easing: ease,
-    });
+    lenis.scrollTo(el, { duration: 1.1, easing: ease }); // Lenis leaves room for scroll-margin-top itself
     return;
   }
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+}
+
+/** Scroll to the top or the very end of the page. */
+export function scrollToEdge(edge: 'top' | 'end') {
+  const top = edge === 'top' ? 0 : document.documentElement.scrollHeight - innerHeight;
+  if (lenis) return void lenis.scrollTo(top, { duration: 1.1, easing: ease });
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  scrollTo({ top, behavior: reduce ? 'instant' : 'smooth' });
 }
 
 export function SmoothScroll() {

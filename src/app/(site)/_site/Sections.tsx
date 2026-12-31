@@ -7,7 +7,7 @@ import { jobDates } from './format';
 export function Description({ settings, results }: { settings: SiteSettings; results: ResultItem[] }) {
   return (
     <>
-      <h2>
+      <h2 id="description">
         <Typed text="DESCRIPTION" />
       </h2>
       <div className="ind">
@@ -41,7 +41,7 @@ export function History({ jobs, hasResume }: { jobs: Job[]; hasResume: boolean }
   if (jobs.length === 0) return null;
   return (
     <>
-      <h2>
+      <h2 id="history">
         <Typed text="HISTORY" />
       </h2>
       <div className="ind">
@@ -109,7 +109,7 @@ export function Education({ degrees }: { degrees: Degree[] }) {
   if (degrees.length === 0) return null;
   return (
     <>
-      <h2>
+      <h2 id="education">
         <Typed text="EDUCATION" />
       </h2>
       <dl className="ind">

@@ -21,7 +21,8 @@ export function Cursor() {
     const setMode = (m: string) => (caret.className = `caret ${m}`);
     const verb = (el: Element) => {
       if (el.classList.contains('shell-min')) return el.getAttribute('aria-expanded') === 'true' ? 'minimise' : 'restore';
-      if (el.closest('.chips')) return 'run';
+      if (el.closest('.chips, .cmd-list')) return 'run';
+      if (el.closest('.mode')) return 'command';
       if (el.classList.contains('filter')) return 'filter';
       if (el.classList.contains('theme-sw')) return 'switch';
       if (el.tagName === 'BUTTON' || el.tagName === 'SUMMARY') return 'details';
