@@ -20,6 +20,8 @@ import { cssRgb, onThemeChange } from './themeColor';
  *
  * - Intro: every character of the finished mark flies in from beyond the edges of the hero, from all sides, and
  *   settles in its own place over REVEAL_MS. One small quad per character cell; they are gone once all have landed.
+ * - Scroll: leaving the hero plays that flight backwards, so the mark breaks into characters that fly off as the
+ *   page moves on, and it builds itself again on the way back up.
  * - No WebGL: the canvas stays empty; the hero text stands on its own.
  * - Touch and pen: no pointer effects (the scatter would stay stuck after a tap); the mark still rotates.
  * - Reduced motion: one still frame; the light follows the pointer but nothing animates.
@@ -34,6 +36,7 @@ const CELL = { wide: [7, 12], narrow: [5, 9] } as const;
 const NARROW = 640; // px, same breakpoint as site.css
 const SCATTER = 120; // pointer push radius, CSS px
 const REVEAL_MS = 4200; // intro: from the first character setting off to the last one landing
+const LEAVE = [0.06, 0.8] as const; // the mark comes apart between these shares of the hero scrolled away
 const BORDER = '1.1'; // width of the dark border between overlapping strokes, in character widths
 const KEY = 4.7; // key light strength
 const FOLD = '.8'; // how much darker folds get, 0..1
@@ -465,7 +468,7 @@ export function HeroCanvas({ label }: { label: string }) {
       swarm.visible = !reduce;
       asciiScene.add(swarm);
       const setSwarm = (n: number) => {
-        if (!swarm.visible) return;
+        if (reduce) return;
         const g = new THREE.InstancedBufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], 3));
         g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -512,6 +515,7 @@ export function HeroCanvas({ label }: { label: string }) {
       let spy = -1e4;
       let inside = false;
       let pull = 0;
+      let apart = 0; // how far the scroll has taken the mark apart, 0..1, eased
       let revealAt = 0; // when the intro started (set once the mark exists)
       let tx = 0;
       let ty = 0;
@@ -525,7 +529,7 @@ export function HeroCanvas({ label }: { label: string }) {
         uniforms.ptr.value.set(spx, spy);
         uniforms.pull.value = pull;
         if (!reduce && revealAt > 0) {
-          const r = Math.min(1, (now - revealAt) / REVEAL_MS);
+          const r = Math.min(1, (now - revealAt) / REVEAL_MS) * (1 - apart);
           uniforms.reveal.value = r;
           swarm.visible = r < 1;
         }
@@ -605,6 +609,9 @@ export function HeroCanvas({ label }: { label: string }) {
         pull += ((inside ? 1 : 0) - pull) * 0.12;
         spx += (px - spx) * 0.35;
         spy += (py - spy) * 0.35;
+        const gone = (scrollY / (stage.clientHeight || 1) - LEAVE[0]) / (LEAVE[1] - LEAVE[0]);
+        apart += (Math.min(1, Math.max(0, gone)) - apart) * 0.18;
+        if (apart < 0.001) apart = 0; // whole again: back to the plain drawing
         frame(now);
       };
 
