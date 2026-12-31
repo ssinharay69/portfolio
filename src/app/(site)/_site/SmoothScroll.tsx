@@ -113,7 +113,9 @@ export function SmoothScroll() {
       if (ahead === undefined) return;
       // a section shorter than the screen moves as one page; a longer one only snaps near its end
       const gap = behind === undefined ? Infinity : Math.abs(ahead - behind);
-      if (gap > innerHeight * 0.9 && Math.abs(ahead - t) > innerHeight * 0.3) return;
+      // the hero fills the screen, so it always moves as one page, both ways
+      const hero = ahead === 0 || behind === 0;
+      if (!hero && gap > innerHeight * 0.9 && Math.abs(ahead - t) > innerHeight * 0.3) return;
       l.scrollTo(ahead, { duration: 1.4, easing: soothe });
     };
     const offWheel = l.on('virtual-scroll', (e) => {
