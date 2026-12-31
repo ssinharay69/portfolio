@@ -13,6 +13,11 @@ const GLOWS = { wide: [3, 5], narrow: [2, 3] } as const; // how many at once
 const GLOW_R = { wide: [70, 320], narrow: [45, 150] } as const; // radius range, CSS px
 const GLOW_MS = [4000, 7500]; // lifetime of one glow
 const GLOW_SPEED = [6, 18]; // drift, CSS px per second
+// a click sends a ring out through the dots, fading as it goes
+const RING_MS = 1700; // from the click to the ring's last dots
+const RING_R = 720; // how far it travels, CSS px
+const RING_W = 38; // half the ring's thickness, CSS px
+const RINGS = 4; // at most this many at once; a further click drops the oldest
 const GRAIN_MS = 380; // how often the grain pattern at the edges reshuffles
 const DOTS = 6; // halftone steps: a lit cell's dot grows (and brightens) with its energy
 
@@ -34,7 +39,9 @@ const DOTS = 6; // halftone steps: a lit cell's dot grows (and brightens) with i
  *   and the pattern reshuffles slowly, so the edges shimmer). Phones get fewer, smaller glows
  *   that keep clear of the name.
  *
- * Reduced motion: no trail and no drifting glows; the steady glow is drawn once, still.
+ * A mouse click sends a ring outwards through the dots (not on links, which do their own thing).
+ *
+ * Reduced motion: no trail, no rings and no drifting glows; the steady glow is drawn once, still.
  * Touch: no interaction (a tapped trail would linger); the glows still play. Off screen or tab hidden: nothing runs.
  * No JS: the dot grid still shows, unlit.
  */
@@ -58,6 +65,7 @@ export function CharField() {
     let energy = new Float32Array(0);
     let active: number[] = [];
     let isActive = new Uint8Array(0);
+    let quick = new Uint8Array(0); // cells a ring has lit: they go dark fast, so the ring stays a ring and not a disc
     const atlas = document.createElement('canvas');
     let dirty: [number, number, number, number] | null = null; // x0, y0, x1, y1 in cells
     let px = 0;
@@ -71,6 +79,7 @@ export function CharField() {
     let anchor: { x: number; y: number } | null = null;
     type Glow = { x: number; y: number; vx: number; vy: number; r: number; t0: number; life: number; peak: number };
     let glows: Glow[] = [];
+    let rings: { x: number; y: number; t0: number }[] = [];
     let nextGlow = 0;
     let lastAmbient = 0;
 
@@ -103,6 +112,7 @@ export function CharField() {
       rows = Math.ceil(r.height / CH);
       energy = new Float32Array(cols * rows);
       isActive = new Uint8Array(cols * rows);
+      quick = new Uint8Array(cols * rows);
       active = [];
       dirty = null;
       ctx.setTransform(1, 0, 0, 1, 0, 0); // draw in device px, straight from the atlas
@@ -176,6 +186,36 @@ export function CharField() {
       }
     };
 
+    /** The click rings: fast at first, slowing and thinning out as they widen. */
+    const ripple = (now: number) => {
+      rings = rings.filter((ring) => now - ring.t0 < RING_MS);
+      for (const ring of rings) {
+        const p = Math.max(0, (now - ring.t0) / RING_MS);
+        const radius = RING_R * (1 - Math.pow(1 - p, 1.6));
+        const peak = Math.pow(1 - p, 0.8);
+        const reach = radius + RING_W;
+        const x0 = Math.max(0, Math.floor((ring.x - reach) / CW));
+        const x1 = Math.min(cols - 1, Math.floor((ring.x + reach) / CW));
+        const y0 = Math.max(0, Math.floor((ring.y - reach) / CH));
+        const y1 = Math.min(rows - 1, Math.floor((ring.y + reach) / CH));
+        for (let y = y0; y <= y1; y++) {
+          for (let x = x0; x <= x1; x++) {
+            const off = Math.abs(Math.hypot(x * CW + CW / 2 - ring.x, y * CH + CH / 2 - ring.y) - radius);
+            if (off >= RING_W) continue;
+            const e = peak * (1 - off / RING_W);
+            const i = y * cols + x;
+            if (e < 0.02 || e <= energy[i]) continue;
+            energy[i] = e;
+            quick[i] = 1;
+            if (!isActive[i]) {
+              isActive[i] = 1;
+              active.push(i);
+            }
+          }
+        }
+      }
+    };
+
     /** Where a phone glow must not sit: the name, padded. */
     const nameBox = () => {
       const el = stage.querySelector('.name');
@@ -238,6 +278,7 @@ export function CharField() {
     const step = (now = performance.now()) => {
       if (inside) light(spx, spy, RADIUS);
       ambient(now);
+      if (rings.length) ripple(now);
 
       // clear only what was drawn last frame
       if (dirty) {
@@ -253,6 +294,7 @@ export function CharField() {
         if (e < 0.02) {
           isActive[i] = 0;
           energy[i] = 0;
+          quick[i] = 0;
           continue;
         }
         const x = i % cols;
@@ -264,7 +306,7 @@ export function CharField() {
         dirty = dirty
           ? [Math.min(dirty[0], x), Math.min(dirty[1], y), Math.max(dirty[2], x), Math.max(dirty[3], y)]
           : [x, y, x, y];
-        energy[i] = reduce ? 0 : e * 0.93;
+        energy[i] = reduce ? 0 : e * (quick[i] ? 0.72 : 0.93);
         next.push(i);
       }
       ctx.globalAlpha = 1;
@@ -304,7 +346,12 @@ export function CharField() {
       } else wake();
     };
     stage.addEventListener('pointermove', move, on);
-    stage.addEventListener('pointerdown', move, on);
+    stage.addEventListener('pointerdown', (e) => {
+      move(e);
+      if (reduce || e.pointerType !== 'mouse' || e.button !== 0) return;
+      if ((e.target as Element).closest('a, button')) return;
+      rings = [...rings.slice(1 - RINGS), { x: px, y: py, t0: performance.now() }];
+    }, on);
     stage.addEventListener('pointerleave', (e) => {
       if (e.pointerType !== 'mouse') return; // a touch lifting off doesn't end the mouse's visit
       inside = false;

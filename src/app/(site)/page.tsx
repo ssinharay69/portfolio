@@ -68,7 +68,7 @@ export default async function Home() {
             <HeroFlags cmdName={first.toLowerCase()} flags={flags} idle={settings.heroLine} />
           </div>
           <p className="hint" aria-hidden="true">
-            move the cursor through the dots
+            move through the dots, or click
           </p>
         </div>
       </section>
