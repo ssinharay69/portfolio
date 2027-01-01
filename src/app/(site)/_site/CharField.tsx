@@ -7,16 +7,14 @@ const CELL = { wide: [16, 22], narrow: [11, 15] } as const;
 const NARROW = 640; // px, same breakpoint as site.css
 const RADIUS = 200; // how far the pointer reaches, CSS px
 const ANCHOR_R = { wide: 170, narrow: 95 } as const; // the steady glow above-right of the name
-const DOTS = 8; // halftone steps: a lit cell's dot grows (and brightens) with its energy
+const DOTS = 20; // halftone steps: a lit cell's dot grows (and brightens) with its energy
 // the gradient behind the squares: soft spots of colour that swell up in random places, drift a little and fade out
-const SPOTS = { wide: 8, narrow: 6 } as const; // how many at once
-const SPOT_R = [0.19, 0.38]; // radius range, as a share of the hero's longer side
+const SPOTS = { wide: 7, narrow: 6 } as const; // how many at once
+const SPOT_R = [0.24, 0.4]; // radius range, as a share of the hero's longer side
 const SPOT_MS = 13000; // a spot's turn; the spots take theirs evenly staggered, so the hero is never empty
 const SPOT_LIFE = [0.8, 1]; // how much of its turn a spot is lit
 const SPOT_SPEED = [6, 18]; // drift, CSS px per second
-const GRAIN_MS = 2600; // how slowly the uneven squares in a spot change
-const DEPTH = 0.62; // how uneven the squares inside a spot are: 0 = all alike, 1 = some vanish
-const LIGHT_TOP = 0.92; // how far a spot opens its squares, 0..1; the pointer opens them further
+const LIGHT_TOP = 0.95; // how far a spot opens its squares, 0..1; the pointer opens them further
 const CALM = 1.9; // the squares shrink towards the hero text inside an oval this many times its size
 const CALM_MIN = 0.3; // … down to this share of their size behind it
 const HALO = 0.34; // the glow around the squares: its strength where a square is fully open
@@ -29,9 +27,8 @@ const LIGHT_IN_MS = 1400; // they fade in on arrival
  *
  * Colour: the squares are windows onto a gradient. It comes in soft spots of the theme's greens and blues that
  * swell up in random places, drift a little and fade out, like breathing. Each one runs from one colour at its
- * heart to another at its rim, and they blend where they meet. Squares open wider where a spot is stronger;
- * each has its own depth, so a spot's surface is uneven, and at the rim
- * only some of them light.
+ * heart to another at its rim, and they blend where they meet. A spot is shaped like the pointer's light:
+ * the biggest squares at its centre, shrinking evenly towards the edge.
  * The squares shrink gradually towards the hero text so it stays readable.
  *
  * Cheap by design:
@@ -183,14 +180,6 @@ export function CharField() {
       }
     };
 
-    /** A cheap, stable 0..1 hash: the same cell always gives the same value. */
-    const hash = (i: number, slot: number) => {
-      let h = Math.imul(i ^ Math.imul(slot, 0x9e3779b1), 0x85ebca6b);
-      h ^= h >>> 13;
-      h = Math.imul(h, 0xc2b2ae35);
-      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-    };
-
     /** A new spot, in the emptiest of a few random places, whose turn starts at `t0`. */
     const spawn = (t0: number): Spot => {
       const W = cols * CW;
@@ -222,7 +211,7 @@ export function CharField() {
         const p = (drift - g.t0) / g.life;
         g.x += g.vx * dt;
         g.y += g.vy * dt;
-        const env = Math.max(0, Math.min(1, p / 0.35, (1 - p) / 0.4));
+        const env = Math.max(0, Math.min(1, p / 0.3, (1 - p) / 0.33));
         g.now = env * env * (3 - 2 * env);
       }
     };
@@ -245,9 +234,6 @@ export function CharField() {
       const long = Math.max(W, H);
       breathe(reduce ? 0 : dt);
       const at = spots.map((g) => ({ x: g.x * W, y: g.y * H, r: g.r * long * (0.7 + 0.3 * g.now), now: g.now, a: colours[g.hue], b: colours[(g.hue + 1) % 6] }));
-      const slot = Math.floor(drift / GRAIN_MS);
-      const turn = drift / GRAIN_MS - slot;
-      const mix = turn * turn * (3 - 2 * turn);
       const sw = CW * dpr;
       const sh = CH * dpr;
       const px4 = pixels.data;
@@ -271,7 +257,7 @@ export function CharField() {
           const dy = cy - g.y;
           const far = (dx * dx + dy * dy) / (g.r * g.r);
           const q = Math.max(0, 1 - Math.sqrt(far));
-          const c = q * q * (3 - 2 * q) * g.now;
+          const c = Math.pow(q, 1.35) * g.now; // like the pointer: biggest at the centre, shrinking evenly to the rim
           const w = c + (0.03 * (0.1 + g.now)) / (1 + far * far); // a trace everywhere, so the pointer's trail has the nearest spot's shade
           red += (g.b[0] + (g.a[0] - g.b[0]) * q) * w;
           green += (g.b[1] + (g.a[1] - g.b[1]) * q) * w;
@@ -279,19 +265,9 @@ export function CharField() {
           sum += w;
           dark *= 1 - c;
         }
-        // uneven squares: each has its own depth, and at the rim only some light; they change by fading, never by flickering
-        const cover = 1 - dark;
-        let base = 0;
-        let mist = 0; // the same without the unevenness, for the soft glow
-        if (cover > 0.005) {
-          const h = hash(i, slot);
-          const luck = h + (hash(i, slot + 1) - h) * mix;
-          const keep = Math.max(0, Math.min(1, (cover * 1.8 + 0.08 - luck) / 0.22));
-          mist = cover * 0.72 * fade;
-          base = cover ** 0.75 * (0.12 + 0.88 * keep) * (1 - DEPTH * luck) * LIGHT_TOP * fade;
-        }
+        const base = (1 - dark) * LIGHT_TOP * fade;
         const open = Math.max(base, e) * calm[i];
-        opened[i] = Math.max(mist, e) * calm[i];
+        opened[i] = Math.max(base * 0.8, e) * calm[i];
         const o = i * 4;
         px4[o] = red / sum;
         px4[o + 1] = green / sum;
