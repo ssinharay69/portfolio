@@ -7,43 +7,40 @@ const CELL = { wide: [16, 22], narrow: [11, 15] } as const;
 const NARROW = 640; // px, same breakpoint as site.css
 const RADIUS = 200; // how far the pointer reaches, CSS px
 const ANCHOR_R = { wide: 170, narrow: 95 } as const; // the steady glow above-right of the name
-// the drifting glows: one or two at once, wide and soft
-const GLOWS = { wide: [2, 3], narrow: [1, 1] } as const; // how many at once
-const GLOW_R = { wide: [140, 300], narrow: [80, 150] } as const; // radius range, CSS px
-const GLOW_MS = [7000, 11000]; // lifetime of one glow
+// the drifting glows: several at once, mixed sizes, grainy edges
+const GLOWS = { wide: [3, 5], narrow: [2, 3] } as const; // how many at once
+const GLOW_R = { wide: [70, 320], narrow: [45, 150] } as const; // radius range, CSS px
+const GLOW_MS = [4000, 7500]; // lifetime of one glow
 const GLOW_SPEED = [6, 18]; // drift, CSS px per second
-const DOTS = 20; // halftone steps: a lit cell's dot grows (and brightens) with its energy
-// the gradient behind the squares: big soft lights, one per --grad colour, drifting all over the hero on slow loops
+const GRAIN_MS = 380; // how often the grain pattern at the edges reshuffles
+const DOTS = 8; // halftone steps: a lit cell's dot grows (and brightens) with its energy
+// the gradient behind the squares: big soft lights, one per --grad colour, drifting on slow loops
 const LIGHTS = 6;
-const LIGHT_R = [0.32, 0.46]; // radius range, as a share of the hero's longer side
-const LIGHT_MS = [33000, 70000]; // one loop, across and up and down
-const LIGHT_TOP = 0.8; // how far the lights alone open a square, 0..1; the glows and the pointer open it further
-const BLEND = 0.2; // how widely neighbouring colours melt into each other, as a share of the longer side
-const MIST = { dark: 0.56, light: 0.46 } as const; // strength of the blurred copy of the gradient laid over the squares
-const MIST_SCALE = 3; // the blur: the copy is shrunk this many times below one pixel per cell, then stretched
-const QUIET = { wide: [0.66, 0.46, 0.3, 0.38], narrow: [0.5, 0.33, 0.48, 0.17] } as const; // the mark's clearing: centre x, y and reach, as shares of the hero
-const LIGHT_IN_MS = 2400; // they fade in on arrival
+const LIGHT_R = [0.24, 0.36]; // radius range, as a share of the hero's longer side
+const LIGHT_MS = [33000, 78000]; // one loop, across and up and down
+const LIGHT_TOP = 0.68; // how far the lights alone open a square, 0..1; glows and the pointer open it further
+const LIGHT_IN_MS = 1400; // they fade in on arrival
 
 /**
  * The hero background: a faint grid of dots. Lit dots grow into halftone squares (bigger and
  * brighter with more energy); the pointer's trail fades in about half a second.
  *
- * Colour: the squares are windows onto a gradient. Six big lights in the theme's greens and blues drift
- * slowly behind the grid, melting into each other, and each square opens wider where the light is
- * stronger. A blurred copy of the same gradient lies over the squares like mist, so they stay visible
- * but soft. Both thin out around the </> mark, so it keeps a clean edge.
+ * Colour: the squares are windows onto a gradient. Six big soft lights drift slowly behind the grid,
+ * blending where they meet, and show only through the squares: each square opens wider where the
+ * light is stronger. Where no light reaches, glows are green at the centre cooling to blue.
  *
  * Cheap by design:
  * - the idle dots are a CSS background on the canvas, never drawn by script;
  * - only lit cells are drawn, from a pre-rendered atlas of dot sizes;
- * - the colours are one tiny picture, a pixel per cell, stretched over all the squares in one draw;
- * - the blur is that picture again, shrunk and stretched smoothly: no blur filter.
+ * - the colours are one tiny picture, a pixel per cell, stretched over all the squares in one draw.
  *
  * Hints that it's interactive, without any pointer:
  * - a steady glow centred on the end of the name, breathing slowly (smaller on phones);
- * - one or two soft glows drift around the hero on their own, slowly swelling in and fading out,
- *   drawn as halftone: the dots themselves grow towards a glow's centre. Phones get one smaller glow
- *   that keeps clear of the name.
+ * - a few glows of mixed sizes drift around the hero on their own, swelling in and fading out,
+ *   drawn as halftone: the dots themselves grow towards a glow's centre.
+ *   Dense at the centre, breaking into grain at the edges (each edge dot lights only by chance,
+ *   and the pattern reshuffles slowly, so the edges shimmer). Phones get fewer, smaller glows
+ *   that keep clear of the name.
  *
  * Reduced motion: no trail and no drifting glows; the gradient and the steady glow are drawn once, still.
  * Touch: no interaction (a tapped trail would linger); the glows still play. Off screen or tab hidden: nothing runs.
@@ -69,14 +66,13 @@ export function CharField() {
     let energy = new Float32Array(0);
     let active: number[] = [];
     let isActive = new Uint8Array(0);
-    let opened = new Float32Array(0); // how far each square is open in this frame
     const atlas = document.createElement('canvas');
     const paint = document.createElement('canvas'); // the gradient, one pixel per cell
     const paintCtx = paint.getContext('2d')!;
-    const mist = document.createElement('canvas'); // the same, smaller still: the blurred copy
-    const mistCtx = mist.getContext('2d')!;
     let pixels = new ImageData(1, 1);
     let colours: number[][] = [];
+    let hot: number[] = [];
+    let cool: number[] = [];
     const between = ([a, b]: readonly number[]) => a + Math.random() * (b - a);
     const lights = Array.from({ length: LIGHTS }, () => ({
       a: Math.random() * Math.PI * 2, // where on its loop it starts: different on every visit
@@ -113,8 +109,10 @@ export function CharField() {
       }
     };
 
-    /** The theme's colours for the lights. */
+    /** The theme's colours: the lights, and the glows' green centre and blue edge. */
     const readColours = () => {
+      hot = cssRgb(stage, '--glow-hot', [52, 211, 153]);
+      cool = cssRgb(stage, '--glow-cool', [76, 196, 228]);
       colours = lights.map((_, n) => cssRgb(stage, `--grad-${n + 1}`, n % 2 ? [76, 196, 228] : [16, 185, 129]));
     };
 
@@ -128,12 +126,9 @@ export function CharField() {
       rows = Math.ceil(r.height / CH);
       energy = new Float32Array(cols * rows);
       isActive = new Uint8Array(cols * rows);
-      opened = new Float32Array(cols * rows);
       active = [];
       paint.width = cols;
       paint.height = rows;
-      mist.width = Math.ceil(cols / MIST_SCALE);
-      mist.height = Math.ceil(rows / MIST_SCALE);
       pixels = paintCtx.createImageData(cols, rows);
       ctx.setTransform(1, 0, 0, 1, 0, 0); // draw in device px, straight from the atlas
       buildAtlas();
@@ -174,12 +169,35 @@ export function CharField() {
       }
     };
 
-    /** How much of the gradient shows at a point (CSS px): 0 around the </> mark, rising to 1 well clear of it. */
-    const clear = (x: number, y: number) => {
-      const [mx, my, rx, ry] = cols * CW < NARROW ? QUIET.narrow : QUIET.wide;
-      const d = Math.hypot((x / (cols * CW) - mx) / rx, (y / (rows * CH) - my) / ry);
-      const k = Math.min(1, Math.max(0, (d - 0.65) / 0.75));
-      return k * k * (3 - 2 * k);
+    /** A cheap, stable 0..1 hash: the same cell and grain slot always give the same value. */
+    const hash = (i: number, slot: number) => {
+      let h = Math.imul(i ^ Math.imul(slot, 0x9e3779b1), 0x85ebca6b);
+      h ^= h >>> 13;
+      h = Math.imul(h, 0xc2b2ae35);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    };
+
+    /** Like `light`, but grainy: towards the edge, fewer dots light, picked by a slowly reshuffled hash. */
+    const grain = (cx: number, cy: number, radius: number, peak: number, slot: number) => {
+      const x0 = Math.max(0, Math.floor((cx - radius) / CW));
+      const x1 = Math.min(cols - 1, Math.floor((cx + radius) / CW));
+      const y0 = Math.max(0, Math.floor((cy - radius) / CH));
+      const y1 = Math.min(rows - 1, Math.floor((cy + radius) / CH));
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const d = Math.hypot(x * CW + CW / 2 - cx, y * CH + CH / 2 - cy);
+          if (d >= radius) continue;
+          const f = 1 - d / radius; // 1 at the centre, 0 at the edge
+          const i = y * cols + x;
+          if (hash(i, slot) > Math.min(1, f * 1.5)) continue; // solid core, scattered specks at the rim
+          const e = Math.max(0.12, peak * Math.pow(f, 0.85));
+          if (e > energy[i]) energy[i] = e;
+          if (!isActive[i]) {
+            isActive[i] = 1;
+            active.push(i);
+          }
+        }
+      }
     };
 
     /** Where a phone glow must not sit: the name, padded. */
@@ -213,21 +231,22 @@ export function CharField() {
         vy: Math.sin(a) * v,
         t0: now,
         life: GLOW_MS[0] + Math.random() * (GLOW_MS[1] - GLOW_MS[0]),
-        peak: 0.4 + Math.random() * 0.2,
+        peak: 0.7 + Math.random() * 0.3,
       });
     };
 
     /** The steady glow by the name and the drifting glows. */
     const ambient = (now: number) => {
-      if (anchor) light(anchor.x, anchor.y, cols * CW < NARROW ? ANCHOR_R.narrow : ANCHOR_R.wide, reduce ? 0.45 : 0.42 + 0.06 * Math.sin(now / 1600));
+      if (anchor) light(anchor.x, anchor.y, cols * CW < NARROW ? ANCHOR_R.narrow : ANCHOR_R.wide, reduce ? 0.8 : 0.72 + 0.14 * Math.sin(now / 700));
       if (reduce) return;
       const dt = lastAmbient ? Math.min(100, now - lastAmbient) : 0;
       lastAmbient = now;
       const [lo, hi] = cols * CW < NARROW ? GLOWS.narrow : GLOWS.wide;
       if (glows.length < lo || (glows.length < hi && now >= nextGlow)) {
         spawn(now);
-        nextGlow = now + 3500 + Math.random() * 3500;
+        nextGlow = now + 900 + Math.random() * 1600;
       }
+      const slot = Math.floor(now / GRAIN_MS);
       glows = glows.filter((g) => {
         const p = (now - g.t0) / g.life;
         if (p >= 1) return false;
@@ -235,7 +254,7 @@ export function CharField() {
         g.y += g.vy * dt;
         // swell in, hold, fade out
         const env = p < 0.25 ? Math.sin((p / 0.25) * (Math.PI / 2)) : p > 0.7 ? Math.cos(((p - 0.7) / 0.3) * (Math.PI / 2)) : 1;
-        light(g.x, g.y, g.r * (0.85 + 0.15 * env), g.peak * env * (0.3 + 0.7 * clear(g.x, g.y)));
+        grain(g.x, g.y, g.r * (0.75 + 0.25 * env), g.peak * env, slot);
         return true;
       });
     };
@@ -259,7 +278,6 @@ export function CharField() {
       const sw = CW * dpr;
       const sh = CH * dpr;
       const px4 = pixels.data;
-      const melt = (BLEND * long) ** 2;
 
       // 1. the squares, as plain shapes: how wide each one opens
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -269,33 +287,37 @@ export function CharField() {
         const cx = (x + 0.5) * CW;
         const cy = (y + 0.55) * CH;
         const e = energy[i];
-        // colour: every light counts a little everywhere, so hues melt into each other with no seams
+        // the lights' colours here, weighted by how near each one is
         let red = 0;
         let green = 0;
         let blue = 0;
-        let sum = 1e-4;
+        let sum = 0;
         let dark = 1;
-        for (let n = 0; n < at.length; n++) {
+        for (let n = 0; n < LIGHTS; n++) {
           const l = at[n];
           const dx = cx - l.x;
           const dy = cy - l.y;
-          const far = dx * dx + dy * dy;
-          const w = 1 / (1 + (far / melt) * (far / melt));
+          if (Math.abs(dx) >= l.r || Math.abs(dy) >= l.r) continue;
+          const q = 1 - Math.sqrt(dx * dx + dy * dy) / l.r;
+          if (q <= 0) continue;
+          const w = q * q * (3 - 2 * q);
           red += colours[n][0] * w;
           green += colours[n][1] * w;
           blue += colours[n][2] * w;
           sum += w;
-          const q = 1 - Math.sqrt(far) / l.r;
-          if (q > 0) dark *= 1 - q * q * (3 - 2 * q);
+          dark *= 1 - w;
         }
-        const open = (1 - dark) * LIGHT_TOP * fade * clear(cx, cy) * (1 - e) + e;
-        const o = i * 4;
-        px4[o] = red / sum;
-        px4[o + 1] = green / sum;
-        px4[o + 2] = blue / sum;
-        px4[o + 3] = 255;
-        opened[i] = open;
+        const base = (1 - dark) * LIGHT_TOP * fade;
+        const open = base + e * (1 - base);
         if (open < 0.05) continue;
+        // a touch of the glow's own green to blue, which takes over where no light reaches
+        const own = 0.12;
+        const all = sum + own;
+        const o = i * 4;
+        px4[o] = (red + (cool[0] + (hot[0] - cool[0]) * e) * own) / all;
+        px4[o + 1] = (green + (cool[1] + (hot[1] - cool[1]) * e) * own) / all;
+        px4[o + 2] = (blue + (cool[2] + (hot[2] - cool[2]) * e) * own) / all;
+        px4[o + 3] = 255;
         ctx.globalAlpha = 0.15 + open * 0.77;
         ctx.drawImage(atlas, Math.min(DOTS - 1, Math.floor(open * DOTS)) * sw, 0, sw, sh, x * sw, y * sh, sw, sh);
       }
@@ -306,15 +328,6 @@ export function CharField() {
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(paint, 0, 0, cols * sw, rows * sh);
       ctx.globalCompositeOperation = 'source-over';
-      // 3. the mist: the gradient once more, blurred, over the squares
-      const haze = 255 * (document.documentElement.dataset.theme === 'light' ? MIST.light : MIST.dark);
-      for (let i = 0; i < opened.length; i++) px4[i * 4 + 3] = opened[i] * haze;
-      paintCtx.putImageData(pixels, 0, 0);
-      mistCtx.clearRect(0, 0, mist.width, mist.height);
-      mistCtx.drawImage(paint, 0, 0, cols / MIST_SCALE, rows / MIST_SCALE);
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(mist, 0, 0, mist.width * MIST_SCALE * sw, mist.height * MIST_SCALE * sh);
 
       // fade what the glows and the pointer lit
       const next: number[] = [];
