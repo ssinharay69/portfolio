@@ -44,6 +44,7 @@ const FOLD = '.8'; // how much darker folds get, 0..1
 const GLOW = '.35'; // how much brighter lit outward edges get
 const DEEP = '.5'; // how much darker the furthest parts get, 0..1
 const TURN = 0.32; // average turning speed, rad/s (a full turn takes about 20 s)
+const HOVER_PACE = 0.2; // the turn's speed while the mouse is on the mark, as a share of its normal speed
 /** Shapes the turn: about a fifth of the average speed facing the visitor, fastest side-on, near average at the back. */
 const ease = (x: number) => x - 0.35 * Math.sin(x) - 0.225 * Math.sin(2 * x);
 const PUSH = 5.4; // how far characters fly at the centre, in cell widths (fits the shader's ±6 × ±4 cell search)
@@ -520,8 +521,8 @@ export function HeroCanvas({ label }: { label: string }) {
       let revealAt = 0; // when the intro started (set once the mark exists)
       let tx = 0;
       let ty = 0;
-      let spin = 0; // the turn's own clock, ms: it slows to a stop while the mouse is on the mark
-      let pace = 1; // how fast that clock runs, 0..1, eased
+      let spin = 0; // the turn's own clock, ms: it slows down while the mouse is on the mark
+      let pace = 1; // how fast that clock runs, HOVER_PACE..1, eased
 
       /** Is the mouse on the mark? Tested on its box as it stands now, so the gaps between strokes count too. */
       const ray = new THREE.Raycaster();
@@ -627,10 +628,9 @@ export function HeroCanvas({ label }: { label: string }) {
         const gone = (scrollY / (stage.clientHeight || 1) - LEAVE[0]) / (LEAVE[1] - LEAVE[0]);
         apart += (Math.min(1, Math.max(0, gone)) - apart) * 0.18;
         if (apart < 0.001) apart = 0; // whole again: back to the plain drawing
-        // no pause while it is still forming or coming apart
+        // no slowing while it is still forming or coming apart
         const whole = revealAt > 0 && now - revealAt >= REVEAL_MS && apart === 0;
-        pace += ((whole && onMark() ? 0 : 1) - pace) * 0.14;
-        if (pace < 0.005) pace = 0;
+        pace += ((whole && onMark() ? HOVER_PACE : 1) - pace) * 0.14;
         if (revealAt) spin += dt * pace;
         frame(now);
       };
