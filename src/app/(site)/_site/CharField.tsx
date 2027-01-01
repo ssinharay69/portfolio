@@ -2,7 +2,6 @@
 import { useEffect, useRef } from 'react';
 import { cssRgb, onThemeChange } from './themeColor';
 
-const TINTS = 8;
 // cell size, CSS px; matches the dot grid in site.css. Phones get a finer grid so the field keeps its density.
 const CELL = { wide: [16, 22], narrow: [11, 15] } as const;
 const NARROW = 640; // px, same breakpoint as site.css
@@ -14,17 +13,26 @@ const GLOW_R = { wide: [70, 320], narrow: [45, 150] } as const; // radius range,
 const GLOW_MS = [4000, 7500]; // lifetime of one glow
 const GLOW_SPEED = [6, 18]; // drift, CSS px per second
 const GRAIN_MS = 380; // how often the grain pattern at the edges reshuffles
-const DOTS = 6; // halftone steps: a lit cell's dot grows (and brightens) with its energy
+const DOTS = 8; // halftone steps: a lit cell's dot grows (and brightens) with its energy
+// the gradient behind the squares: big soft lights, one per --grad colour, drifting on slow loops
+const LIGHTS = 6;
+const LIGHT_R = [0.24, 0.36]; // radius range, as a share of the hero's longer side
+const LIGHT_MS = [33000, 78000]; // one loop, across and up and down
+const LIGHT_TOP = 0.68; // how far the lights alone open a square, 0..1; glows and the pointer open it further
+const LIGHT_IN_MS = 1400; // they fade in on arrival
 
 /**
  * The hero background: a faint grid of dots. Lit dots grow into halftone squares (bigger and
- * brighter with more energy), green at the centre cooling to blue; the pointer's trail fades in
- * about half a second.
+ * brighter with more energy); the pointer's trail fades in about half a second.
+ *
+ * Colour: the squares are windows onto a gradient. Six big soft lights drift slowly behind the grid,
+ * blending where they meet, and show only through the squares: each square opens wider where the
+ * light is stronger. Where no light reaches, glows are green at the centre cooling to blue.
  *
  * Cheap by design:
  * - the idle dots are a CSS background on the canvas, never drawn by script;
- * - only lit cells are drawn, from a pre-rendered atlas of dot sizes and tints;
- * - only the area that was lit is cleared; the loop stops when everything has faded.
+ * - only lit cells are drawn, from a pre-rendered atlas of dot sizes;
+ * - the colours are one tiny picture, a pixel per cell, stretched over all the squares in one draw.
  *
  * Hints that it's interactive, without any pointer:
  * - a steady glow centred on the end of the name, breathing slowly (smaller on phones);
@@ -34,7 +42,7 @@ const DOTS = 6; // halftone steps: a lit cell's dot grows (and brightens) with i
  *   and the pattern reshuffles slowly, so the edges shimmer). Phones get fewer, smaller glows
  *   that keep clear of the name.
  *
- * Reduced motion: no trail and no drifting glows; the steady glow is drawn once, still.
+ * Reduced motion: no trail and no drifting glows; the gradient and the steady glow are drawn once, still.
  * Touch: no interaction (a tapped trail would linger); the glows still play. Off screen or tab hidden: nothing runs.
  * No JS: the dot grid still shows, unlit.
  */
@@ -59,7 +67,22 @@ export function CharField() {
     let active: number[] = [];
     let isActive = new Uint8Array(0);
     const atlas = document.createElement('canvas');
-    let dirty: [number, number, number, number] | null = null; // x0, y0, x1, y1 in cells
+    const paint = document.createElement('canvas'); // the gradient, one pixel per cell
+    const paintCtx = paint.getContext('2d')!;
+    let pixels = new ImageData(1, 1);
+    let colours: number[][] = [];
+    let hot: number[] = [];
+    let cool: number[] = [];
+    const between = ([a, b]: readonly number[]) => a + Math.random() * (b - a);
+    const lights = Array.from({ length: LIGHTS }, () => ({
+      a: Math.random() * Math.PI * 2, // where on its loop it starts: different on every visit
+      b: Math.random() * Math.PI * 2,
+      u: (Math.PI * 2) / between(LIGHT_MS),
+      v: (Math.PI * 2) / between(LIGHT_MS),
+      r: between(LIGHT_R),
+    }));
+    let drift = 0; // the lights' own clock; it stands still while the hero is off screen
+    let lastDrift = 0;
     let px = 0;
     let py = 0;
     let spx = 0;
@@ -76,21 +99,21 @@ export function CharField() {
 
     const buildAtlas = () => {
       atlas.width = DOTS * CW * dpr;
-      atlas.height = TINTS * CH * dpr;
+      atlas.height = CH * dpr;
       const a = atlas.getContext('2d')!;
       a.setTransform(dpr, 0, 0, dpr, 0, 0);
-      // green centre → blue edge, from the theme's tokens (darker shades in the light theme)
-      const GREEN = cssRgb(stage, '--glow-hot', [52, 211, 153]);
-      const BLUE = cssRgb(stage, '--glow-cool', [76, 196, 228]);
-      for (let t = 0; t < TINTS; t++) {
-        const k = t / (TINTS - 1); // 0 = blue edge, 1 = green centre
-        a.fillStyle = `rgb(${GREEN.map((g, i) => Math.round(BLUE[i] + (g - BLUE[i]) * k)).join(',')})`;
-        // halftone dots, centred where the idle dot sits (50% across, 55% down), small to large
-        for (let k = 0; k < DOTS; k++) {
-          const side = 1.5 + (Math.min(CW, CH) * 0.62 - 1.5) * (k / (DOTS - 1));
-          a.fillRect(k * CW + CW / 2 - side / 2, t * CH + CH * 0.55 - side / 2, side, side);
-        }
+      // halftone dots, centred where the idle dot sits (50% across, 55% down), small to large; coloured later
+      for (let k = 0; k < DOTS; k++) {
+        const side = 1.5 + (Math.min(CW, CH) * 0.66 - 1.5) * (k / (DOTS - 1));
+        a.fillRect(k * CW + CW / 2 - side / 2, CH * 0.55 - side / 2, side, side);
       }
+    };
+
+    /** The theme's colours: the lights, and the glows' green centre and blue edge. */
+    const readColours = () => {
+      hot = cssRgb(stage, '--glow-hot', [52, 211, 153]);
+      cool = cssRgb(stage, '--glow-cool', [76, 196, 228]);
+      colours = lights.map((_, n) => cssRgb(stage, `--grad-${n + 1}`, n % 2 ? [76, 196, 228] : [16, 185, 129]));
     };
 
     const size = () => {
@@ -104,7 +127,9 @@ export function CharField() {
       energy = new Float32Array(cols * rows);
       isActive = new Uint8Array(cols * rows);
       active = [];
-      dirty = null;
+      paint.width = cols;
+      paint.height = rows;
+      pixels = paintCtx.createImageData(cols, rows);
       ctx.setTransform(1, 0, 0, 1, 0, 0); // draw in device px, straight from the atlas
       buildAtlas();
       placeAnchor();
@@ -123,7 +148,6 @@ export function CharField() {
       anchor = { x: line.right - r.left, y: line.top - r.top + line.height * 0.2 };
     };
 
-    /** Lights cells near the pointer, draws lit cells, fades them. Returns true while any stay lit. */
     /** Raise the energy of cells within `radius` of (cx, cy), up to `peak` at the centre. */
     const light = (cx: number, cy: number, radius: number, peak = 1) => {
       const x0 = Math.max(0, Math.floor((cx - radius) / CW));
@@ -239,37 +263,84 @@ export function CharField() {
       if (inside) light(spx, spy, RADIUS);
       ambient(now);
 
-      // clear only what was drawn last frame
-      if (dirty) {
-        const [x0, y0, x1, y1] = dirty;
-        ctx.clearRect(x0 * CW * dpr, y0 * CH * dpr, (x1 - x0 + 1) * CW * dpr, (y1 - y0 + 1) * CH * dpr);
-      }
-      dirty = null;
+      const dt = lastDrift ? Math.min(100, now - lastDrift) : 0;
+      lastDrift = now;
+      drift += dt;
+      const fade = reduce ? 1 : Math.min(1, drift / LIGHT_IN_MS);
+      const W = cols * CW;
+      const H = rows * CH;
+      const long = Math.max(W, H);
+      const at = lights.map((l) => ({
+        x: W * (0.5 + 0.52 * Math.sin(drift * l.u + l.a)),
+        y: H * (0.5 + 0.5 * Math.cos(drift * l.v + l.b)),
+        r: l.r * long,
+      }));
       const sw = CW * dpr;
       const sh = CH * dpr;
+      const px4 = pixels.data;
+
+      // 1. the squares, as plain shapes: how wide each one opens
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = 0; i < energy.length; i++) {
+        const x = i % cols;
+        const y = (i - x) / cols;
+        const cx = (x + 0.5) * CW;
+        const cy = (y + 0.55) * CH;
+        const e = energy[i];
+        // the lights' colours here, weighted by how near each one is
+        let red = 0;
+        let green = 0;
+        let blue = 0;
+        let sum = 0;
+        let dark = 1;
+        for (let n = 0; n < LIGHTS; n++) {
+          const l = at[n];
+          const dx = cx - l.x;
+          const dy = cy - l.y;
+          if (Math.abs(dx) >= l.r || Math.abs(dy) >= l.r) continue;
+          const q = 1 - Math.sqrt(dx * dx + dy * dy) / l.r;
+          if (q <= 0) continue;
+          const w = q * q * (3 - 2 * q);
+          red += colours[n][0] * w;
+          green += colours[n][1] * w;
+          blue += colours[n][2] * w;
+          sum += w;
+          dark *= 1 - w;
+        }
+        const base = (1 - dark) * LIGHT_TOP * fade;
+        const open = base + e * (1 - base);
+        if (open < 0.05) continue;
+        // a touch of the glow's own green to blue, which takes over where no light reaches
+        const own = 0.12;
+        const all = sum + own;
+        const o = i * 4;
+        px4[o] = (red + (cool[0] + (hot[0] - cool[0]) * e) * own) / all;
+        px4[o + 1] = (green + (cool[1] + (hot[1] - cool[1]) * e) * own) / all;
+        px4[o + 2] = (blue + (cool[2] + (hot[2] - cool[2]) * e) * own) / all;
+        px4[o + 3] = 255;
+        ctx.globalAlpha = 0.15 + open * 0.77;
+        ctx.drawImage(atlas, Math.min(DOTS - 1, Math.floor(open * DOTS)) * sw, 0, sw, sh, x * sw, y * sh, sw, sh);
+      }
+      // 2. the gradient, poured over the whole grid but kept only where there is a square
+      paintCtx.putImageData(pixels, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-in';
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(paint, 0, 0, cols * sw, rows * sh);
+      ctx.globalCompositeOperation = 'source-over';
+
+      // fade what the glows and the pointer lit
       const next: number[] = [];
       for (const i of active) {
-        const e = energy[i];
-        if (e < 0.02) {
+        if (energy[i] < 0.02) {
           isActive[i] = 0;
           energy[i] = 0;
           continue;
         }
-        const x = i % cols;
-        const y = (i - x) / cols;
-        const c = Math.min(DOTS - 1, Math.floor(e * DOTS));
-        const t = Math.min(TINTS - 1, Math.floor(e * TINTS));
-        ctx.globalAlpha = 0.12 + e * 0.75;
-        ctx.drawImage(atlas, c * sw, t * sh, sw, sh, x * sw, y * sh, sw, sh);
-        dirty = dirty
-          ? [Math.min(dirty[0], x), Math.min(dirty[1], y), Math.max(dirty[2], x), Math.max(dirty[3], y)]
-          : [x, y, x, y];
-        energy[i] = reduce ? 0 : e * 0.93;
+        energy[i] = reduce ? 0 : energy[i] * 0.93;
         next.push(i);
       }
-      ctx.globalAlpha = 1;
       active = next;
-      return active.length > 0;
     };
 
     const tick = (now: number) => {
@@ -322,6 +393,7 @@ export function CharField() {
     });
     vis.observe(stage);
 
+    readColours();
     size();
     nextGlow = performance.now() + 300;
     document.fonts.ready.then(() => {
@@ -334,7 +406,7 @@ export function CharField() {
     else wake();
 
     const stopTheme = onThemeChange(() => {
-      buildAtlas();
+      readColours();
       if (reduce) step();
     });
 
