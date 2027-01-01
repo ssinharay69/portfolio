@@ -10,7 +10,7 @@ const ANCHOR_R = { wide: 170, narrow: 95 } as const; // the steady glow above-ri
 const DOTS = 20; // halftone steps: a lit cell's dot grows (and brightens) with its energy
 // the gradient behind the squares: soft spots of colour that swell up in random places, drift a little and fade out
 const SPOTS = { wide: 7, narrow: 6 } as const; // how many at once
-const SPOT_R = [0.24, 0.4]; // radius range, as a share of the hero's longer side
+const SPOT_R = [0.22, 0.34]; // radius range, as a share of the hero's longer side
 const SPOT_MS = 13000; // a spot's turn; the spots take theirs evenly staggered, so the hero is never empty
 const SPOT_LIFE = [0.8, 1]; // how much of its turn a spot is lit
 const SPOT_SPEED = [6, 18]; // drift, CSS px per second
@@ -180,14 +180,14 @@ export function CharField() {
       }
     };
 
-    /** A new spot, in the emptiest of a few random places, whose turn starts at `t0`. */
+    /** A new spot, in the emptiest of some random places, whose turn starts at `t0`. */
     const spawn = (t0: number): Spot => {
       const W = cols * CW;
       const H = rows * CH;
       let x = 0;
       let y = 0;
       let best = -1;
-      for (let tries = 0; tries < 6; tries++) {
+      for (let tries = 0; tries < 24; tries++) {
         const tx = Math.random();
         const ty = Math.random();
         const room = Math.min(9, ...spots.map((o) => Math.hypot((o.x - tx) * W, (o.y - ty) * H) / Math.max(W, H)));
@@ -251,7 +251,7 @@ export function CharField() {
         let green = 0;
         let blue = 0;
         let sum = 0;
-        let dark = 1;
+        let lit = 0;
         for (const g of at) {
           const dx = cx - g.x;
           const dy = cy - g.y;
@@ -263,9 +263,9 @@ export function CharField() {
           green += (g.b[1] + (g.a[1] - g.b[1]) * q) * w;
           blue += (g.b[2] + (g.a[2] - g.b[2]) * q) * w;
           sum += w;
-          dark *= 1 - c;
+          lit = Math.max(lit, c); // the nearest spot wins, so two that meet keep their own centres
         }
-        const base = (1 - dark) * LIGHT_TOP * fade;
+        const base = lit * LIGHT_TOP * fade;
         const open = Math.max(base, e) * calm[i];
         opened[i] = Math.max(base * 0.8, e) * calm[i];
         const o = i * 4;
