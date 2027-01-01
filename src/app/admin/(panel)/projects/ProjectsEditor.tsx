@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { importFromResume, saveProjects } from '@/lib/admin/actions';
-import { PROJECT_KINDS, projectsSchema, type ProjectDraft, type ProjectsDraft } from '@/lib/admin/schemas';
+import { PROJECT_KINDS, PROJECT_STATUSES, projectsSchema, type ProjectDraft, type ProjectsDraft } from '@/lib/admin/schemas';
 import { ImportBar, DraftChrome, Field, Split, Switch, Tools } from '../_ui/controls';
 import { move, removeAt, replaceAt, useDraft } from '../_ui/useDraft';
 
@@ -9,6 +9,7 @@ const FEATURED = 4; // the homepage shows exactly this many
 const blank = (archived: boolean): ProjectDraft => ({
   name: '',
   kind: 'side',
+  status: '',
   stack: '',
   description: '',
   tech: '',
@@ -79,6 +80,7 @@ export function ProjectsEditor({ initial }: { initial: ProjectsDraft }) {
         sub={(x) => x.description || 'No description yet'}
         tags={(x) => (
           <>
+            {x.status ? <span className="tag">{x.status}</span> : null}
             <span className="tag b">{x.kind}</span>
             {x.featured && !x.archived ? <span className="tag g">Featured</span> : null}
             {x.private ? <span className="tag">Private</span> : null}
@@ -114,6 +116,13 @@ export function ProjectsEditor({ initial }: { initial: ProjectsDraft }) {
             <div className="g2">
               <Field label="Name" value={p.name} onChange={(name) => set({ name })} hint="Lowercase and hyphenated, like weeb-world." error={e('name')} />
               <Field label="Kind" options={PROJECT_KINDS} value={p.kind} onChange={(kind) => set({ kind: kind as ProjectDraft['kind'] })} />
+              <Field
+                label="Status"
+                options={['', ...PROJECT_STATUSES]}
+                value={p.status}
+                onChange={(status) => set({ status: status as ProjectDraft['status'] })}
+                hint="Small text above the name, on the projects page only."
+              />
               <Field label="Description" span area rows={3} max={600} value={p.description} onChange={(description) => set({ description })} hint="Shown when a visitor opens the project's details." error={e('description')} />
               <Field label="Short stack" max={40} value={p.stack} onChange={(stack) => set({ stack })} hint="Two or three items shown in the row." error={e('stack')} />
               <Field label="Full tech stack" value={p.tech} onChange={(tech) => set({ tech })} hint="Comma-separated, shown in the details." error={e('tech')} />

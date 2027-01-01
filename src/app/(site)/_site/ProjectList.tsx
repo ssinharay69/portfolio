@@ -40,8 +40,9 @@ function Details({ id, open, clicked, children }: { id: string; open: boolean; c
  * The `ls -l` project listing, shared by the homepage (EXAMPLES) and /projects.
  * Without JS every description is shown open and filters are not offered; with JS
  * descriptions collapse behind [+] and the hint line says where a click goes.
+ * The small status above each name is for /projects only (`withStatus`).
  */
-export function ProjectList({ projects, withFilters = false, wide = false }: { projects: ProjectItem[]; withFilters?: boolean; wide?: boolean }) {
+export function ProjectList({ projects, withFilters = false, wide = false, withStatus = false }: { projects: ProjectItem[]; withFilters?: boolean; wide?: boolean; withStatus?: boolean }) {
   const [ready, setReady] = useState(false);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [filter, setFilter] = useState<Filter>('all');
@@ -100,9 +101,10 @@ export function ProjectList({ projects, withFilters = false, wide = false }: { p
           const isOpen = !ready || !!open[p.id];
           const link = p.liveUrl ?? p.codeUrl;
           const say = (el: Element | null) => setHint(`${p.name}/  ${(el as HTMLElement | null)?.dataset.hint ?? rowHint(p)}`);
+          const status = withStatus ? p.status : null;
           return (
             <div
-              className="proj"
+              className={status ? 'proj has-st' : 'proj'}
               key={p.id}
               onPointerEnter={(e) => e.pointerType === 'mouse' && decodeName(e.currentTarget)}
               onPointerOver={(e) => say((e.target as Element).closest('[data-hint]'))}
@@ -117,6 +119,7 @@ export function ProjectList({ projects, withFilters = false, wide = false }: { p
               <span className="stack-c">
                 <Typed text={p.stack} />
               </span>
+              {status ? <span className={`st ${status.replace(' ', '-')}`}>{status}</span> : null}
               {link ? (
                 <a className="pname" href={link} target="_blank" rel="noreferrer" data-hint={rowHint(p)}>
                   <Typed text={`${p.name}/`} />

@@ -225,6 +225,11 @@ html[data-theme="light"] .df {
 /* EXAMPLES / projects as ls -l */
 .ls-head, .proj { display: grid; grid-template-columns: 6ch minmax(0, 24ch) minmax(0, 1fr) auto; gap: 0 2ch; align-items: baseline; }
 .ls.wide .ls-head, .ls.wide .proj { grid-template-columns: 8ch minmax(0, 26ch) minmax(0, 1fr) auto; }
+/* /projects only: a small status line above the name; everything else sits in the row below it */
+.proj.has-st > :not(.st, .pdesc) { grid-row: 2; }
+.proj .st { grid-column: 3; grid-row: 1; font-size: 11px; line-height: 1.4; color: var(--dim); }
+.proj .st.in-progress { color: var(--blue-lt); }
+.proj .st.done { color: var(--amber); }
 .ls-head { color: var(--dim); padding-bottom: 6px; border-bottom: 1px solid var(--line); }
 .ls-head > * { font-size: 12px; } /* not on the row itself: its columns are in ch and must match the project rows */
 .proj { padding: 10px 6px; margin: 0 -6px; border-bottom: 1px solid var(--row); }
@@ -377,6 +382,9 @@ button.more[aria-expanded="true"]::before { content: '[-]'; }
   .proj .stack-c { white-space: normal; }
   .proj .pname { grid-column: 1; grid-row: 1; }
   .proj .acts { grid-column: 2; grid-row: 1; }
+  .proj .st { grid-column: 1; }
+  .proj.has-st .kind { grid-row: 3; }
+  .proj.has-st .stack-c { grid-row: 4; }
   .pdesc { grid-column: 1 / 3; }
   .shell-out { height: 300px; font-size: 13px; }
   .manfoot > :nth-child(2) { order: 3; width: 100%; }

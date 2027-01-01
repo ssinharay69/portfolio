@@ -134,6 +134,7 @@ export async function loadProjects(): Promise<ProjectsDraft> {
       id: String(p._id),
       name: p.name,
       kind: p.kind as ProjectsDraft['projects'][number]['kind'],
+      status: (p.status ?? '') as ProjectsDraft['projects'][number]['status'],
       stack: p.stack ?? '',
       description: p.description ?? '',
       tech: (p.tech ?? []).join(', '),
