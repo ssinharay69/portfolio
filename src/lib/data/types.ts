@@ -50,7 +50,7 @@ export type ProjectItem = {
   id: string;
   name: string;
   kind: ProjectKind;
-  status: ProjectStatus | null;
+  status: ProjectStatus;
   stack: string;
   description: string;
   tech: string[];

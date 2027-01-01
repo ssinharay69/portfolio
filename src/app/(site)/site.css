@@ -219,17 +219,10 @@ html[data-theme="light"] .df {
 /* EXAMPLES / projects as ls -l */
 .ls-head, .proj { display: grid; grid-template-columns: 6ch minmax(0, 24ch) minmax(0, 1fr) auto; gap: 0 2ch; align-items: baseline; }
 .ls.wide .ls-head, .ls.wide .proj { grid-template-columns: 8ch minmax(0, 26ch) minmax(0, 1fr) auto; }
-/* status tags (/projects only): in the kind cell, so phones keep one line; the dot fills up as a project moves along */
-.ls.tagged .ls-head, .ls.tagged .proj { grid-template-columns: 21ch minmax(0, 22ch) minmax(0, 1fr) auto; }
-.ls.tagged .st { display: inline-block; width: 14ch; white-space: nowrap; }
-.ls.tagged .ls-head .st { width: calc(14ch * 15 / 12); } /* the header is 12px, the rows 15px */
-.proj .st:not(.none)::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 1ch; border: 1px solid currentColor; border-radius: 50%; }
-.proj .st.starting { color: var(--dim); }
-.proj .st.in-progress { color: var(--bone); }
-.proj .st.in-progress::before { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
-.proj .st.done { color: var(--blue-lt); }
-.proj .st.done::before { background: currentColor; }
-@media (max-width: 900px) { .ls.tagged .ls-head, .ls.tagged .proj { grid-template-columns: 21ch minmax(0, 12ch) minmax(0, 1fr) auto; } }
+/* /projects only: a small status line above the name; everything else sits in the row below it */
+.proj.has-st > :not(.st, .pdesc) { grid-row: 2; }
+.proj .st { grid-column: 3; grid-row: 1; font-size: 11px; line-height: 1.4; color: var(--dim); }
+.proj .st.in-progress { color: var(--blue-lt); }
 .ls-head { color: var(--dim); padding-bottom: 6px; border-bottom: 1px solid var(--line); }
 .ls-head > * { font-size: 12px; } /* not on the row itself: its columns are in ch and must match the project rows */
 .proj { padding: 10px 6px; margin: 0 -6px; border-bottom: 1px solid var(--row); }
@@ -377,13 +370,14 @@ button.more[aria-expanded="true"]::before { content: '[-]'; }
   .commit .body { padding-left: 0; }
   .ls-head { display: none; }
   .ind > .ls { margin-top: -10px; } /* no header row on phones: the first project's padding */
-  .proj, .ls.wide .proj, .ls.tagged .proj { grid-template-columns: minmax(0, 1fr) auto; }
-  .ls.tagged .st { width: auto; margin-right: 1ch; }
-  .ls.tagged .st.none { display: none; }
+  .proj, .ls.wide .proj { grid-template-columns: minmax(0, 1fr) auto; }
   .proj .kind, .proj .stack-c { grid-column: 1; }
   .proj .stack-c { white-space: normal; }
   .proj .pname { grid-column: 1; grid-row: 1; }
   .proj .acts { grid-column: 2; grid-row: 1; }
+  .proj .st { grid-column: 1; }
+  .proj.has-st .kind { grid-row: 3; }
+  .proj.has-st .stack-c { grid-row: 4; }
   .pdesc { grid-column: 1 / 3; }
   .shell-out { height: 300px; font-size: 13px; }
   .manfoot > :nth-child(2) { order: 3; width: 100%; }

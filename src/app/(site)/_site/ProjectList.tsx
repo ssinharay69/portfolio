@@ -40,7 +40,7 @@ function Details({ id, open, clicked, children }: { id: string; open: boolean; c
  * The `ls -l` project listing, shared by the homepage (EXAMPLES) and /projects.
  * Without JS every description is shown open and filters are not offered; with JS
  * descriptions collapse behind [+] and the hint line says where a click goes.
- * Status tags are for /projects only (`withStatus`); the column is left out while no project has one.
+ * The small status above each name is for /projects only (`withStatus`).
  */
 export function ProjectList({ projects, withFilters = false, wide = false, withStatus = false }: { projects: ProjectItem[]; withFilters?: boolean; wide?: boolean; withStatus?: boolean }) {
   const [ready, setReady] = useState(false);
@@ -54,7 +54,6 @@ export function ProjectList({ projects, withFilters = false, wide = false, withS
 
   const shown = projects.filter((p) => filter === 'all' || p.kind === filter);
   const kinds = new Set(projects.map((p) => p.kind));
-  const tagged = withStatus && projects.some((p) => p.status);
 
   return (
     <>
@@ -91,12 +90,9 @@ export function ProjectList({ projects, withFilters = false, wide = false, withS
         </p>
       ) : null}
 
-      <div className={`ls${wide ? ' wide' : ''}${tagged ? ' tagged' : ''}`}>
+      <div className={`ls${wide ? ' wide' : ''}`}>
         <div className="ls-head" aria-hidden="true">
-          <span>
-            {tagged ? <span className="st">status</span> : null}
-            kind
-          </span>
+          <span>kind</span>
           <span>stack</span>
           <span>name</span>
           <span />
@@ -107,7 +103,7 @@ export function ProjectList({ projects, withFilters = false, wide = false, withS
           const say = (el: Element | null) => setHint(`${p.name}/  ${(el as HTMLElement | null)?.dataset.hint ?? rowHint(p)}`);
           return (
             <div
-              className="proj"
+              className={withStatus ? 'proj has-st' : 'proj'}
               key={p.id}
               onPointerEnter={(e) => e.pointerType === 'mouse' && decodeName(e.currentTarget)}
               onPointerOver={(e) => say((e.target as Element).closest('[data-hint]'))}
@@ -118,13 +114,11 @@ export function ProjectList({ projects, withFilters = false, wide = false, withS
               onPointerLeave={() => setHint('')}
               onBlur={() => setHint('')}
             >
-              <span className="kind">
-                {tagged ? <span className={`st ${p.status?.replace(' ', '-') ?? 'none'}`}>{p.status} </span> : null}
-                {p.kind}
-              </span>
+              <span className="kind">{p.kind}</span>
               <span className="stack-c">
                 <Typed text={p.stack} />
               </span>
+              {withStatus ? <span className={`st ${p.status.replace(' ', '-')}`}>{p.status}</span> : null}
               {link ? (
                 <a className="pname" href={link} target="_blank" rel="noreferrer" data-hint={rowHint(p)}>
                   <Typed text={`${p.name}/`} />

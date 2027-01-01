@@ -9,7 +9,7 @@ const FEATURED = 4; // the homepage shows exactly this many
 const blank = (archived: boolean): ProjectDraft => ({
   name: '',
   kind: 'side',
-  status: '',
+  status: 'done',
   stack: '',
   description: '',
   tech: '',
@@ -80,7 +80,7 @@ export function ProjectsEditor({ initial }: { initial: ProjectsDraft }) {
         sub={(x) => x.description || 'No description yet'}
         tags={(x) => (
           <>
-            {x.status ? <span className="tag">{x.status}</span> : null}
+            <span className="tag">{x.status}</span>
             <span className="tag b">{x.kind}</span>
             {x.featured && !x.archived ? <span className="tag g">Featured</span> : null}
             {x.private ? <span className="tag">Private</span> : null}
@@ -118,10 +118,10 @@ export function ProjectsEditor({ initial }: { initial: ProjectsDraft }) {
               <Field label="Kind" options={PROJECT_KINDS} value={p.kind} onChange={(kind) => set({ kind: kind as ProjectDraft['kind'] })} />
               <Field
                 label="Status"
-                options={['', ...PROJECT_STATUSES]}
+                options={PROJECT_STATUSES}
                 value={p.status}
                 onChange={(status) => set({ status: status as ProjectDraft['status'] })}
-                hint="Shown in front of the project on the projects page only."
+                hint="Small text above the name, on the projects page only."
               />
               <Field label="Description" span area rows={3} max={600} value={p.description} onChange={(description) => set({ description })} hint="Shown when a visitor opens the project's details." error={e('description')} />
               <Field label="Short stack" max={40} value={p.stack} onChange={(stack) => set({ stack })} hint="Two or three items shown in the row." error={e('stack')} />
