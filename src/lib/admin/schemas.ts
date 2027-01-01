@@ -213,7 +213,7 @@ export const projectSchema = z.object({
     .trim()
     .regex(
       /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-      'Name: lowercase letters, numbers and hyphens, like weeb-world'
+      'Name: lowercase letters, numbers and hyphens, like expense-master'
     )
     .max(40, 'Name: 40 characters at most'),
   kind: z.enum(PROJECT_KINDS),

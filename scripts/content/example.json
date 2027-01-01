@@ -1,0 +1,146 @@
+{
+  "updated": "2027-01-01",
+  "settings": {
+    "name": "Your Name",
+    "heroLine": "what you do, and where.",
+    "email": "you@example.com",
+    "hireSubject": "Hiring",
+    "freelanceSubject": "Freelance project",
+    "socials": [
+      {
+        "label": "GitHub",
+        "url": "https://github.com/your-name"
+      }
+    ],
+    "brand": "Devfolio",
+    "place": null,
+    "location": "",
+    "footerLine": "",
+    "timeZone": "",
+    "seoTitle": "Page title",
+    "seoDescription": "One sentence for search results.",
+    "description": "A short paragraph about you.",
+    "showNowPlaying": false,
+    "analyticsEnabled": true
+  },
+  "results": [
+    {
+      "value": "1s",
+      "was": "2s",
+      "caption": "what got faster, and how",
+      "countFrom": 2,
+      "countTo": 1,
+      "visible": true
+    }
+  ],
+  "experience": [
+    {
+      "company": "Company",
+      "roles": [
+        {
+          "title": "Your title",
+          "start": "2025-01"
+        }
+      ],
+      "start": "2025-01",
+      "end": null,
+      "current": true,
+      "commits": [
+        {
+          "prefix": "feat",
+          "message": "one line about the work"
+        }
+      ],
+      "highlights": [
+        "One thing you did there"
+      ],
+      "tech": [
+        "React"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "group": "frontend",
+      "items": [
+        "React"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "institution": "University",
+      "startYear": 2020,
+      "endYear": 2024,
+      "degree": "Degree",
+      "note": ""
+    }
+  ],
+  "projects": [
+    {
+      "name": "my-project",
+      "kind": "side",
+      "status": null,
+      "stack": "React",
+      "description": "What it does.",
+      "tech": [
+        "React"
+      ],
+      "liveUrl": null,
+      "codeUrl": null,
+      "private": false,
+      "featured": true,
+      "archived": false
+    }
+  ],
+  "commands": [
+    {
+      "name": "help",
+      "help": "list commands",
+      "output": "",
+      "builtIn": true,
+      "showButton": true,
+      "hidden": false
+    },
+    {
+      "name": "email",
+      "help": "copy my email address",
+      "output": "",
+      "builtIn": true,
+      "showButton": true,
+      "hidden": false
+    },
+    {
+      "name": "resume",
+      "help": "my resume (PDF)",
+      "output": "",
+      "builtIn": true,
+      "showButton": true,
+      "hidden": false
+    },
+    {
+      "name": "skills",
+      "help": "what I work with",
+      "output": "",
+      "builtIn": true,
+      "showButton": true,
+      "hidden": false
+    },
+    {
+      "name": "message",
+      "help": "write to me right here",
+      "output": "",
+      "builtIn": true,
+      "showButton": true,
+      "hidden": false
+    },
+    {
+      "name": "clear",
+      "help": "clear the screen",
+      "output": "",
+      "builtIn": true,
+      "showButton": true,
+      "hidden": false
+    }
+  ]
+}
