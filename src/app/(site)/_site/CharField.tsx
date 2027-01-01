@@ -13,12 +13,18 @@ const GLOW_R = { wide: [70, 320], narrow: [45, 150] } as const; // radius range,
 const GLOW_MS = [4000, 7500]; // lifetime of one glow
 const GLOW_SPEED = [6, 18]; // drift, CSS px per second
 const GRAIN_MS = 380; // how often the grain pattern at the edges reshuffles
-const DOTS = 8; // halftone steps: a lit cell's dot grows (and brightens) with its energy
+const DOTS = 20; // halftone steps: a lit cell's dot grows (and brightens) with its energy
 // the gradient behind the squares: big soft lights, one per --grad colour, drifting on slow loops
 const LIGHTS = 6;
-const LIGHT_R = [0.24, 0.36]; // radius range, as a share of the hero's longer side
+const HOMES = [[1 / 6, 0.22], [0.5, 0.22], [5 / 6, 0.22], [1 / 6, 0.78], [0.5, 0.78], [5 / 6, 0.78]]; // one each, spread evenly (turned on its side on tall screens)
+const ROAM = 0.2; // how far a light wanders from home, as a share of the hero
+const LIGHT_R = [0.3, 0.42]; // radius range, as a share of the hero's longer side
 const LIGHT_MS = [33000, 78000]; // one loop, across and up and down
 const LIGHT_TOP = 0.68; // how far the lights alone open a square, 0..1; glows and the pointer open it further
+const FLOOR = 0.42; // the least light anywhere, as a share of LIGHT_TOP: no corner, and not the middle, goes dark
+const BLEND = 0.2; // how widely neighbouring colours melt into each other, as a share of the longer side
+const CALM = { wide: 140, narrow: 80 } as const; // the squares shrink towards the hero text over this distance, CSS px
+const CALM_MIN = 0.3; // … down to this share of their size behind it
 const LIGHT_IN_MS = 1400; // they fade in on arrival
 
 /**
@@ -27,7 +33,8 @@ const LIGHT_IN_MS = 1400; // they fade in on arrival
  *
  * Colour: the squares are windows onto a gradient. Six big soft lights drift slowly behind the grid,
  * blending where they meet, and show only through the squares: each square opens wider where the
- * light is stronger. Where no light reaches, glows are green at the centre cooling to blue.
+ * light is stronger. The lights cover the whole hero, and the squares
+ * shrink gradually towards the hero text so it stays readable.
  *
  * Cheap by design:
  * - the idle dots are a CSS background on the canvas, never drawn by script;
@@ -66,15 +73,15 @@ export function CharField() {
     let energy = new Float32Array(0);
     let active: number[] = [];
     let isActive = new Uint8Array(0);
+    let calm = new Float32Array(0); // 1 in the open, falling to CALM_MIN behind the hero text
     const atlas = document.createElement('canvas');
     const paint = document.createElement('canvas'); // the gradient, one pixel per cell
     const paintCtx = paint.getContext('2d')!;
     let pixels = new ImageData(1, 1);
     let colours: number[][] = [];
-    let hot: number[] = [];
-    let cool: number[] = [];
     const between = ([a, b]: readonly number[]) => a + Math.random() * (b - a);
-    const lights = Array.from({ length: LIGHTS }, () => ({
+    const lights = Array.from({ length: LIGHTS }, (_, n) => ({
+      home: HOMES[n],
       a: Math.random() * Math.PI * 2, // where on its loop it starts: different on every visit
       b: Math.random() * Math.PI * 2,
       u: (Math.PI * 2) / between(LIGHT_MS),
@@ -109,10 +116,8 @@ export function CharField() {
       }
     };
 
-    /** The theme's colours: the lights, and the glows' green centre and blue edge. */
+    /** The theme's colours for the lights. */
     const readColours = () => {
-      hot = cssRgb(stage, '--glow-hot', [52, 211, 153]);
-      cool = cssRgb(stage, '--glow-cool', [76, 196, 228]);
       colours = lights.map((_, n) => cssRgb(stage, `--grad-${n + 1}`, n % 2 ? [76, 196, 228] : [16, 185, 129]));
     };
 
@@ -133,6 +138,25 @@ export function CharField() {
       ctx.setTransform(1, 0, 0, 1, 0, 0); // draw in device px, straight from the atlas
       buildAtlas();
       placeAnchor();
+      settle();
+    };
+
+    /** Measure the hero text, so the squares shrink gradually towards it instead of stopping at a box. */
+    const settle = () => {
+      const s = stage.getBoundingClientRect();
+      const reach = s.width < NARROW ? CALM.narrow : CALM.wide;
+      calm = new Float32Array(cols * rows).fill(1);
+      for (const el of stage.querySelectorAll('.who, .hint')) {
+        const b = el.getBoundingClientRect();
+        if (!b.width) continue;
+        const near = el.matches('.hint') ? reach / 2 : reach;
+        for (let i = 0; i < calm.length; i++) {
+          const x = ((i % cols) + 0.5) * CW + s.left;
+          const y = (Math.floor(i / cols) + 0.55) * CH + s.top;
+          const d = Math.min(1, Math.hypot(Math.max(b.left - x, 0, x - b.right), Math.max(b.top - y, 0, y - b.bottom)) / near);
+          calm[i] = Math.min(calm[i], CALM_MIN + (1 - CALM_MIN) * d * d * (3 - 2 * d));
+        }
+      }
     };
 
     /** The top-right corner of the name's first line (measured on the text itself, not the h1 box). */
@@ -271,13 +295,14 @@ export function CharField() {
       const H = rows * CH;
       const long = Math.max(W, H);
       const at = lights.map((l) => ({
-        x: W * (0.5 + 0.52 * Math.sin(drift * l.u + l.a)),
-        y: H * (0.5 + 0.5 * Math.cos(drift * l.v + l.b)),
+        x: W * (l.home[W < H ? 1 : 0] + ROAM * Math.sin(drift * l.u + l.a)),
+        y: H * (l.home[W < H ? 0 : 1] + ROAM * Math.cos(drift * l.v + l.b)),
         r: l.r * long,
       }));
       const sw = CW * dpr;
       const sh = CH * dpr;
       const px4 = pixels.data;
+      const melt = (BLEND * long) ** 2;
 
       // 1. the squares, as plain shapes: how wide each one opens
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -287,7 +312,7 @@ export function CharField() {
         const cx = (x + 0.5) * CW;
         const cy = (y + 0.55) * CH;
         const e = energy[i];
-        // the lights' colours here, weighted by how near each one is
+        // the colours here: every light counts a little everywhere, so they flow into each other
         let red = 0;
         let green = 0;
         let blue = 0;
@@ -297,26 +322,22 @@ export function CharField() {
           const l = at[n];
           const dx = cx - l.x;
           const dy = cy - l.y;
-          if (Math.abs(dx) >= l.r || Math.abs(dy) >= l.r) continue;
-          const q = 1 - Math.sqrt(dx * dx + dy * dy) / l.r;
-          if (q <= 0) continue;
-          const w = q * q * (3 - 2 * q);
+          const far = dx * dx + dy * dy;
+          const w = 1 / (1 + (far / melt) * (far / melt));
           red += colours[n][0] * w;
           green += colours[n][1] * w;
           blue += colours[n][2] * w;
           sum += w;
-          dark *= 1 - w;
+          const q = 1 - Math.sqrt(far) / l.r;
+          if (q > 0) dark *= 1 - q * q * (3 - 2 * q);
         }
-        const base = (1 - dark) * LIGHT_TOP * fade;
-        const open = base + e * (1 - base);
+        const base = (FLOOR + (1 - FLOOR) * (1 - dark)) * LIGHT_TOP * fade;
+        const open = (base + e * (1 - base)) * calm[i];
         if (open < 0.05) continue;
-        // a touch of the glow's own green to blue, which takes over where no light reaches
-        const own = 0.12;
-        const all = sum + own;
         const o = i * 4;
-        px4[o] = (red + (cool[0] + (hot[0] - cool[0]) * e) * own) / all;
-        px4[o + 1] = (green + (cool[1] + (hot[1] - cool[1]) * e) * own) / all;
-        px4[o + 2] = (blue + (cool[2] + (hot[2] - cool[2]) * e) * own) / all;
+        px4[o] = red / sum;
+        px4[o + 1] = green / sum;
+        px4[o + 2] = blue / sum;
         px4[o + 3] = 255;
         ctx.globalAlpha = 0.15 + open * 0.77;
         ctx.drawImage(atlas, Math.min(DOTS - 1, Math.floor(open * DOTS)) * sw, 0, sw, sh, x * sw, y * sh, sw, sh);
@@ -400,6 +421,7 @@ export function CharField() {
       if (ac.signal.aborted) return;
       buildAtlas();
       placeAnchor(); // the name's width changes once its font loads
+      settle();
       if (reduce) step();
     });
     if (reduce) step();
