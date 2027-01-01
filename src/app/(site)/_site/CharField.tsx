@@ -13,21 +13,21 @@ const GLOW_R = { wide: [140, 300], narrow: [80, 150] } as const; // radius range
 const GLOW_MS = [7000, 11000]; // lifetime of one glow
 const GLOW_SPEED = [6, 18]; // drift, CSS px per second
 const DOTS = 20; // halftone steps: a lit cell's dot grows (and brightens) with its energy
-// the gradient behind the squares: a few wide, dim lights, one per --grad colour, drifting on slow loops.
-// It is a backdrop: much dimmer than the </> mark, and it clears the space around it.
+// the gradient behind the squares: a few wide lights, one per --grad colour, drifting on slow loops.
+// It is a backdrop: strong at each light's heart, dark in between, and clear of the </> mark.
 const LIGHTS = [[0.2, 0.16], [0.98, 0.3], [0.52, 1]]; // where each one lives, as shares of the hero: around the mark, not behind it
 const ROAM = [0.14, 0.18]; // how far it wanders from there, across and up and down
 const LIGHT_R = [0.34, 0.46]; // radius range, as a share of the hero's longer side
-const LIGHT_MS = [70000, 120000]; // one loop, across and up and down
-const LIGHT_TOP = 0.66; // how far the lights alone open a square, 0..1; the pointer opens it further
-const QUIET = { wide: [0.66, 0.46, 0.34, 0.44], narrow: [0.5, 0.32, 0.62, 0.3] } as const; // the mark's clearing: centre x, y and reach, as shares of the hero
+const LIGHT_MS = [40000, 70000]; // one loop, across and up and down
+const LIGHT_TOP = 0.92; // how far the lights alone open a square, 0..1; the pointer opens it further
+const QUIET = { wide: [0.66, 0.46, 0.34, 0.44], narrow: [0.5, 0.33, 0.5, 0.18] } as const; // the mark's clearing: centre x, y and reach, as shares of the hero
 const LIGHT_IN_MS = 2400; // they fade in on arrival
 
 /**
  * The hero background: a faint grid of dots. Lit dots grow into halftone squares (bigger and
  * brighter with more energy); the pointer's trail fades in about half a second.
  *
- * Colour: the squares are windows onto a gradient. Three wide, dim lights drift slowly behind the grid,
+ * Colour: the squares are windows onto a gradient. Three wide lights drift slowly behind the grid,
  * blending where they meet, and show only through the squares: each square opens wider where the
  * light is stronger. They thin out around the </> mark, which stays the brightest thing in the hero.
  * Where no light reaches, glows are green at the centre cooling to blue.
@@ -211,13 +211,13 @@ export function CharField() {
         vy: Math.sin(a) * v,
         t0: now,
         life: GLOW_MS[0] + Math.random() * (GLOW_MS[1] - GLOW_MS[0]),
-        peak: 0.22 + Math.random() * 0.12,
+        peak: 0.4 + Math.random() * 0.2,
       });
     };
 
     /** The steady glow by the name and the drifting glows. */
     const ambient = (now: number) => {
-      if (anchor) light(anchor.x, anchor.y, cols * CW < NARROW ? ANCHOR_R.narrow : ANCHOR_R.wide, reduce ? 0.3 : 0.28 + 0.05 * Math.sin(now / 1600));
+      if (anchor) light(anchor.x, anchor.y, cols * CW < NARROW ? ANCHOR_R.narrow : ANCHOR_R.wide, reduce ? 0.45 : 0.42 + 0.06 * Math.sin(now / 1600));
       if (reduce) return;
       const dt = lastAmbient ? Math.min(100, now - lastAmbient) : 0;
       lastAmbient = now;
@@ -297,7 +297,7 @@ export function CharField() {
         px4[o + 1] = (green + (cool[1] + (hot[1] - cool[1]) * e) * own) / all;
         px4[o + 2] = (blue + (cool[2] + (hot[2] - cool[2]) * e) * own) / all;
         px4[o + 3] = 255;
-        ctx.globalAlpha = 0.1 + open * 0.72;
+        ctx.globalAlpha = 0.12 + open * 0.83;
         ctx.drawImage(atlas, Math.min(DOTS - 1, Math.floor(open * DOTS)) * sw, 0, sw, sh, x * sw, y * sh, sw, sh);
       }
       // 2. the gradient, poured over the whole grid but kept only where there is a square
