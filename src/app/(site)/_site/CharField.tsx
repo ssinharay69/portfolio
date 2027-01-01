@@ -10,7 +10,7 @@ const ANCHOR_R = { wide: 170, narrow: 95 } as const; // the steady glow above-ri
 const DOTS = 20; // halftone steps: a lit cell's dot grows (and brightens) with its energy
 // the gradient behind the squares: soft spots of colour that swell up in random places, drift a little and fade out
 const SPOTS = { wide: 7, narrow: 6 } as const; // how many at once
-const SPOT_R = [0.17, 0.26]; // radius range, as a share of the hero's longer side
+const SPOT_R = [0.1, 0.28]; // smallest and largest radius (each spot picks at random), as a share of the hero's longer side
 const SPOT_MS = 13000; // a spot's turn; the spots take theirs evenly staggered, so the hero is never empty
 const SPOT_LIFE = [0.8, 1]; // how much of its turn a spot is lit
 const SPOT_SPEED = [0.015, 0.024]; // drift per second, as a share of the hero's longer side
