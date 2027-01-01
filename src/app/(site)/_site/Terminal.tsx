@@ -74,7 +74,7 @@ export function Terminal({ email, socials, commands, skills, hasResume }: Props)
       const a = document.createElement('a');
       a.textContent = text;
       a.href = href;
-      if (href.startsWith('http')) {
+      if (href.startsWith('http') || href === '/resume.pdf') {
         a.target = '_blank';
         a.rel = 'noreferrer';
       }
@@ -523,7 +523,7 @@ export function Terminal({ email, socials, commands, skills, hasResume }: Props)
         {socials.map((s) => (
           <div className="ref" key={s.url}>
             <span>{s.label.toLowerCase()}</span>
-            <a href={s.url}>{bareUrl(s.url)}</a>
+            <a href={s.url} target="_blank" rel="noreferrer">{bareUrl(s.url)}</a>
           </div>
         ))}
       </div>

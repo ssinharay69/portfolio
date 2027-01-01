@@ -97,7 +97,7 @@ export function History({ jobs, hasResume }: { jobs: Job[]; hasResume: boolean }
         ))}
         {hasResume ? (
           <p className="resume">
-            <Typed text="get the full version:" /> <a href="/resume.pdf">resume.pdf</a>
+            <Typed text="get the full version:" /> <a href="/resume.pdf" target="_blank" rel="noreferrer">resume.pdf</a>
           </p>
         ) : null}
       </div>

@@ -56,7 +56,7 @@ export function SignOff({ settings }: { settings: SiteSettings }) {
               {l.label}
             </a>
           ))}
-          {settings.hasResume ? <a href="/resume.pdf">Resume</a> : null}
+          {settings.hasResume ? <a href="/resume.pdf" target="_blank" rel="noreferrer">Resume</a> : null}
         </span>
         {settings.timeZone ? <LocalTime city={city} timeZone={settings.timeZone} /> : null}
       </div>
