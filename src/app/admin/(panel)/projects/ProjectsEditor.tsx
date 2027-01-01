@@ -9,7 +9,7 @@ const FEATURED = 4; // the homepage shows exactly this many
 const blank = (archived: boolean): ProjectDraft => ({
   name: '',
   kind: 'side',
-  status: 'done',
+  status: '',
   stack: '',
   description: '',
   tech: '',
@@ -80,7 +80,7 @@ export function ProjectsEditor({ initial }: { initial: ProjectsDraft }) {
         sub={(x) => x.description || 'No description yet'}
         tags={(x) => (
           <>
-            <span className="tag">{x.status}</span>
+            {x.status ? <span className="tag">{x.status}</span> : null}
             <span className="tag b">{x.kind}</span>
             {x.featured && !x.archived ? <span className="tag g">Featured</span> : null}
             {x.private ? <span className="tag">Private</span> : null}
@@ -118,7 +118,7 @@ export function ProjectsEditor({ initial }: { initial: ProjectsDraft }) {
               <Field label="Kind" options={PROJECT_KINDS} value={p.kind} onChange={(kind) => set({ kind: kind as ProjectDraft['kind'] })} />
               <Field
                 label="Status"
-                options={PROJECT_STATUSES}
+                options={['', ...PROJECT_STATUSES]}
                 value={p.status}
                 onChange={(status) => set({ status: status as ProjectDraft['status'] })}
                 hint="Small text above the name, on the projects page only."

@@ -29,8 +29,8 @@ describe('messageInputSchema (contact terminal)', () => {
 describe('projectSchema (admin → Projects)', () => {
   const project = { name: 'devfolio', kind: 'side', stack: '', description: '', tech: '', liveUrl: '', codeUrl: '', private: false, featured: false, archived: false };
 
-  it('takes a known status and nothing else', () => {
-    for (const status of ['starting', 'in progress', 'done']) expect(projectSchema.safeParse({ ...project, status }).success).toBe(true);
+  it('takes a known status or none, and nothing else', () => {
+    for (const status of ['', 'starting', 'in progress', 'done']) expect(projectSchema.safeParse({ ...project, status }).success).toBe(true);
     expect(errors(projectSchema.safeParse({ ...project, status: 'paused' }))).toHaveProperty('status');
   });
 });

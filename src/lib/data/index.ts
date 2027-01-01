@@ -126,7 +126,7 @@ export async function getProjects({ featured, includeArchived = false }: { featu
     id: String(p._id),
     name: p.name,
     kind: p.kind as ProjectKind,
-    status: (p.status ?? 'done') as ProjectStatus,
+    status: (p.status ?? null) as ProjectStatus | null,
     stack: p.stack ?? '',
     description: p.description ?? '',
     tech: p.tech ?? [],

@@ -49,7 +49,7 @@ export function Field({
         <select {...props} onChange={(e) => onChange(e.target.value)}>
           {options.map((o) => (
             <option key={o} value={o}>
-              {o}
+              {o || 'none'}
             </option>
           ))}
         </select>

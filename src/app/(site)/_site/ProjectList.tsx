@@ -101,9 +101,10 @@ export function ProjectList({ projects, withFilters = false, wide = false, withS
           const isOpen = !ready || !!open[p.id];
           const link = p.liveUrl ?? p.codeUrl;
           const say = (el: Element | null) => setHint(`${p.name}/  ${(el as HTMLElement | null)?.dataset.hint ?? rowHint(p)}`);
+          const status = withStatus ? p.status : null;
           return (
             <div
-              className={withStatus ? 'proj has-st' : 'proj'}
+              className={status ? 'proj has-st' : 'proj'}
               key={p.id}
               onPointerEnter={(e) => e.pointerType === 'mouse' && decodeName(e.currentTarget)}
               onPointerOver={(e) => say((e.target as Element).closest('[data-hint]'))}
@@ -118,7 +119,7 @@ export function ProjectList({ projects, withFilters = false, wide = false, withS
               <span className="stack-c">
                 <Typed text={p.stack} />
               </span>
-              {withStatus ? <span className={`st ${p.status.replace(' ', '-')}`}>{p.status}</span> : null}
+              {status ? <span className={`st ${status.replace(' ', '-')}`}>{status}</span> : null}
               {link ? (
                 <a className="pname" href={link} target="_blank" rel="noreferrer" data-hint={rowHint(p)}>
                   <Typed text={`${p.name}/`} />

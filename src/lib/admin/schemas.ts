@@ -11,7 +11,7 @@ import { z } from 'zod';
 
 export const COMMIT_PREFIXES = ['feat', 'perf', 'fix', 'refactor', 'init', 'docs'] as const;
 export const PROJECT_KINDS = ['work', 'side', 'college'] as const;
-/** Where a project stands; `done` unless the admin says otherwise. */
+/** Where a project stands. Optional: none by default, and then the site shows nothing. */
 export const PROJECT_STATUSES = ['starting', 'in progress', 'done'] as const;
 /** Their behaviour lives in code; the admin can only change their help text and button. */
 export const BUILT_IN_COMMANDS = [
@@ -217,7 +217,7 @@ export const projectSchema = z.object({
     )
     .max(40, 'Name: 40 characters at most'),
   kind: z.enum(PROJECT_KINDS),
-  status: z.enum(PROJECT_STATUSES),
+  status: z.enum(['', ...PROJECT_STATUSES]), // '' = none
   stack: text('Short stack', 40),
   description: text('Description', 600),
   tech: text('Full tech stack', 300),
