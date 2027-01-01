@@ -62,6 +62,9 @@ html:has(.df)::-webkit-scrollbar-thumb:hover, .df ::-webkit-scrollbar-thumb:hove
   --caret-blend: difference;
   --glow-hot: #34d399;   /* dot field + ASCII mark, centre */
   --glow-cool: #4cc4e4;  /* … edges */
+  /* the gradient that shows through the hero's squares */
+  /* --emerald, --blue, --amber and --blue-lt, one level softer */
+  --grad-1: #299873; --grad-2: #238aa4; --grad-3: #47b58d; --grad-4: #5bb2c9; --grad-5: #299873; --grad-6: #238aa4;
   --mono: var(--font-site), ui-monospace, monospace;
   position: relative; min-height: 100vh;
   color: var(--bone); font: 300 15px/1.7 var(--mono); font-variation-settings: 'wdth' 87.5;
@@ -95,6 +98,7 @@ html[data-theme="light"] .df {
   --caret-blend: multiply;
   --glow-hot: #047857;
   --glow-cool: #0e7490;
+  --grad-1: #1c916d; --grad-2: #24768d; --grad-3: #17745a; --grad-4: #1f6d82; --grad-5: #1c916d; --grad-6: #24768d;
 }
 .df *, .df *::before, .df *::after { box-sizing: border-box; }
 .df a { color: var(--amber); text-decoration: none; }
@@ -142,10 +146,12 @@ html[data-theme="light"] .df {
 .stage .over { position: absolute; z-index: 2; left: 24px; bottom: 56px; right: 24px; display: flex; justify-content: space-between; align-items: end; gap: 24px; pointer-events: none; }
 .name { color: var(--bone); font-weight: 800; font-variation-settings: 'wdth' 112.5; font-size: clamp(30px, 5.6vw, 76px); line-height: 1; letter-spacing: -0.02em; margin: 0; text-transform: lowercase; }
 .hint { color: var(--dim); font-size: 12px; text-align: right; margin: 0; }
+.stage .hint { position: relative; }
+.stage .hint::before { content: ''; position: absolute; inset: -6px -10px; z-index: -1; background: var(--page); filter: blur(8px); } /* the same haze as the name's */
 .who { pointer-events: auto; min-width: 0; }
 /* a soft page-coloured haze behind the hero text, so glows and dots fade out before they reach it (like the backing behind the </> mark) */
 .who { position: relative; }
-.who::before { content: ''; position: absolute; inset: -6px -14px -2px -10px; z-index: -1; pointer-events: none; background: var(--page); border-radius: 24px; filter: blur(var(--haze, 22px)); }
+.who::before { content: ''; position: absolute; inset: -22% -14%; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, var(--page) 55%, transparent); opacity: .6; }
 .syn { color: var(--bone); }
 .syn b { color: var(--amber); font-weight: 600; }
 .hero-syn { margin: 20px 0 6px; font-size: clamp(13px, 1.3vw, 16px); line-height: 2; }
