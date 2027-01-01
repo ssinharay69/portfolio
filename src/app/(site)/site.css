@@ -223,6 +223,7 @@ html[data-theme="light"] .df {
 .proj.has-st > :not(.st, .pdesc) { grid-row: 2; }
 .proj .st { grid-column: 3; grid-row: 1; font-size: 11px; line-height: 1.4; color: var(--dim); }
 .proj .st.in-progress { color: var(--blue-lt); }
+.proj .st.done { color: var(--amber); }
 .ls-head { color: var(--dim); padding-bottom: 6px; border-bottom: 1px solid var(--line); }
 .ls-head > * { font-size: 12px; } /* not on the row itself: its columns are in ch and must match the project rows */
 .proj { padding: 10px 6px; margin: 0 -6px; border-bottom: 1px solid var(--row); }
