@@ -63,7 +63,7 @@ html:has(.df)::-webkit-scrollbar-thumb:hover, .df ::-webkit-scrollbar-thumb:hove
   --glow-hot: #34d399;   /* dot field + ASCII mark, centre */
   --glow-cool: #4cc4e4;  /* … edges */
   /* the gradient that shows through the hero's squares */
-  --grad-1: #10b981; --grad-2: #14b8a6; --grad-3: #22c55e; --grad-4: #05a3ca; --grad-5: #0d828c; --grad-6: #64e0ff;
+  --grad-1: #3d8f86; --grad-2: #3a7d96; --grad-3: #4c9478; /* muted teal, steel blue, sage */
   --mono: var(--font-site), ui-monospace, monospace;
   position: relative; min-height: 100vh;
   color: var(--bone); font: 300 15px/1.7 var(--mono); font-variation-settings: 'wdth' 87.5;
@@ -97,7 +97,7 @@ html[data-theme="light"] .df {
   --caret-blend: multiply;
   --glow-hot: #047857;
   --glow-cool: #0e7490;
-  --grad-1: #047857; --grad-2: #0f766e; --grad-3: #15803d; --grad-4: #0e7490; --grad-5: #06585e; --grad-6: #0284c7;
+  --grad-1: #2f8479; --grad-2: #387a96; --grad-3: #4d8a70;
 }
 .df *, .df *::before, .df *::after { box-sizing: border-box; }
 .df a { color: var(--amber); text-decoration: none; }
