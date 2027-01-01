@@ -45,10 +45,12 @@ export type SkillGroup = { id: string; group: string; items: string[] };
 export type Degree = { id: string; institution: string; startYear: number; endYear: number | null; degree: string; note: string };
 
 export type ProjectKind = 'work' | 'side' | 'college';
+export type ProjectStatus = 'starting' | 'in progress' | 'done';
 export type ProjectItem = {
   id: string;
   name: string;
   kind: ProjectKind;
+  status: ProjectStatus | null;
   stack: string;
   description: string;
   tech: string[];

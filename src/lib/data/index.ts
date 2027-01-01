@@ -4,7 +4,7 @@ import { connectDB } from '@/lib/db/connect';
 import { Settings, Result, Experience, Education, Skill, Project, Command, jobHistory } from '@/lib/db/models';
 import { formatPlace } from '@/lib/admin/schemas';
 import { sortJobs } from '@/lib/jobOrder';
-import type { SiteSettings, ResultItem, Job, Degree, SkillGroup, ProjectItem, ProjectKind, TerminalCommand } from './types';
+import type { SiteSettings, ResultItem, Job, Degree, SkillGroup, ProjectItem, ProjectKind, ProjectStatus, TerminalCommand } from './types';
 
 export type * from './types';
 
@@ -126,6 +126,7 @@ export async function getProjects({ featured, includeArchived = false }: { featu
     id: String(p._id),
     name: p.name,
     kind: p.kind as ProjectKind,
+    status: (p.status ?? null) as ProjectStatus | null,
     stack: p.stack ?? '',
     description: p.description ?? '',
     tech: p.tech ?? [],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { commandsSchema, jobSchema, profileSchema } from '@/lib/admin/schemas';
+import { commandsSchema, jobSchema, profileSchema, projectSchema } from '@/lib/admin/schemas';
 import { messageInputSchema } from '@/lib/messages/schema';
 
 const errors = (r: { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } }) =>
@@ -23,6 +23,15 @@ describe('messageInputSchema (contact terminal)', () => {
     expect(messageInputSchema.parse(ok).subject).toBe('');
     expect(messageInputSchema.parse({ ...ok, subject: ' Role at\nAcme \r\n ' }).subject).toBe('Role at Acme');
     expect(errors(messageInputSchema.safeParse({ ...ok, subject: 'x'.repeat(101) }))).toHaveProperty('subject');
+  });
+});
+
+describe('projectSchema (admin → Projects)', () => {
+  const project = { name: 'devfolio', kind: 'side', stack: '', description: '', tech: '', liveUrl: '', codeUrl: '', private: false, featured: false, archived: false };
+
+  it('takes a known status or none, and nothing else', () => {
+    for (const status of ['', 'starting', 'in progress', 'done']) expect(projectSchema.safeParse({ ...project, status }).success).toBe(true);
+    expect(errors(projectSchema.safeParse({ ...project, status: 'paused' }))).toHaveProperty('status');
   });
 });
 

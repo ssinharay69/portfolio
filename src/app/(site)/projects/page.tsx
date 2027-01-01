@@ -31,7 +31,7 @@ export default async function ProjectsPage() {
           <h1 className="page-title">
             <Typed text="projects" />
           </h1>
-          <ProjectList projects={projects} withFilters wide />
+          <ProjectList projects={projects} withFilters wide withStatus />
         </div>
       </main>
       <StatusBar settings={settings} />
