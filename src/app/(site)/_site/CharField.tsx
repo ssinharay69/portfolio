@@ -10,10 +10,10 @@ const ANCHOR_R = { wide: 170, narrow: 95 } as const; // the steady glow above-ri
 const DOTS = 20; // halftone steps: a lit cell's dot grows (and brightens) with its energy
 // the gradient behind the squares: soft spots of colour that swell up in random places, drift a little and fade out
 const SPOTS = { wide: 7, narrow: 6 } as const; // how many at once
-const SPOT_R = [0.22, 0.34]; // radius range, as a share of the hero's longer side
+const SPOT_R = [0.13, 0.2]; // radius range, as a share of the hero's longer side
 const SPOT_MS = 13000; // a spot's turn; the spots take theirs evenly staggered, so the hero is never empty
 const SPOT_LIFE = [0.8, 1]; // how much of its turn a spot is lit
-const SPOT_SPEED = [6, 18]; // drift, CSS px per second
+const SPOT_SPEED = [0.04, 0.065]; // drift per second, as a share of the hero's longer side
 const LIGHT_TOP = 0.95; // how far a spot opens its squares, 0..1; the pointer opens them further
 const CALM = 1.9; // the squares shrink towards the hero text inside an oval this many times its size
 const CALM_MIN = 0.3; // … down to this share of their size behind it
@@ -193,8 +193,9 @@ export function CharField() {
         const room = Math.min(9, ...spots.map((o) => Math.hypot((o.x - tx) * W, (o.y - ty) * H) / Math.max(W, H)));
         if (room > best) [x, y, best] = [tx, ty, room];
       }
-      const a = Math.random() * Math.PI * 2;
-      const v = between(SPOT_SPEED) / 1000;
+      // Head roughly for the middle, so a spot crosses the hero instead of drifting out of it.
+      const a = Math.atan2((0.5 - y) * H, (0.5 - x) * W) + (Math.random() - 0.5) * 2;
+      const v = (between(SPOT_SPEED) * Math.max(W, H)) / 1000;
       const life = between(SPOT_LIFE) * SPOT_MS;
       hue = (hue + 1) % 6;
       return { x, y, vx: (Math.cos(a) * v) / W, vy: (Math.sin(a) * v) / H, r: between(SPOT_R), t0, life, now: 0, hue };
