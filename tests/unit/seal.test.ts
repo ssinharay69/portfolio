@@ -16,7 +16,9 @@ describe('seal / unseal (Spotify token encryption)', () => {
   it('returns null when tampered with or sealed under another secret', () => {
     const sealed = seal('x');
     const [iv, tag, body] = sealed.split('.');
-    expect(unseal(`${iv}.${tag}.${body.slice(0, -2)}AA`)).toBeNull();
+    const bytes = Buffer.from(body, 'base64url');
+    bytes[0] ^= 1; // flip a bit: always a real change, whatever the random ciphertext is
+    expect(unseal(`${iv}.${tag}.${bytes.toString('base64url')}`)).toBeNull();
     process.env.AUTH_SECRET = 'a-different-secret';
     expect(unseal(sealed)).toBeNull();
   });
