@@ -7,12 +7,11 @@ const CELL = { wide: [16, 22], narrow: [11, 15] } as const;
 const NARROW = 640; // px, same breakpoint as site.css
 const RADIUS = 200; // how far the pointer reaches, CSS px
 const ANCHOR_R = { wide: 170, narrow: 95 } as const; // the steady glow above-right of the name
-// the drifting glows: several at once, mixed sizes, grainy edges
+// the drifting glows: several at once, mixed sizes, soft edges
 const GLOWS = { wide: [3, 5], narrow: [2, 3] } as const; // how many at once
-const GLOW_R = { wide: [70, 320], narrow: [45, 150] } as const; // radius range, CSS px
-const GLOW_MS = [4000, 7500]; // lifetime of one glow
+const GLOW_R = { wide: [120, 340], narrow: [70, 160] } as const; // radius range, CSS px
+const GLOW_MS = [6000, 10000]; // lifetime of one glow
 const GLOW_SPEED = [6, 18]; // drift, CSS px per second
-const GRAIN_MS = 380; // how often the grain pattern at the edges reshuffles
 const DOTS = 8; // halftone steps: a lit cell's dot grows (and brightens) with its energy
 // the gradient behind the squares: big soft lights, one per --grad colour, drifting on slow loops
 const LIGHTS = 6;
@@ -32,7 +31,7 @@ const LIGHT_IN_MS = 1400; // they fade in on arrival
  *
  * Colour: the squares are windows onto a gradient. Six big soft lights with uneven outlines drift slowly behind the grid,
  * blending where they meet, and show only through the squares: each square opens wider where the
- * light is stronger. Where no light reaches, glows are green at the centre cooling to blue.
+ * light is stronger. The small glows have no colour of their own: they open squares onto the same gradient, never brighter than it.
  * The squares shrink gradually towards the hero text so it stays readable.
  *
  * Cheap by design:
@@ -45,9 +44,7 @@ const LIGHT_IN_MS = 1400; // they fade in on arrival
  * - a steady glow centred on the end of the name, breathing slowly (smaller on phones);
  * - a few glows of mixed sizes drift around the hero on their own, swelling in and fading out,
  *   drawn as halftone: the dots themselves grow towards a glow's centre.
- *   Dense at the centre, breaking into grain at the edges (each edge dot lights only by chance,
- *   and the pattern reshuffles slowly, so the edges shimmer). Phones get fewer, smaller glows
- *   that keep clear of the name.
+ *   As soft, uneven and coloured as the gradient itself. Phones get fewer, smaller ones, clear of the name.
  *
  * Reduced motion: no trail and no drifting glows; the gradient and the steady glow are drawn once, still.
  * Touch: no interaction (a tapped trail would linger); the glows still play. Off screen or tab hidden: nothing runs.
@@ -80,8 +77,6 @@ export function CharField() {
     const paintCtx = paint.getContext('2d')!;
     let pixels = new ImageData(1, 1);
     let colours: number[][] = [];
-    let hot: number[] = [];
-    let cool: number[] = [];
     const between = ([a, b]: readonly number[]) => a + Math.random() * (b - a);
     const lights = Array.from({ length: LIGHTS }, () => ({
       a: Math.random() * Math.PI * 2, // where on its loop it starts: different on every visit
@@ -101,7 +96,7 @@ export function CharField() {
     let last = 0;
     let visible = true;
     let anchor: { x: number; y: number } | null = null;
-    type Glow = { x: number; y: number; vx: number; vy: number; r: number; t0: number; life: number; peak: number };
+    type Glow = { x: number; y: number; vx: number; vy: number; r: number; t0: number; life: number; peak: number; now: number };
     let glows: Glow[] = [];
     let nextGlow = 0;
     let lastAmbient = 0;
@@ -118,10 +113,8 @@ export function CharField() {
       }
     };
 
-    /** The theme's colours: the lights, and the glows' green centre and blue edge. */
+    /** The theme's colours for the lights. */
     const readColours = () => {
-      hot = cssRgb(stage, '--glow-hot', [52, 211, 153]);
-      cool = cssRgb(stage, '--glow-cool', [76, 196, 228]);
       colours = lights.map((_, n) => cssRgb(stage, `--grad-${n + 1}`, n % 2 ? [76, 196, 228] : [16, 185, 129]));
     };
 
@@ -200,35 +193,12 @@ export function CharField() {
       }
     };
 
-    /** A cheap, stable 0..1 hash: the same cell and grain slot always give the same value. */
+    /** A cheap, stable 0..1 hash: the same cell always gives the same value. */
     const hash = (i: number, slot: number) => {
       let h = Math.imul(i ^ Math.imul(slot, 0x9e3779b1), 0x85ebca6b);
       h ^= h >>> 13;
       h = Math.imul(h, 0xc2b2ae35);
       return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-    };
-
-    /** Like `light`, but grainy: towards the edge, fewer dots light, picked by a slowly reshuffled hash. */
-    const grain = (cx: number, cy: number, radius: number, peak: number, slot: number) => {
-      const x0 = Math.max(0, Math.floor((cx - radius) / CW));
-      const x1 = Math.min(cols - 1, Math.floor((cx + radius) / CW));
-      const y0 = Math.max(0, Math.floor((cy - radius) / CH));
-      const y1 = Math.min(rows - 1, Math.floor((cy + radius) / CH));
-      for (let y = y0; y <= y1; y++) {
-        for (let x = x0; x <= x1; x++) {
-          const d = Math.hypot(x * CW + CW / 2 - cx, y * CH + CH / 2 - cy);
-          if (d >= radius) continue;
-          const f = 1 - d / radius; // 1 at the centre, 0 at the edge
-          const i = y * cols + x;
-          if (hash(i, slot) > Math.min(1, f * 1.5)) continue; // solid core, scattered specks at the rim
-          const e = Math.max(0.12, peak * Math.pow(f, 0.85));
-          if (e > energy[i]) energy[i] = e;
-          if (!isActive[i]) {
-            isActive[i] = 1;
-            active.push(i);
-          }
-        }
-      }
     };
 
     /** Where a phone glow must not sit: the name, padded. */
@@ -262,13 +232,14 @@ export function CharField() {
         vy: Math.sin(a) * v,
         t0: now,
         life: GLOW_MS[0] + Math.random() * (GLOW_MS[1] - GLOW_MS[0]),
-        peak: 0.7 + Math.random() * 0.3,
+        peak: 0.55 + Math.random() * 0.25,
+        now: 0,
       });
     };
 
     /** The steady glow by the name and the drifting glows. */
     const ambient = (now: number) => {
-      if (anchor) light(anchor.x, anchor.y, cols * CW < NARROW ? ANCHOR_R.narrow : ANCHOR_R.wide, reduce ? 0.8 : 0.72 + 0.14 * Math.sin(now / 700));
+      if (anchor) light(anchor.x, anchor.y, cols * CW < NARROW ? ANCHOR_R.narrow : ANCHOR_R.wide, reduce ? 0.45 : 0.42 + 0.06 * Math.sin(now / 700));
       if (reduce) return;
       const dt = lastAmbient ? Math.min(100, now - lastAmbient) : 0;
       lastAmbient = now;
@@ -277,7 +248,6 @@ export function CharField() {
         spawn(now);
         nextGlow = now + 900 + Math.random() * 1600;
       }
-      const slot = Math.floor(now / GRAIN_MS);
       glows = glows.filter((g) => {
         const p = (now - g.t0) / g.life;
         if (p >= 1) return false;
@@ -285,7 +255,7 @@ export function CharField() {
         g.y += g.vy * dt;
         // swell in, hold, fade out
         const env = p < 0.25 ? Math.sin((p / 0.25) * (Math.PI / 2)) : p > 0.7 ? Math.cos(((p - 0.7) / 0.3) * (Math.PI / 2)) : 1;
-        grain(g.x, g.y, g.r * (0.75 + 0.25 * env), g.peak * env, slot);
+        g.now = g.peak * env * env * (3 - 2 * env);
         return true;
       });
     };
@@ -335,33 +305,37 @@ export function CharField() {
           const l = at[n];
           const dx = bx - l.x;
           const dy = by - l.y;
-          if (Math.abs(dx) >= l.r || Math.abs(dy) >= l.r) continue;
-          const q = 1 - Math.sqrt(dx * dx + dy * dy) / l.r;
-          if (q <= 0) continue;
-          const w = q * q * (3 - 2 * q);
+          const far = (dx * dx + dy * dy) / (l.r * l.r);
+          const q = Math.max(0, 1 - Math.sqrt(far));
+          const c = q * q * (3 - 2 * q);
+          const w = c + 0.03 / (1 + far * far); // a trace of every colour everywhere, so spots in the dark have the nearest light's shade
           red += colours[n][0] * w;
           green += colours[n][1] * w;
           blue += colours[n][2] * w;
           sum += w;
-          dark *= 1 - w;
+          dark *= 1 - c;
         }
         // towards the edge fewer squares light, scattered like the small glows' rims but steady: no flicker
+        // the small glows are measured the same way, so they are as soft and uneven as the gradient
+        for (const g of glows) {
+          const dx = bx - g.x;
+          const dy = by - g.y;
+          const q = 1 - Math.sqrt(dx * dx + dy * dy) / g.r;
+          if (q > 0) dark *= 1 - g.now * q * q * (3 - 2 * q);
+        }
         const cover = 1 - dark;
         const keep = Math.max(0, Math.min(1, (cover * 2.4 + 0.2 - hash(i, 0)) / 0.3));
         const base = cover * (0.35 + 0.65 * keep) * LIGHT_TOP * fade;
-        const open = (base + e * (1 - base)) * calm[i];
+        const open = Math.max(base, e) * calm[i]; // a spot never piles on top of the gradient
         opened[i] = open;
         if (open < 0.05) {
           px4[i * 4 + 3] = 0;
           continue;
         }
-        // a touch of the glow's own green to blue, which takes over where no light reaches
-        const own = 0.12;
-        const all = sum + own;
         const o = i * 4;
-        px4[o] = (red + (cool[0] + (hot[0] - cool[0]) * e) * own) / all;
-        px4[o + 1] = (green + (cool[1] + (hot[1] - cool[1]) * e) * own) / all;
-        px4[o + 2] = (blue + (cool[2] + (hot[2] - cool[2]) * e) * own) / all;
+        px4[o] = red / sum;
+        px4[o + 1] = green / sum;
+        px4[o + 2] = blue / sum;
         px4[o + 3] = 255;
         ctx.globalAlpha = 0.15 + open * 0.77;
         ctx.drawImage(atlas, Math.min(DOTS - 1, Math.floor(open * DOTS)) * sw, 0, sw, sh, x * sw, y * sh, sw, sh);
