@@ -7,20 +7,18 @@ const CELL = { wide: [16, 22], narrow: [11, 15] } as const;
 const NARROW = 640; // px, same breakpoint as site.css
 const RADIUS = 200; // how far the pointer reaches, CSS px
 const ANCHOR_R = { wide: 170, narrow: 95 } as const; // the steady glow above-right of the name
-// the drifting glows: several at once, mixed sizes, soft edges
-const GLOWS = { wide: [3, 5], narrow: [2, 3] } as const; // how many at once
-const GLOW_R = { wide: [120, 340], narrow: [70, 160] } as const; // radius range, CSS px
-const GLOW_MS = [6000, 10000]; // lifetime of one glow
-const GLOW_SPEED = [6, 18]; // drift, CSS px per second
 const DOTS = 8; // halftone steps: a lit cell's dot grows (and brightens) with its energy
-// the gradient behind the squares: big soft lights, one per --grad colour, drifting on slow loops
-const LIGHTS = 6;
-const LIGHT_R = [0.24, 0.36]; // radius range, as a share of the hero's longer side
-const LIGHT_MS = [33000, 78000]; // one loop, across and up and down
-const LIGHT_TOP = 0.68; // how far the lights alone open a square, 0..1; glows and the pointer open it further
+// the gradient behind the squares: soft spots of colour that swell up in random places, drift a little and fade out
+const SPOTS = { wide: 8, narrow: 6 } as const; // how many at once
+const SPOT_R = [0.19, 0.38]; // radius range, as a share of the hero's longer side
+const SPOT_MS = 13000; // a spot's turn; the spots take theirs evenly staggered, so the hero is never empty
+const SPOT_LIFE = [0.8, 1]; // how much of its turn a spot is lit
+const SPOT_SPEED = [6, 18]; // drift, CSS px per second
+const GRAIN_MS = 2600; // how slowly the uneven squares in a spot change
+const DEPTH = 0.62; // how uneven the squares inside a spot are: 0 = all alike, 1 = some vanish
+const LIGHT_TOP = 0.92; // how far a spot opens its squares, 0..1; the pointer opens them further
 const CALM = 1.9; // the squares shrink towards the hero text inside an oval this many times its size
 const CALM_MIN = 0.3; // … down to this share of their size behind it
-const WARP = [0.1, 0.035]; // how far the lights' outlines bend, big waves and small ones, as a share of the longer side
 const HALO = 0.34; // the glow around the squares: its strength where a square is fully open
 const MARK = { wide: [0.65, 0.49, 0.27, 0.31], narrow: [0.5, 0.36, 0.47, 0.15] } as const; // where the </> mark turns: centre x, y and reach, as shares of the hero. No glow there, so its solid backing leaves no cut-out
 const LIGHT_IN_MS = 1400; // they fade in on arrival
@@ -29,9 +27,11 @@ const LIGHT_IN_MS = 1400; // they fade in on arrival
  * The hero background: a faint grid of dots. Lit dots grow into halftone squares (bigger and
  * brighter with more energy); the pointer's trail fades in about half a second.
  *
- * Colour: the squares are windows onto a gradient. Six big soft lights with uneven outlines drift slowly behind the grid,
- * blending where they meet, and show only through the squares: each square opens wider where the
- * light is stronger. The small glows have no colour of their own: they open squares onto the same gradient, never brighter than it.
+ * Colour: the squares are windows onto a gradient. It comes in soft spots of the theme's greens and blues that
+ * swell up in random places, drift a little and fade out, like breathing. Each one runs from one colour at its
+ * heart to another at its rim, and they blend where they meet. Squares open wider where a spot is stronger;
+ * each has its own depth, so a spot's surface is uneven, and at the rim
+ * only some of them light.
  * The squares shrink gradually towards the hero text so it stays readable.
  *
  * Cheap by design:
@@ -42,12 +42,10 @@ const LIGHT_IN_MS = 1400; // they fade in on arrival
  *
  * Hints that it's interactive, without any pointer:
  * - a steady glow centred on the end of the name, breathing slowly (smaller on phones);
- * - a few glows of mixed sizes drift around the hero on their own, swelling in and fading out,
- *   drawn as halftone: the dots themselves grow towards a glow's centre.
- *   As soft, uneven and coloured as the gradient itself. Phones get fewer, smaller ones, clear of the name.
+ * - the gradient's spots come and go on their own. Phones get fewer.
  *
- * Reduced motion: no trail and no drifting glows; the gradient and the steady glow are drawn once, still.
- * Touch: no interaction (a tapped trail would linger); the glows still play. Off screen or tab hidden: nothing runs.
+ * Reduced motion: no trail; the spots and the steady glow are drawn once, still.
+ * Touch: no interaction (a tapped trail would linger); the spots still play. Off screen or tab hidden: nothing runs.
  * No JS: the dot grid still shows, unlit.
  */
 export function CharField() {
@@ -70,7 +68,7 @@ export function CharField() {
     let energy = new Float32Array(0);
     let active: number[] = [];
     let isActive = new Uint8Array(0);
-    let opened = new Float32Array(0); // how far each square is open in this frame
+    let opened = new Float32Array(0); // how strong the glow is at each square in this frame
     let calm = new Float32Array(0); // 1 in the open, falling to CALM_MIN behind the hero text
     const atlas = document.createElement('canvas');
     const paint = document.createElement('canvas'); // the gradient, one pixel per cell
@@ -78,14 +76,10 @@ export function CharField() {
     let pixels = new ImageData(1, 1);
     let colours: number[][] = [];
     const between = ([a, b]: readonly number[]) => a + Math.random() * (b - a);
-    const lights = Array.from({ length: LIGHTS }, () => ({
-      a: Math.random() * Math.PI * 2, // where on its loop it starts: different on every visit
-      b: Math.random() * Math.PI * 2,
-      u: (Math.PI * 2) / between(LIGHT_MS),
-      v: (Math.PI * 2) / between(LIGHT_MS),
-      r: between(LIGHT_R),
-    }));
-    let drift = 0; // the lights' own clock; it stands still while the hero is off screen
+    type Spot = { x: number; y: number; vx: number; vy: number; r: number; t0: number; life: number; now: number; hue: number };
+    const spots: Spot[] = [];
+    let hue = Math.floor(Math.random() * 6); // the next spot's colour: green and blue take turns
+    let drift = 0; // the spots' own clock; it stands still while the hero is off screen
     let lastDrift = 0;
     let px = 0;
     let py = 0;
@@ -96,10 +90,6 @@ export function CharField() {
     let last = 0;
     let visible = true;
     let anchor: { x: number; y: number } | null = null;
-    type Glow = { x: number; y: number; vx: number; vy: number; r: number; t0: number; life: number; peak: number; now: number };
-    let glows: Glow[] = [];
-    let nextGlow = 0;
-    let lastAmbient = 0;
 
     const buildAtlas = () => {
       atlas.width = DOTS * CW * dpr;
@@ -113,9 +103,9 @@ export function CharField() {
       }
     };
 
-    /** The theme's colours for the lights. */
+    /** The theme's colours for the spots. */
     const readColours = () => {
-      colours = lights.map((_, n) => cssRgb(stage, `--grad-${n + 1}`, n % 2 ? [76, 196, 228] : [16, 185, 129]));
+      colours = Array.from({ length: 6 }, (_, n) => cssRgb(stage, `--grad-${n + 1}`, n % 2 ? [76, 196, 228] : [16, 185, 129]));
     };
 
     const size = () => {
@@ -201,63 +191,45 @@ export function CharField() {
       return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
     };
 
-    /** Where a phone glow must not sit: the name, padded. */
-    const nameBox = () => {
-      const el = stage.querySelector('.name');
-      if (!el) return null;
-      const s = stage.getBoundingClientRect();
-      const b = el.getBoundingClientRect();
-      return { l: b.left - s.left - 30, t: b.top - s.top - 40, r: b.right - s.left + 30, b: b.bottom - s.top + 30 };
-    };
-
-    const spawn = (now: number) => {
-      const s = stage.getBoundingClientRect();
-      const narrow = s.width < NARROW;
-      const [r0, r1] = narrow ? GLOW_R.narrow : GLOW_R.wide;
-      // mostly small and medium, now and then a big one
-      const r = r0 + (r1 - r0) * Math.pow(Math.random(), 1.8);
-      const avoid = narrow ? nameBox() : null;
+    /** A new spot, in the emptiest of a few random places, whose turn starts at `t0`. */
+    const spawn = (t0: number): Spot => {
+      const W = cols * CW;
+      const H = rows * CH;
       let x = 0;
       let y = 0;
-      for (let tries = 0; tries < 8; tries++) {
-        x = Math.random() * s.width;
-        y = Math.random() * s.height;
-        if (!avoid || x < avoid.l - r * 0.5 || x > avoid.r + r * 0.5 || y < avoid.t - r * 0.5 || y > avoid.b + r * 0.5) break;
+      let best = -1;
+      for (let tries = 0; tries < 6; tries++) {
+        const tx = Math.random();
+        const ty = Math.random();
+        const room = Math.min(9, ...spots.map((o) => Math.hypot((o.x - tx) * W, (o.y - ty) * H) / Math.max(W, H)));
+        if (room > best) [x, y, best] = [tx, ty, room];
       }
       const a = Math.random() * Math.PI * 2;
-      const v = (GLOW_SPEED[0] + Math.random() * (GLOW_SPEED[1] - GLOW_SPEED[0])) / 1000;
-      glows.push({
-        x, y, r,
-        vx: Math.cos(a) * v,
-        vy: Math.sin(a) * v,
-        t0: now,
-        life: GLOW_MS[0] + Math.random() * (GLOW_MS[1] - GLOW_MS[0]),
-        peak: 0.55 + Math.random() * 0.25,
-        now: 0,
-      });
+      const v = between(SPOT_SPEED) / 1000;
+      const life = between(SPOT_LIFE) * SPOT_MS;
+      hue = (hue + 1) % 6;
+      return { x, y, vx: (Math.cos(a) * v) / W, vy: (Math.sin(a) * v) / H, r: between(SPOT_R), t0, life, now: 0, hue };
     };
 
-    /** The steady glow by the name and the drifting glows. */
-    const ambient = (now: number) => {
-      if (anchor) light(anchor.x, anchor.y, cols * CW < NARROW ? ANCHOR_R.narrow : ANCHOR_R.wide, reduce ? 0.45 : 0.42 + 0.06 * Math.sin(now / 700));
-      if (reduce) return;
-      const dt = lastAmbient ? Math.min(100, now - lastAmbient) : 0;
-      lastAmbient = now;
-      const [lo, hi] = cols * CW < NARROW ? GLOWS.narrow : GLOWS.wide;
-      if (glows.length < lo || (glows.length < hi && now >= nextGlow)) {
-        spawn(now);
-        nextGlow = now + 900 + Math.random() * 1600;
-      }
-      glows = glows.filter((g) => {
-        const p = (now - g.t0) / g.life;
-        if (p >= 1) return false;
+    /** Let the spots live: swell in, hold, fade out, and start again somewhere else. */
+    const breathe = (dt: number) => {
+      const count = cols * CW < NARROW ? SPOTS.narrow : SPOTS.wide;
+      while (spots.length < count) spots.push(spawn(drift - (spots.length / count) * SPOT_MS));
+      spots.length = count;
+      for (let n = 0; n < count; n++) {
+        if (drift - spots[n].t0 >= SPOT_MS) spots[n] = spawn(spots[n].t0 + SPOT_MS);
+        const g = spots[n];
+        const p = (drift - g.t0) / g.life;
         g.x += g.vx * dt;
         g.y += g.vy * dt;
-        // swell in, hold, fade out
-        const env = p < 0.25 ? Math.sin((p / 0.25) * (Math.PI / 2)) : p > 0.7 ? Math.cos(((p - 0.7) / 0.3) * (Math.PI / 2)) : 1;
-        g.now = g.peak * env * env * (3 - 2 * env);
-        return true;
-      });
+        const env = Math.max(0, Math.min(1, p / 0.35, (1 - p) / 0.4));
+        g.now = env * env * (3 - 2 * env);
+      }
+    };
+
+    /** The steady glow by the name. */
+    const ambient = (now: number) => {
+      if (anchor) light(anchor.x, anchor.y, cols * CW < NARROW ? ANCHOR_R.narrow : ANCHOR_R.wide, reduce ? 0.45 : 0.42 + 0.06 * Math.sin(now / 700));
     };
 
     const step = (now = performance.now()) => {
@@ -271,18 +243,14 @@ export function CharField() {
       const W = cols * CW;
       const H = rows * CH;
       const long = Math.max(W, H);
-      const at = lights.map((l) => ({
-        x: W * (0.5 + 0.52 * Math.sin(drift * l.u + l.a)),
-        y: H * (0.5 + 0.5 * Math.cos(drift * l.v + l.b)),
-        r: l.r * long,
-      }));
+      breathe(reduce ? 0 : dt);
+      const at = spots.map((g) => ({ x: g.x * W, y: g.y * H, r: g.r * long * (0.7 + 0.3 * g.now), now: g.now, a: colours[g.hue], b: colours[(g.hue + 1) % 6] }));
+      const slot = Math.floor(drift / GRAIN_MS);
+      const turn = drift / GRAIN_MS - slot;
+      const mix = turn * turn * (3 - 2 * turn);
       const sw = CW * dpr;
       const sh = CH * dpr;
       const px4 = pixels.data;
-      const [big, small] = WARP.map((w) => w * long);
-      const f1 = (Math.PI * 2) / (0.42 * long);
-      const f2 = (Math.PI * 2) / (0.15 * long);
-      const t = drift / 9000;
 
       // 1. the squares, as plain shapes: how wide each one opens
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -292,51 +260,44 @@ export function CharField() {
         const cx = (x + 0.5) * CW;
         const cy = (y + 0.55) * CH;
         const e = energy[i];
-        // the lights' colours here, weighted by how near each one is
+        // the spots' colours here, weighted by how near each one is
         let red = 0;
         let green = 0;
         let blue = 0;
         let sum = 0;
         let dark = 1;
-        // bend the space the lights are measured in, so their outlines are uneven and keep changing
-        const bx = cx + big * (Math.sin(cy * f1 + t) + 0.6 * Math.sin((cx + cy) * f1 * 0.7 - t * 1.3)) + small * Math.sin(cy * f2 - cx * f1 + t * 2.1);
-        const by = cy + big * (Math.cos(cx * f1 - t * 0.9) + 0.6 * Math.sin((cx - cy) * f1 * 0.8 + t * 1.1)) + small * Math.cos(cx * f2 + cy * f1 - t * 1.7);
-        for (let n = 0; n < LIGHTS; n++) {
-          const l = at[n];
-          const dx = bx - l.x;
-          const dy = by - l.y;
-          const far = (dx * dx + dy * dy) / (l.r * l.r);
+        for (const g of at) {
+          const dx = cx - g.x;
+          const dy = cy - g.y;
+          const far = (dx * dx + dy * dy) / (g.r * g.r);
           const q = Math.max(0, 1 - Math.sqrt(far));
-          const c = q * q * (3 - 2 * q);
-          const w = c + 0.03 / (1 + far * far); // a trace of every colour everywhere, so spots in the dark have the nearest light's shade
-          red += colours[n][0] * w;
-          green += colours[n][1] * w;
-          blue += colours[n][2] * w;
+          const c = q * q * (3 - 2 * q) * g.now;
+          const w = c + (0.03 * (0.1 + g.now)) / (1 + far * far); // a trace everywhere, so the pointer's trail has the nearest spot's shade
+          red += (g.b[0] + (g.a[0] - g.b[0]) * q) * w;
+          green += (g.b[1] + (g.a[1] - g.b[1]) * q) * w;
+          blue += (g.b[2] + (g.a[2] - g.b[2]) * q) * w;
           sum += w;
           dark *= 1 - c;
         }
-        // towards the edge fewer squares light, scattered like the small glows' rims but steady: no flicker
-        // the small glows are measured the same way, so they are as soft and uneven as the gradient
-        for (const g of glows) {
-          const dx = bx - g.x;
-          const dy = by - g.y;
-          const q = 1 - Math.sqrt(dx * dx + dy * dy) / g.r;
-          if (q > 0) dark *= 1 - g.now * q * q * (3 - 2 * q);
-        }
+        // uneven squares: each has its own depth, and at the rim only some light; they change by fading, never by flickering
         const cover = 1 - dark;
-        const keep = Math.max(0, Math.min(1, (cover * 2.4 + 0.2 - hash(i, 0)) / 0.3));
-        const base = cover * (0.35 + 0.65 * keep) * LIGHT_TOP * fade;
-        const open = Math.max(base, e) * calm[i]; // a spot never piles on top of the gradient
-        opened[i] = open;
-        if (open < 0.05) {
-          px4[i * 4 + 3] = 0;
-          continue;
+        let base = 0;
+        let mist = 0; // the same without the unevenness, for the soft glow
+        if (cover > 0.005) {
+          const h = hash(i, slot);
+          const luck = h + (hash(i, slot + 1) - h) * mix;
+          const keep = Math.max(0, Math.min(1, (cover * 1.8 + 0.08 - luck) / 0.22));
+          mist = cover * 0.72 * fade;
+          base = cover ** 0.75 * (0.12 + 0.88 * keep) * (1 - DEPTH * luck) * LIGHT_TOP * fade;
         }
+        const open = Math.max(base, e) * calm[i];
+        opened[i] = Math.max(mist, e) * calm[i];
         const o = i * 4;
         px4[o] = red / sum;
         px4[o + 1] = green / sum;
         px4[o + 2] = blue / sum;
         px4[o + 3] = 255;
+        if (open < 0.05) continue;
         ctx.globalAlpha = 0.15 + open * 0.77;
         ctx.drawImage(atlas, Math.min(DOTS - 1, Math.floor(open * DOTS)) * sw, 0, sw, sh, x * sw, y * sh, sw, sh);
       }
@@ -349,7 +310,6 @@ export function CharField() {
       // 3. the glow: the same colours, stretched smoothly, under the squares; only the bigger ones give much
       const [mx, my, mw, mh] = W < NARROW ? MARK.narrow : MARK.wide;
       for (let i = 0; i < opened.length; i++) {
-        if (!px4[i * 4 + 3]) continue;
         const x = (i % cols) + 0.5;
         const y = Math.floor(i / cols) + 0.5;
         const d = Math.max(0, Math.min(1, (Math.hypot((x / cols - mx) / mw, (y / rows - my) / mh) - 1) / 0.7));
@@ -361,7 +321,7 @@ export function CharField() {
       ctx.drawImage(paint, 0, 0, cols * sw, rows * sh);
       ctx.globalCompositeOperation = 'source-over';
 
-      // fade what the glows and the pointer lit
+      // fade what the pointer and the steady glow lit
       const next: number[] = [];
       for (const i of active) {
         if (energy[i] < 0.02) {
@@ -427,7 +387,7 @@ export function CharField() {
 
     readColours();
     size();
-    nextGlow = performance.now() + 300;
+
     document.fonts.ready.then(() => {
       if (ac.signal.aborted) return;
       buildAtlas();
