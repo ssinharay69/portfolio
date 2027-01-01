@@ -21,6 +21,8 @@ const LIGHT_MS = [33000, 78000]; // one loop, across and up and down
 const LIGHT_TOP = 0.68; // how far the lights alone open a square, 0..1; glows and the pointer open it further
 const CALM = { wide: 140, narrow: 80 } as const; // the squares shrink towards the hero text over this distance, CSS px
 const CALM_MIN = 0.3; // … down to this share of their size behind it
+const HALO = 0.34; // the glow around the squares: its strength where a square is fully open
+const MARK = { wide: [0.65, 0.49, 0.27, 0.31], narrow: [0.5, 0.36, 0.47, 0.15] } as const; // where the </> mark turns: centre x, y and reach, as shares of the hero. No glow there, so its solid backing leaves no cut-out
 const LIGHT_IN_MS = 1400; // they fade in on arrival
 
 /**
@@ -35,7 +37,8 @@ const LIGHT_IN_MS = 1400; // they fade in on arrival
  * Cheap by design:
  * - the idle dots are a CSS background on the canvas, never drawn by script;
  * - only lit cells are drawn, from a pre-rendered atlas of dot sizes;
- * - the colours are one tiny picture, a pixel per cell, stretched over all the squares in one draw.
+ * - the colours are one tiny picture, a pixel per cell, stretched over all the squares in one draw,
+ *   and once more under them, smoothed, as their glow: no blur filter.
  *
  * Hints that it's interactive, without any pointer:
  * - a steady glow centred on the end of the name, breathing slowly (smaller on phones);
@@ -69,6 +72,7 @@ export function CharField() {
     let energy = new Float32Array(0);
     let active: number[] = [];
     let isActive = new Uint8Array(0);
+    let opened = new Float32Array(0); // how far each square is open in this frame
     let calm = new Float32Array(0); // 1 in the open, falling to CALM_MIN behind the hero text
     const atlas = document.createElement('canvas');
     const paint = document.createElement('canvas'); // the gradient, one pixel per cell
@@ -130,6 +134,7 @@ export function CharField() {
       rows = Math.ceil(r.height / CH);
       energy = new Float32Array(cols * rows);
       isActive = new Uint8Array(cols * rows);
+      opened = new Float32Array(cols * rows);
       active = [];
       paint.width = cols;
       paint.height = rows;
@@ -332,7 +337,11 @@ export function CharField() {
         }
         const base = (1 - dark) * LIGHT_TOP * fade;
         const open = (base + e * (1 - base)) * calm[i];
-        if (open < 0.05) continue;
+        opened[i] = open;
+        if (open < 0.05) {
+          px4[i * 4 + 3] = 0;
+          continue;
+        }
         // a touch of the glow's own green to blue, which takes over where no light reaches
         const own = 0.12;
         const all = sum + own;
@@ -349,6 +358,19 @@ export function CharField() {
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = 'source-in';
       ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(paint, 0, 0, cols * sw, rows * sh);
+      // 3. the glow: the same colours, stretched smoothly, under the squares; only the bigger ones give much
+      const [mx, my, mw, mh] = W < NARROW ? MARK.narrow : MARK.wide;
+      for (let i = 0; i < opened.length; i++) {
+        if (!px4[i * 4 + 3]) continue;
+        const x = (i % cols) + 0.5;
+        const y = Math.floor(i / cols) + 0.5;
+        const d = Math.max(0, Math.min(1, (Math.hypot((x / cols - mx) / mw, (y / rows - my) / mh) - 1) / 0.7));
+        px4[i * 4 + 3] = 255 * HALO * opened[i] ** 1.5 * d * d * (3 - 2 * d);
+      }
+      paintCtx.putImageData(pixels, 0, 0);
+      ctx.globalCompositeOperation = 'destination-over';
+      ctx.imageSmoothingEnabled = true;
       ctx.drawImage(paint, 0, 0, cols * sw, rows * sh);
       ctx.globalCompositeOperation = 'source-over';
 

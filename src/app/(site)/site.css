@@ -63,8 +63,8 @@ html:has(.df)::-webkit-scrollbar-thumb:hover, .df ::-webkit-scrollbar-thumb:hove
   --glow-hot: #34d399;   /* dot field + ASCII mark, centre */
   --glow-cool: #4cc4e4;  /* … edges */
   /* the gradient that shows through the hero's squares */
-  /* only the theme: --emerald, --blue, --amber, --blue-lt */
-  --grad-1: #10b981; --grad-2: #05a3ca; --grad-3: #34d399; --grad-4: #4cc4e4; --grad-5: #10b981; --grad-6: #05a3ca;
+  /* --emerald, --blue, --amber and --blue-lt, one level softer */
+  --grad-1: #299873; --grad-2: #238aa4; --grad-3: #47b58d; --grad-4: #5bb2c9; --grad-5: #299873; --grad-6: #238aa4;
   --mono: var(--font-site), ui-monospace, monospace;
   position: relative; min-height: 100vh;
   color: var(--bone); font: 300 15px/1.7 var(--mono); font-variation-settings: 'wdth' 87.5;
@@ -98,7 +98,7 @@ html[data-theme="light"] .df {
   --caret-blend: multiply;
   --glow-hot: #047857;
   --glow-cool: #0e7490;
-  --grad-1: #059669; --grad-2: #0e7490; --grad-3: #047857; --grad-4: #0b6b85; --grad-5: #059669; --grad-6: #0e7490;
+  --grad-1: #1c916d; --grad-2: #24768d; --grad-3: #17745a; --grad-4: #1f6d82; --grad-5: #1c916d; --grad-6: #24768d;
 }
 .df *, .df *::before, .df *::after { box-sizing: border-box; }
 .df a { color: var(--amber); text-decoration: none; }
