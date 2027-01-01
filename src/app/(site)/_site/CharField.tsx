@@ -19,8 +19,9 @@ const LIGHTS = 6;
 const LIGHT_R = [0.24, 0.36]; // radius range, as a share of the hero's longer side
 const LIGHT_MS = [33000, 78000]; // one loop, across and up and down
 const LIGHT_TOP = 0.68; // how far the lights alone open a square, 0..1; glows and the pointer open it further
-const CALM = { wide: 140, narrow: 80 } as const; // the squares shrink towards the hero text over this distance, CSS px
+const CALM = 1.9; // the squares shrink towards the hero text inside an oval this many times its size
 const CALM_MIN = 0.3; // … down to this share of their size behind it
+const WARP = [0.1, 0.035]; // how far the lights' outlines bend, big waves and small ones, as a share of the longer side
 const HALO = 0.34; // the glow around the squares: its strength where a square is fully open
 const MARK = { wide: [0.65, 0.49, 0.27, 0.31], narrow: [0.5, 0.36, 0.47, 0.15] } as const; // where the </> mark turns: centre x, y and reach, as shares of the hero. No glow there, so its solid backing leaves no cut-out
 const LIGHT_IN_MS = 1400; // they fade in on arrival
@@ -29,7 +30,7 @@ const LIGHT_IN_MS = 1400; // they fade in on arrival
  * The hero background: a faint grid of dots. Lit dots grow into halftone squares (bigger and
  * brighter with more energy); the pointer's trail fades in about half a second.
  *
- * Colour: the squares are windows onto a gradient. Six big soft lights drift slowly behind the grid,
+ * Colour: the squares are windows onto a gradient. Six big soft lights with uneven outlines drift slowly behind the grid,
  * blending where they meet, and show only through the squares: each square opens wider where the
  * light is stronger. Where no light reaches, glows are green at the centre cooling to blue.
  * The squares shrink gradually towards the hero text so it stays readable.
@@ -145,19 +146,21 @@ export function CharField() {
       settle();
     };
 
-    /** Measure the hero text, so the squares shrink gradually towards it instead of stopping at a box. */
+    /** Measure the hero text, so the squares shrink gradually towards it in an oval. */
     const settle = () => {
       const s = stage.getBoundingClientRect();
-      const reach = s.width < NARROW ? CALM.narrow : CALM.wide;
       calm = new Float32Array(cols * rows).fill(1);
       for (const el of stage.querySelectorAll('.who, .hint')) {
         const b = el.getBoundingClientRect();
         if (!b.width) continue;
-        const near = el.matches('.hint') ? reach / 2 : reach;
+        // an oval a little larger than the text, so its corners are covered too
+        const ox = (b.left + b.right) / 2 - s.left;
+        const oy = (b.top + b.bottom) / 2 - s.top;
+        const ow = b.width * 0.56 + 16;
+        const oh = b.height * 0.6 + 16;
         for (let i = 0; i < calm.length; i++) {
-          const x = ((i % cols) + 0.5) * CW + s.left;
-          const y = (Math.floor(i / cols) + 0.55) * CH + s.top;
-          const d = Math.min(1, Math.hypot(Math.max(b.left - x, 0, x - b.right), Math.max(b.top - y, 0, y - b.bottom)) / near);
+          const q = Math.hypot((((i % cols) + 0.5) * CW - ox) / ow, ((Math.floor(i / cols) + 0.55) * CH - oy) / oh);
+          const d = Math.max(0, Math.min(1, (q - 1) / (CALM - 1)));
           calm[i] = Math.min(calm[i], CALM_MIN + (1 - CALM_MIN) * d * d * (3 - 2 * d));
         }
       }
@@ -306,6 +309,10 @@ export function CharField() {
       const sw = CW * dpr;
       const sh = CH * dpr;
       const px4 = pixels.data;
+      const [big, small] = WARP.map((w) => w * long);
+      const f1 = (Math.PI * 2) / (0.42 * long);
+      const f2 = (Math.PI * 2) / (0.15 * long);
+      const t = drift / 9000;
 
       // 1. the squares, as plain shapes: how wide each one opens
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -321,10 +328,13 @@ export function CharField() {
         let blue = 0;
         let sum = 0;
         let dark = 1;
+        // bend the space the lights are measured in, so their outlines are uneven and keep changing
+        const bx = cx + big * (Math.sin(cy * f1 + t) + 0.6 * Math.sin((cx + cy) * f1 * 0.7 - t * 1.3)) + small * Math.sin(cy * f2 - cx * f1 + t * 2.1);
+        const by = cy + big * (Math.cos(cx * f1 - t * 0.9) + 0.6 * Math.sin((cx - cy) * f1 * 0.8 + t * 1.1)) + small * Math.cos(cx * f2 + cy * f1 - t * 1.7);
         for (let n = 0; n < LIGHTS; n++) {
           const l = at[n];
-          const dx = cx - l.x;
-          const dy = cy - l.y;
+          const dx = bx - l.x;
+          const dy = by - l.y;
           if (Math.abs(dx) >= l.r || Math.abs(dy) >= l.r) continue;
           const q = 1 - Math.sqrt(dx * dx + dy * dy) / l.r;
           if (q <= 0) continue;
@@ -335,7 +345,10 @@ export function CharField() {
           sum += w;
           dark *= 1 - w;
         }
-        const base = (1 - dark) * LIGHT_TOP * fade;
+        // towards the edge fewer squares light, scattered like the small glows' rims but steady: no flicker
+        const cover = 1 - dark;
+        const keep = Math.max(0, Math.min(1, (cover * 2.4 + 0.2 - hash(i, 0)) / 0.3));
+        const base = cover * (0.35 + 0.65 * keep) * LIGHT_TOP * fade;
         const open = (base + e * (1 - base)) * calm[i];
         opened[i] = open;
         if (open < 0.05) {
