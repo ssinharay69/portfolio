@@ -22,6 +22,7 @@ import { cssRgb, onThemeChange } from './themeColor';
  *   settles in its own place over REVEAL_MS. One small quad per character cell; they are gone once all have landed.
  * - Scroll: leaving the hero plays that flight backwards, so the mark breaks into characters that fly off as the
  *   page moves on, and it builds itself again on the way back up.
+ * - Hover: the turn eases to a stop while the mouse is on the mark, and picks up from there when it leaves.
  * - No WebGL: the canvas stays empty; the hero text stands on its own.
  * - Touch and pen: no pointer effects (the scatter would stay stuck after a tap); the mark still rotates.
  * - Reduced motion: one still frame; the light follows the pointer but nothing animates.
@@ -519,12 +520,25 @@ export function HeroCanvas({ label }: { label: string }) {
       let revealAt = 0; // when the intro started (set once the mark exists)
       let tx = 0;
       let ty = 0;
+      let spin = 0; // the turn's own clock, ms: it slows to a stop while the mouse is on the mark
+      let pace = 1; // how fast that clock runs, 0..1, eased
+
+      /** Is the mouse on the mark? Tested on its box as it stands now, so the gaps between strokes count too. */
+      const ray = new THREE.Raycaster();
+      const spot = new THREE.Vector2();
+      const turnBack = new THREE.Matrix4();
+      const onMark = () => {
+        const box = mesh?.geometry.boundingBox;
+        if (!inside || !mesh || !box) return false;
+        const { x: w, y: h } = uniforms.size.value;
+        ray.setFromCamera(spot.set((px / w) * 2 - 1, 1 - (py / h) * 2), camera);
+        return ray.ray.applyMatrix4(turnBack.copy(mesh.matrixWorld).invert()).intersectsBox(box);
+      };
 
       const frame = (now: number) => {
-        const t = now / 1000;
         // the turn starts a little left of head-on, so the mark faces the visitor while it forms
-        const turned = ease(reduce ? t * TURN : ((now - (revealAt || now)) / 1000) * TURN - 0.9);
-        if (mesh) mesh.rotation.set(Math.sin(t * 0.6) * 0.25, turned, 0);
+        const turned = ease((spin / 1000) * TURN - 0.9);
+        if (mesh) mesh.rotation.set(Math.sin((spin / 1000) * 0.6) * 0.25, turned, 0);
         placeLight();
         uniforms.ptr.value.set(spx, spy);
         uniforms.pull.value = pull;
@@ -598,6 +612,7 @@ export function HeroCanvas({ label }: { label: string }) {
         raf = requestAnimationFrame(tick);
         if (!visible || document.hidden) return;
         if (now - last < 16) return; // cap at ~60fps on high-refresh screens
+        const dt = Math.min(100, now - last);
         last = now;
         if (drift) {
           const t = now / 1000;
@@ -612,6 +627,11 @@ export function HeroCanvas({ label }: { label: string }) {
         const gone = (scrollY / (stage.clientHeight || 1) - LEAVE[0]) / (LEAVE[1] - LEAVE[0]);
         apart += (Math.min(1, Math.max(0, gone)) - apart) * 0.18;
         if (apart < 0.001) apart = 0; // whole again: back to the plain drawing
+        // no pause while it is still forming or coming apart
+        const whole = revealAt > 0 && now - revealAt >= REVEAL_MS && apart === 0;
+        pace += ((whole && onMark() ? 0 : 1) - pace) * 0.14;
+        if (pace < 0.005) pace = 0;
+        if (revealAt) spin += dt * pace;
         frame(now);
       };
 
