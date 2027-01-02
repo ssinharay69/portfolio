@@ -9,6 +9,7 @@ const FEATURED = 4; // the homepage shows exactly this many
 const blank = (archived: boolean): ProjectDraft => ({
   name: '',
   kind: 'side',
+  summary: '',
   status: '',
   stack: '',
   description: '',
@@ -122,6 +123,16 @@ export function ProjectsEditor({ initial }: { initial: ProjectsDraft }) {
                 value={p.status}
                 onChange={(status) => set({ status: status as ProjectDraft['status'] })}
                 hint="Small text above the name, on the projects page only."
+              />
+              <Field
+                label="One-line summary"
+                span
+                max={100}
+                placeholder="e.g. splits shared expenses and settles who owes whom"
+                value={p.summary}
+                onChange={(summary) => set({ summary })}
+                hint="Shown under the project list while a visitor hovers the project. Empty = says where a click goes."
+                error={e('summary')}
               />
               <Field label="Description" span area rows={3} max={600} value={p.description} onChange={(description) => set({ description })} hint="Shown when a visitor opens the project's details." error={e('description')} />
               <Field label="Short stack" max={40} value={p.stack} onChange={(stack) => set({ stack })} hint="Two or three items shown in the row." error={e('stack')} />

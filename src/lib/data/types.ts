@@ -50,6 +50,7 @@ export type ProjectItem = {
   id: string;
   name: string;
   kind: ProjectKind;
+  summary: string; // one line, shown under the list while hovering
   status: ProjectStatus | null;
   stack: string;
   description: string;

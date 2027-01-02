@@ -33,6 +33,11 @@ describe('projectSchema (admin → Projects)', () => {
     for (const status of ['', 'starting', 'in progress', 'done']) expect(projectSchema.safeParse({ ...project, status }).success).toBe(true);
     expect(errors(projectSchema.safeParse({ ...project, status: 'paused' }))).toHaveProperty('status');
   });
+
+  it('keeps the hover summary to one line of 100 characters, empty by default', () => {
+    expect(projectSchema.parse({ ...project, status: '' }).summary).toBe('');
+    expect(errors(projectSchema.safeParse({ ...project, status: '', summary: 'x'.repeat(101) }))).toHaveProperty('summary');
+  });
 });
 
 describe('jobSchema (admin → Experience)', () => {
