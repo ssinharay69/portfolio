@@ -19,7 +19,7 @@ Start the dev server:
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:4747](http://localhost:4747). The port is fixed in `package.json` so it never clashes with other local apps, and the GitHub OAuth and Spotify apps have local redirect URIs on it.
 
 ## Checks
 

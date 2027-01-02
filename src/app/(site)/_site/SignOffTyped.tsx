@@ -1,0 +1,159 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { willPlay } from './motion';
+
+/**
+ * The sign-off's typing, kept as it was when the rest of the page moved to the blurred wave
+ * (Typed.tsx): the owner wants the footer to stay a terminal. Real characters appear one by one
+ * with a block caret riding the line: first the footer line, typed fast, then `mail <name>` at a
+ * human pace with small hesitations, then the links fade in.
+ *
+ * The full text is rendered on the server. The part not yet typed stays in the page as invisible
+ * text, so nothing moves. These parts take turns with each other only, never with the sections above.
+ */
+
+type Kind = 'cmd' | 'out';
+/** `fade`: a block of the sign-off that shows in its turn (Reveal.tsx). */
+type Job = { kind: Kind | 'fade'; chars: number; run: (delay: number, dur: number) => void };
+
+const CMD_MS = 70; // per character of a command
+const OUT_MS = 9; // per character of output
+const PAUSE = 380; // between a command and its output
+const GAP = 300; // between the last output line and the next command
+/** Plays once this far up the screen (share of its height). */
+const BELOW = 0.88;
+
+const jobs = new Map<Element, Job>();
+let io: IntersectionObserver | null = null;
+let free = 0; // when the next output line may start
+let busy = 0; // when everything queued so far is typed
+
+/** Twice the speed on phones, which scroll in quick flicks. */
+const touch = () => matchMedia('(pointer: coarse)').matches;
+
+function schedule(entries: IntersectionObserverEntry[]) {
+  const now = performance.now();
+  const pace = touch() ? 0.5 : 1;
+  entries
+    .filter((e) => e.isIntersecting && jobs.has(e.target))
+    .map((e) => e.target)
+    .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+    .forEach((el) => {
+      const job = jobs.get(el)!;
+      jobs.delete(el);
+      io?.unobserve(el);
+      if (job.kind === 'fade') {
+        const start = Math.max(now, free);
+        job.run(start - now, 0);
+        free = start;
+      } else if (job.kind === 'cmd') {
+        const start = Math.max(now, busy + GAP * pace);
+        const dur = job.chars * CMD_MS * pace;
+        job.run(start - now, dur);
+        free = start + dur + PAUSE * pace;
+        busy = free;
+      } else {
+        const start = Math.max(now, free);
+        const dur = job.chars * OUT_MS * pace;
+        job.run(start - now, dur);
+        free = start + dur;
+        busy = Math.max(busy, start + dur);
+      }
+    });
+}
+
+/** Join the sign-off's queue: `job.run` is called once, in page order, when it is this element's turn. */
+export function enqueue(el: Element, job: Job) {
+  io ??= new IntersectionObserver(schedule, { rootMargin: `0px 0px -${Math.round((1 - BELOW) * 100)}% 0px` });
+  jobs.set(el, job);
+  io.observe(el);
+  return () => {
+    jobs.delete(el);
+    io?.unobserve(el);
+  };
+}
+
+/** Cumulative time (0..1) at which each character lands: small random hesitations, longer after spaces and punctuation. */
+function rhythm(text: string, kind: Kind) {
+  let seed = text.length * 9301 + 49297;
+  const rand = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+  const steps = [...text].map((ch) => {
+    let w = kind === 'cmd' ? 0.55 + rand() * 0.9 : 0.8 + rand() * 0.4;
+    if (ch === ' ') w *= kind === 'cmd' ? 1.6 : 1.2;
+    if (/[.,:;—–-]/.test(ch)) w *= kind === 'cmd' ? 2.2 : 1.5;
+    return w;
+  });
+  const total = steps.reduce((a, b) => a + b, 0);
+  let acc = 0;
+  return steps.map((w) => (acc += w) / total);
+}
+
+export function SignOffTyped({ text, kind = 'out', caret: withCaret = true, className }: { text: string; kind?: Kind; caret?: boolean; className?: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [shown, setShown] = useState<number | null>(null); // null: all of it, as rendered on the server
+  const [caret, setCaret] = useState<'off' | 'on'>('off');
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !text) return;
+    if (!willPlay(el)) return;
+
+    let timer = 0;
+    let frame = 0;
+    const marks = rhythm(text, kind);
+    setShown(0);
+    const stop = enqueue(el, {
+      kind,
+      chars: text.length,
+      run: (delay, dur) => {
+        timer = window.setTimeout(() => {
+          setCaret('on');
+          const t0 = performance.now();
+          const tick = (now: number) => {
+            const p = (now - t0) / dur;
+            let k = 0;
+            while (k < marks.length && marks[k] <= p) k++;
+            setShown(k);
+            if (k < marks.length) {
+              frame = requestAnimationFrame(tick);
+              return;
+            }
+            setShown(null);
+            // a command's caret rests at the end of the line until its output starts
+            if (kind === 'cmd') timer = window.setTimeout(() => setCaret('off'), PAUSE);
+            else setCaret('off');
+          };
+          frame = requestAnimationFrame(tick);
+        }, delay);
+      },
+    });
+
+    return () => {
+      stop();
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+      setShown(null);
+      setCaret('off');
+    };
+  }, [text, kind]);
+
+  const cur = caret === 'off' || !withCaret ? null : <span className="ty-caret" aria-hidden="true" />;
+  return (
+    // data-ty="wait": queued, not started; CSS hides the labels that belong to this text (`feat:`, years) until it starts
+    <span ref={ref} className={className} data-ty={shown === 0 && caret === 'off' ? 'wait' : undefined}>
+      {shown === null ? (
+        <>
+          {text}
+          {cur}
+        </>
+      ) : (
+        <>
+          {text.slice(0, shown)}
+          {cur}
+          <span className="ty-rest">{text.slice(shown)}</span>
+        </>
+      )}
+    </span>
+  );
+}

@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [staging, main]
+  push:
+    branches: [staging, main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, typecheck, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Set in GitHub → Settings → Secrets and variables → Actions.
+      # Use the staging database, never production.
+      MONGODB_URI: ${{ secrets.MONGODB_URI }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
+      # The build validates MONGODB_URI and reads the database while prerendering,
+      # so it only runs once the secret exists.
+      - name: Build
+        if: env.MONGODB_URI != ''
+        run: npm run build
+      - name: Build skipped
+        if: env.MONGODB_URI == ''
+        run: echo "::warning::Build skipped. Add a MONGODB_URI repository secret (staging database) to enable it."

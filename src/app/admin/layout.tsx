@@ -1,28 +1,10 @@
-'use client';
-import React from 'react';
-import SideNavbar from '../../components/admin/SideNavbar';
-import { motion } from 'framer-motion';
-import { usePathname } from 'next/navigation';
+import type { Metadata } from 'next';
+import './admin.css';
+import { adminSans } from '@/lib/fonts';
 
-const AdminLayout = ({ children }: { children: React.ReactNode }) => {
-  const pathName = usePathname();
+export const metadata: Metadata = { title: 'Admin — Devfolio', robots: { index: false, follow: false } };
 
-  return (
-    <div className="bg-surface fixed flex h-screen w-full">
-      <SideNavbar />
-      <div className="flex h-screen w-full flex-col">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="container flex-1 overflow-y-auto"
-          key={pathName}
-        >
-          {children}
-        </motion.div>
-      </div>
-    </div>
-  );
-};
-
-export default AdminLayout;
+/** Font and styles for every /admin page, including sign-in. The panel shell lives in (panel)/layout. */
+export default function AdminRoot({ children }: { children: React.ReactNode }) {
+  return <div className={`dfa ${adminSans.variable}`}>{children}</div>;
+}

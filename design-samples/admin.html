@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin — Devfolio (sample)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@0.454.0/dist/umd/lucide.min.js"></script>
+<style>
+  /* Palette from the site (emerald + accent blue on near-black), tuned for a calm editing tool */
+  :root {
+    --bg: #0b0b0c; --side: #0f0f11; --panel: #141416; --panel-2: #18181b; --field: #0f0f11;
+    --line: #232326; --line-2: #2e2e33;
+    --text: #f4f4f5; --text-2: #c9c9cf; --muted: #8b8b94;
+    --green: #10b981; --green-2: #34d399; --green-bg: rgba(16, 185, 129, .12);
+    --blue: #05a3ca; --blue-2: #4cc4e4; --blue-bg: rgba(5, 163, 202, .12);
+    --red: #f87171; --amber: #fbbf24;
+    --r: 10px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 400 14px/1.5 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  a { color: var(--green-2); }
+  :focus-visible { outline: 2px solid var(--green-2); outline-offset: 2px; }
+  svg.lucide { width: 16px; height: 16px; stroke-width: 1.9; flex: none; }
+
+  .app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+
+  /* ---------- sidebar ---------- */
+  aside { background: var(--side); border-right: 1px solid var(--line); position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 18px 18px 14px; }
+  .brand .mark { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(135deg, var(--green), var(--blue)); display: grid; place-items: center; color: #04140c; font-weight: 700; font-size: 13px; }
+  .brand b { display: block; font-weight: 600; }
+  .brand span { display: block; color: var(--muted); font-size: 12px; }
+  nav { flex: 1; overflow-y: auto; padding: 6px 10px 10px; }
+  .group { color: var(--muted); font-size: 12px; font-weight: 500; padding: 14px 10px 6px; }
+  nav a { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; color: var(--text-2); text-decoration: none; position: relative; }
+  nav a:hover { background: var(--panel); color: var(--text); }
+  nav a[aria-current="page"] { background: var(--panel-2); color: var(--text); }
+  nav a[aria-current="page"]::before { content: ''; position: absolute; left: -10px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--green); }
+  nav a[aria-current="page"] svg { color: var(--green-2); }
+  nav .pill { margin-left: auto; min-width: 20px; text-align: center; background: var(--green); color: #04140c; border-radius: 999px; font-size: 11px; font-weight: 600; padding: 0 6px; }
+  .me { border-top: 1px solid var(--line); padding: 12px 14px; display: flex; align-items: center; gap: 10px; }
+  .me .av { width: 30px; height: 30px; border-radius: 50%; background: var(--panel-2); border: 1px solid var(--line-2); display: grid; place-items: center; color: var(--muted); }
+  .me .who { flex: 1; min-width: 0; font-size: 12px; color: var(--muted); }
+  .me .who b { display: block; color: var(--text-2); font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ---------- page ---------- */
+  main { min-width: 0; }
+  .top { position: sticky; top: 0; z-index: 5; background: rgba(11,11,12,.85); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .top-in { max-width: 1120px; margin: 0 auto; padding: 14px 32px; display: flex; align-items: center; gap: 16px; }
+  .crumbs { color: var(--muted); font-size: 13px; flex: 1; }
+  .crumbs b { color: var(--text); font-weight: 500; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 32px 120px; }
+  .note { display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: 12.5px; border: 1px solid var(--line); background: var(--panel); border-radius: var(--r); padding: 8px 12px; margin-bottom: 22px; }
+  .note svg { color: var(--blue-2); }
+  .ph h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.015em; }
+  .ph p { margin: 6px 0 24px; color: var(--muted); max-width: 70ch; }
+
+  /* ---------- panels and fields ---------- */
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 18px; }
+  .panel-h { padding: 16px 20px 0; }
+  .panel-h h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  .panel-h p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+  .panel-b { padding: 16px 20px 20px; }
+  .panel-b.flush { padding: 0; }
+  .g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 18px; }
+  .g4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .span2 { grid-column: 1 / -1; }
+  .f { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .f > label, .lbl { font-size: 13px; font-weight: 500; color: var(--text-2); }
+  .hint { font-size: 12px; color: var(--muted); }
+  .hint.warn { color: var(--amber); }
+  .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  input:not([type=checkbox]):not([type=file]), textarea, select {
+    width: 100%; background: var(--field); border: 1px solid var(--line-2); border-radius: 8px; padding: 8px 11px; outline: none; transition: border-color .12s, box-shadow .12s;
+  }
+  input:hover, textarea:hover, select:hover { border-color: #3a3a40; }
+  input:focus, textarea:focus, select:focus { border-color: var(--green); box-shadow: 0 0 0 3px var(--green-bg); }
+  textarea { resize: vertical; line-height: 1.6; }
+  select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 16px) 55%, calc(100% - 11px) 55%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 28px; }
+  .cnt { font-size: 12px; color: var(--muted); }
+  .cnt.over { color: var(--red); }
+  input[type=file] { color: var(--muted); }
+  input[type=file]::file-selector-button { background: var(--panel-2); color: var(--text); border: 1px solid var(--line-2); border-radius: 8px; padding: 7px 12px; margin-right: 12px; cursor: pointer; }
+
+  /* switch */
+  .sw { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+  .sw input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .sw .t { width: 34px; height: 20px; border-radius: 999px; background: #3a3a40; position: relative; transition: background .15s; flex: none; }
+  .sw .t::after { content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .15s; }
+  .sw input:checked + .t { background: var(--green); }
+  .sw input:checked + .t::after { transform: translateX(14px); }
+  .sw input:focus-visible + .t { outline: 2px solid var(--green-2); outline-offset: 2px; }
+  .sw .l { color: var(--text-2); }
+
+  /* buttons */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border-radius: 8px; padding: 7px 13px; font-weight: 500; font-size: 13.5px; cursor: pointer; text-decoration: none; border: 1px solid transparent; white-space: nowrap; }
+  .btn-p { background: var(--green); color: #04140c; }
+  .btn-p:hover { background: var(--green-2); }
+  .btn-s { background: var(--panel-2); color: var(--text); border-color: var(--line-2); }
+  .btn-s:hover { border-color: #44444a; }
+  .btn-q { background: transparent; color: var(--text-2); }
+  .btn-q:hover { background: var(--panel-2); color: var(--text); }
+  .ico { width: 30px; height: 30px; padding: 0; border-radius: 7px; background: transparent; border: 0; color: var(--muted); cursor: pointer; display: inline-grid; place-items: center; }
+  .ico:hover { background: var(--panel-2); color: var(--text); }
+  .ico.del:hover { color: var(--red); }
+  .ico[disabled] { opacity: .3; cursor: default; background: none; }
+  .add { display: inline-flex; align-items: center; gap: 7px; background: none; border: 1px dashed var(--line-2); color: var(--text-2); border-radius: 8px; padding: 7px 12px; cursor: pointer; margin-top: 10px; }
+  .add:hover { border-color: var(--green); color: var(--green-2); }
+
+  /* sortable items (results, highlights, links) */
+  .items { display: flex; flex-direction: column; gap: 8px; }
+  .item { display: flex; gap: 10px; align-items: flex-start; background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+  .item .grip { color: #4a4a52; padding-top: 7px; }
+  .item .body { flex: 1; min-width: 0; display: grid; gap: 10px; }
+  .item .tools { display: flex; }
+  .item.off { opacity: .5; }
+
+  /* ---------- split view: list | editor ---------- */
+  .split { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 18px; align-items: start; }
+  .list { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; position: sticky; top: 76px; }
+  .list-h { display: flex; gap: 8px; align-items: center; padding: 12px; border-bottom: 1px solid var(--line); }
+  .list-h input { padding: 6px 10px; }
+  .list-b { max-height: calc(100vh - 200px); overflow-y: auto; }
+  .li { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 12px 14px; cursor: pointer; }
+  .li:last-child { border-bottom: 0; }
+  .li:hover { background: var(--panel-2); }
+  .li[aria-current="true"] { background: var(--panel-2); box-shadow: inset 3px 0 0 var(--green); }
+  .li .t { font-weight: 500; color: var(--text); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .li .s { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .li .grow { flex: 1; min-width: 0; }
+  .ed-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+  .ed-h h2 { margin: 0; font-size: 16px; font-weight: 600; }
+  .ed-h .acts { display: flex; gap: 6px; }
+
+  .tag { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 500; background: var(--panel-2); color: var(--text-2); border: 1px solid var(--line-2); }
+  .tag.g { background: var(--green-bg); color: var(--green-2); border-color: transparent; }
+  .tag.b { background: var(--blue-bg); color: var(--blue-2); border-color: transparent; }
+  .seg { display: inline-flex; background: var(--field); border: 1px solid var(--line-2); border-radius: 8px; padding: 2px; }
+  .seg button { border: 0; background: none; color: var(--muted); padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 12.5px; }
+  .seg button[aria-pressed="true"] { background: var(--panel-2); color: var(--text); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex: none; margin-top: 7px; }
+
+  /* ---------- dashboard ---------- */
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 18px; }
+  .stats > div { padding: 16px 20px; border-right: 1px solid var(--line); }
+  .stats > div:last-child { border-right: 0; }
+  .stats .k { color: var(--muted); font-size: 12.5px; display: flex; align-items: center; gap: 6px; }
+  .stats .v { font-size: 26px; font-weight: 600; margin-top: 4px; letter-spacing: -0.02em; }
+  .stats .v.sm { font-size: 16px; margin-top: 10px; }
+  .empty { text-align: center; color: var(--muted); padding: 34px 16px; }
+  .empty .ic { width: 40px; height: 40px; border-radius: 10px; background: var(--panel-2); display: grid; place-items: center; margin: 0 auto 10px; color: var(--text-2); }
+  .empty b { display: block; color: var(--text); font-weight: 500; margin-bottom: 2px; }
+  .bars { display: flex; align-items: flex-end; gap: 6px; height: 170px; }
+  .bars div { flex: 1; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, var(--green-2), rgba(16,185,129,.35)); }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 500; padding: 0 0 8px; }
+  td { padding: 9px 0; border-top: 1px solid var(--line); }
+  .n { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-2); }
+  .sample { font-size: 11px; font-weight: 600; color: #1c1300; background: var(--amber); border-radius: 4px; padding: 1px 6px; margin-left: 8px; vertical-align: 2px; }
+
+  .msg { white-space: pre-wrap; color: var(--text-2); line-height: 1.7; }
+  .meta { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 6px 12px; font-size: 13px; margin-bottom: 16px; }
+  .meta span:nth-child(odd) { color: var(--muted); }
+
+  /* ---------- save bar: appears only with unsaved changes ---------- */
+  .savebar { position: fixed; left: calc(248px + 50%); transform: translate(-50%, 140%); bottom: 20px; z-index: 20; display: flex; align-items: center; gap: 14px; background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 12px; padding: 10px 10px 10px 16px; box-shadow: 0 12px 40px rgba(0,0,0,.5); transition: transform .2s ease; }
+  .savebar.show { transform: translate(-50%, 0); }
+  .savebar .t { color: var(--text-2); display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .savebar .t i, .savebar .t svg { color: var(--amber); }
+  .savebar kbd { font: 500 11px Inter, sans-serif; color: var(--muted); border: 1px solid var(--line-2); border-radius: 4px; padding: 0 5px; margin-left: 4px; }
+  .toast { position: fixed; right: 20px; top: 20px; z-index: 30; background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 10px; padding: 10px 14px; display: flex; gap: 10px; align-items: center; box-shadow: 0 12px 40px rgba(0,0,0,.5); opacity: 0; transform: translateY(-8px); transition: opacity .2s, transform .2s; pointer-events: none; max-width: 380px; font-size: 13px; }
+  .toast.show { opacity: 1; transform: none; }
+  .toast svg { color: var(--green-2); }
+
+  @media (prefers-reduced-motion: reduce) { .savebar, .toast, .sw .t, .sw .t::after { transition: none; } }
+  @media (max-width: 980px) {
+    .app { grid-template-columns: 1fr; }
+    aside { position: static; height: auto; }
+    .brand, .me, .group { display: none; }
+    nav { display: flex; gap: 4px; overflow-x: auto; padding: 8px; border-bottom: 1px solid var(--line); }
+    nav a { white-space: nowrap; }
+    nav a[aria-current="page"]::before { display: none; }
+    .top-in, .wrap { padding-left: 16px; padding-right: 16px; }
+    .split, .three, .g2, .g4 { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stats > div:nth-child(2) { border-right: 0; }
+    .stats > div:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+    .list { position: static; }
+    .savebar { left: 50%; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand"><div class="mark" aria-hidden="true">D</div><div><b>Devfolio</b><span>Admin</span></div></div>
+    <nav aria-label="Admin sections">
+      <a href="#dashboard" data-p="dashboard"><i data-lucide="layout-dashboard"></i>Dashboard</a>
+      <div class="group">Content</div>
+      <a href="#profile" data-p="profile"><i data-lucide="user-round"></i>Profile</a>
+      <a href="#about" data-p="about"><i data-lucide="align-left"></i>About</a>
+      <a href="#experience" data-p="experience"><i data-lucide="briefcase"></i>Experience</a>
+      <a href="#education" data-p="education"><i data-lucide="graduation-cap"></i>Education</a>
+      <a href="#projects" data-p="projects"><i data-lucide="folder-git-2"></i>Projects</a>
+      <a href="#terminal" data-p="terminal"><i data-lucide="square-terminal"></i>Terminal</a>
+      <div class="group">Inbox</div>
+      <a href="#messages" data-p="messages"><i data-lucide="inbox"></i>Messages<span class="pill" id="msg-count" hidden></span></a>
+      <div class="group">Site</div>
+      <a href="#now-playing" data-p="now-playing"><i data-lucide="audio-lines"></i>Now playing</a>
+      <a href="#settings" data-p="settings"><i data-lucide="settings-2"></i>Settings</a>
+    </nav>
+    <div class="me"><div class="av"><i data-lucide="github"></i></div><div class="who">Signed in with GitHub<b>Sayantansinharay451</b></div></div>
+  </aside>
+
+  <main>
+    <div class="top"><div class="top-in">
+      <div class="crumbs" id="crumbs"></div>
+      <a class="btn btn-q" href="blue-green.html"><i data-lucide="external-link"></i>View site</a>
+    </div></div>
+    <div class="wrap">
+      <div class="note"><i data-lucide="info"></i>Sample admin with your current content. Saving here stores nothing; the real admin saves to the database and the site updates on the next page load.</div>
+      <div id="page"></div>
+    </div>
+  </main>
+</div>
+
+<div class="savebar" id="savebar" role="region" aria-label="Unsaved changes">
+  <span class="t"><i data-lucide="circle-dot"></i>Unsaved changes</span>
+  <button class="btn btn-q" id="discard">Discard</button>
+  <button class="btn btn-p" id="save">Save<kbd>Ctrl S</kbd></button>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"><i data-lucide="circle-check"></i><span></span></div>
+
+<script>
+/* ===================== content (from src/lib/seed.json and the mock projects) ===================== */
+const db = {
+  settings: {
+    name: 'Sayantan Sinharay', heroLine: 'frontend engineer, Pune. open to roles and freelance work.',
+    email: 'sayantansinharay@gmail.com', hireSubject: 'Hiring Sayantan', freelanceSubject: 'Freelance project',
+    location: 'Pune 18.5°N', brand: 'Devfolio',
+    seoTitle: 'Devfolio — Sayantan Sinharay, Frontend Engineer',
+    seoDesc: 'Sayantan Sinharay is a frontend engineer building fast, accessible web interfaces with React and Next.js.',
+    socials: [{ label: 'GitHub', url: 'https://github.com/Sayantansinharay451' }, { label: 'LinkedIn', url: 'https://www.linkedin.com/in/sayantan-sinharay' }],
+    description: 'Works in Pune, India, currently at HashedIn by Deloitte. Cares about the parts users feel but rarely notice: load time, keyboard paths, and interfaces that stay consistent as a product grows.',
+    spotifyConnected: false, showNowPlaying: true, analytics: true, githubUser: 'Sayantansinharay451', resume: '',
+  },
+  results: [
+    { value: '602ms', was: '1.88s', caption: 'page load at The Digital Group, after rebuilding the Webpack setup and lazy-loading heavy views', from: '1880', to: '602', show: true },
+    { value: '−30%', was: '', caption: 'UI defects and maintenance at HashedIn, after building a shared component library', from: '0', to: '30', show: true },
+    { value: '+40%', was: '', caption: 'delivery speed for developers at HashedIn, using that library and Storybook', from: '0', to: '40', show: true },
+  ],
+  experience: [
+    { company: 'HashedIn by Deloitte', role: 'Software Engineer I', start: '2024-07', end: '', current: true, prefix: 'feat', message: 'React 15 to 18 migration, Storybook component library',
+      highlights: ['Migrated the CALHEERS medical insurance portal from React 15 to React 18', 'Replaced Flux with Redux Toolkit and Thunk', 'Added i18n, lazy loading and shared custom hooks', 'Kept HIPAA compliance and set up SonarQube; unit test coverage above 90%', 'Built a reusable component library documented in Storybook', 'Upgraded the DNA employee portal to React 18 and Ant Design'],
+      tech: 'React 18, Redux Toolkit, TypeScript, React Hook Form, Vite, Ant Design, Material UI, Storybook, SonarQube' },
+    { company: 'The Digital Group Inc.', role: 'Associate Software Engineer', start: '2023-12', end: '2024-05', current: false, prefix: 'perf', message: 'page load 1.88s to 602ms, reusable data-entry package',
+      highlights: ['Optimised Webpack builds and lazy-loaded heavy components', 'Built a note-taking app with reminders and drag-and-drop', 'Created a modular npm package on Ag-Grid, published through Verdaccio', "Maintained CI/CD and reviewed peers' code in Agile/TDD sprints"],
+      tech: 'React, Webpack, Ag-Grid, Slate.js, dnd-kit, Material UI, Verdaccio, NestJS, GraphQL' },
+    { company: 'Kreeti Technologies', role: 'Trainee Software Engineer', start: '2023-02', end: '2023-11', current: false, prefix: 'init', message: 'Rails and React features with accessible UI',
+      highlights: ['Built full-stack features with Ruby on Rails', 'Wrote REST APIs and PostgreSQL-backed features', 'Implemented accessibility-compliant UI designs', 'Worked in Agile/Scrum sprints'],
+      tech: 'Ruby on Rails, React, JavaScript, PostgreSQL, HTML, CSS' },
+  ],
+  education: [{ institution: 'University of Engineering and Management, Jaipur', start: '2019', end: '2023', degree: 'B.Tech, Computer Science and Engineering', note: 'Organised 150+ student coding contests and competed on CodeChef, LeetCode and Codeforces.' }],
+  projects: [
+    { name: 'weeb-world', kind: 'side', stack: 'React, Redux', live: 'https://weeb-world.netlify.app/', code: '', private: false, featured: true, archived: false, desc: 'An anime social feed built as a single-page app: user feeds, interaction patterns and global state in Redux Toolkit.', tech: 'React, Redux Toolkit, JavaScript, CSS, Netlify' },
+    { name: 'react-image-gallery', kind: 'side', stack: 'React, accessibility', live: 'https://react-image-gallery-project.netlify.app/', code: '', private: false, featured: true, archived: false, desc: 'A lazy-loaded, accessible image gallery with progressive loading and an external API.', tech: 'React, JavaScript, accessibility, REST API' },
+    { name: 'calheers-migration', kind: 'work', stack: 'React 18, Redux Toolkit', live: '', code: '', private: true, featured: true, archived: false, desc: 'Moved the CALHEERS portal from React 15 to 18 and Flux to Redux Toolkit, keeping HIPAA compliance.', tech: 'React 18, Redux Toolkit, TypeScript, i18n, SonarQube' },
+    { name: 'component-library', kind: 'work', stack: 'Storybook, TypeScript', live: '', code: '', private: true, featured: true, archived: false, desc: 'Shared React components documented in Storybook; −30% UI defects, +40% delivery speed.', tech: 'React, TypeScript, Storybook, Ant Design, Material UI' },
+    { name: 'dna-employee-portal', kind: 'work', stack: 'React 18, Ant Design', live: '', code: '', private: true, featured: false, archived: false, desc: 'Modernised the DNA employee portal with React 18 and Ant Design.', tech: 'React 18, Ant Design, TypeScript, Vite' },
+    { name: 'notesphere', kind: 'work', stack: 'React, Slate.js, dnd-kit', live: '', code: '', private: true, featured: false, archived: false, desc: 'An internal note-taking app with reminders, drag-and-drop and rich text.', tech: 'React, Slate.js, dnd-kit, Material UI, Webpack' },
+    { name: 'data-entry-package', kind: 'work', stack: 'Ag-Grid, React', live: '', code: '', private: true, featured: false, archived: false, desc: 'A private npm package on Ag-Grid, published through Verdaccio.', tech: 'Ag-Grid, React, Verdaccio, Webpack' },
+    { name: 'perflab', kind: 'side', stack: 'Webpack, Lighthouse', live: '', code: '', private: false, featured: false, archived: false, desc: 'A sandbox for frontend performance experiments.', tech: 'Webpack, React, Lighthouse, Chrome DevTools' },
+    { name: 'portfolio-v1', kind: 'side', stack: 'React, CSS', live: '', code: '', private: false, featured: false, archived: false, desc: 'The first version of this site.', tech: 'React, CSS, HTML' },
+    { name: 'contests-manager', kind: 'college', stack: 'Node.js, MongoDB, React', live: '', code: '', private: false, featured: false, archived: false, desc: 'An app used at UEM Jaipur to run 150+ coding contests.', tech: 'Node.js, Express, MongoDB, React' },
+  ],
+  commands: [
+    { name: 'help', help: 'list commands', output: '', builtIn: 'Lists every command that is not hidden.', button: true, hidden: false },
+    { name: 'whoami', help: 'who I am, in one line', output: 'sayantan sinharay, frontend engineer in Pune.\ncurrently at HashedIn by Deloitte. open to roles and freelance work.', button: true, hidden: false },
+    { name: 'contact', help: 'email, GitHub, LinkedIn', output: 'email     [sayantansinharay@gmail.com](mailto:sayantansinharay@gmail.com)\ngithub    [github.com/Sayantansinharay451](https://github.com/Sayantansinharay451)\nlinkedin  [linkedin.com/in/sayantan-sinharay](https://www.linkedin.com/in/sayantan-sinharay)', button: true, hidden: false },
+    { name: 'email', help: 'copy my email address', output: '', builtIn: 'Copies the email from Profile.', button: true, hidden: false },
+    { name: 'resume', help: 'my resume (PDF)', output: '', builtIn: 'Opens the resume uploaded in Settings.', button: true, hidden: false },
+    { name: 'projects', help: 'selected projects', output: '', builtIn: 'Lists the featured projects.', button: true, hidden: false },
+    { name: 'message', help: 'write to me right here', output: '', builtIn: 'Asks name, email, topic and message; saves to Messages and emails you.', button: true, hidden: false },
+    { name: 'clear', help: 'clear the screen', output: '', builtIn: 'Clears the terminal.', button: true, hidden: false },
+    { name: 'sudo', help: 'easter egg: sudo hire-me', output: '[sudo] password for visitor:\njust kidding, no password needed. run `message` and pick hire.', button: false, hidden: true },
+  ],
+  messages: [
+    { sample: true, name: 'Asha', email: 'asha@example.com', about: 'freelance', time: 'sample', read: false, text: 'We need a React dashboard built in the next two months. Are you available?' },
+    { sample: true, name: 'Ravi', email: 'ravi@example.com', about: 'hire', time: 'sample', read: true, text: 'Hi Sayantan, we have a frontend role on our team. Could we talk this week?' },
+  ],
+};
+
+/* ===================== state: edits, discard, save ===================== */
+let saved = JSON.parse(JSON.stringify(db));
+let dirty = false;
+const bar = document.getElementById('savebar');
+const touch = () => { dirty = true; bar.classList.add('show'); };
+const toast = (text) => { const t = document.getElementById('toast'); t.querySelector('span').textContent = text; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3200); };
+const save = () => { if (!dirty) return; saved = JSON.parse(JSON.stringify(db)); dirty = false; bar.classList.remove('show'); toast('Sample only: nothing was stored. The real admin saves to the database here.'); };
+const discard = () => { for (const k of Object.keys(saved)) db[k] = JSON.parse(JSON.stringify(saved[k])); dirty = false; bar.classList.remove('show'); show(); toast('Changes discarded.'); };
+document.getElementById('save').addEventListener('click', save);
+document.getElementById('discard').addEventListener('click', discard);
+addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); } });
+addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
+
+/* ===================== helpers ===================== */
+const page = document.getElementById('page');
+const h = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (v === true) e.setAttribute(k, ''); else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  kids.flat().forEach((k) => k != null && e.append(k.nodeType ? k : String(k)));
+  return e;
+};
+const icon = (n) => h('i', { 'data-lucide': n });
+const paint = () => window.lucide && lucide.createIcons();
+const head = (title, sub) => h('div', { class: 'ph' }, h('h1', {}, title), h('p', {}, sub));
+const panel = (title, sub, ...body) => h('section', { class: 'panel' }, title ? h('div', { class: 'panel-h' }, h('h2', {}, title), sub ? h('p', {}, sub) : null) : null, h('div', { class: 'panel-b' }, ...body));
+
+let uid = 0;
+function field(label, obj, key, { type = 'text', hint, max, area, rows = 3, options, span, placeholder } = {}) {
+  const id = `f${++uid}`;
+  let input;
+  if (options) input = h('select', { id }, options.map((o) => h('option', { value: o, selected: obj[key] === o }, o)));
+  else if (area) { input = h('textarea', { id, rows, placeholder }); input.value = obj[key] ?? ''; }
+  else { input = h('input', { id, type, placeholder }); input.value = obj[key] ?? ''; }
+  const cnt = max ? h('span', { class: 'cnt' }) : null;
+  const upd = () => { if (cnt) { const n = input.value.length; cnt.textContent = `${n}/${max}`; cnt.classList.toggle('over', n > max); } };
+  const commit = () => { obj[key] = input.value; upd(); touch(); field.onChange && field.onChange(); };
+  input.addEventListener('input', commit); if (options) input.addEventListener('change', commit);
+  upd();
+  return h('div', { class: `f${span ? ' span2' : ''}` },
+    h('div', { class: 'row-between' }, h('label', { for: id }, label), cnt), input, hint ? h('span', { class: 'hint' }, hint) : null);
+}
+function sw(label, obj, key, hint, after) {
+  const c = h('input', { type: 'checkbox', checked: !!obj[key], onchange: (e) => { obj[key] = e.target.checked; touch(); after && after(); } });
+  return h('div', { class: 'f' }, h('label', { class: 'sw' }, c, h('span', { class: 't' }), h('span', { class: 'l' }, label)), hint ? h('span', { class: 'hint' }, hint) : null);
+}
+const tools = (arr, i, redraw, after) => h('div', { class: 'tools' },
+  h('button', { class: 'ico', title: 'Move up', 'aria-label': 'Move up', disabled: i === 0, onclick: () => { [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; touch(); redraw(); after && after(); } }, icon('arrow-up')),
+  h('button', { class: 'ico', title: 'Move down', 'aria-label': 'Move down', disabled: i === arr.length - 1, onclick: () => { [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]]; touch(); redraw(); after && after(); } }, icon('arrow-down')),
+  h('button', { class: 'ico del', title: 'Remove', 'aria-label': 'Remove', onclick: () => { arr.splice(i, 1); touch(); redraw(); after && after(); } }, icon('trash-2')));
+
+function stringList(arr, noun) {
+  const wrap = h('div');
+  const draw = () => {
+    wrap.replaceChildren();
+    const items = h('div', { class: 'items' });
+    arr.forEach((v, i) => {
+      const inp = h('input', { 'aria-label': `${noun} ${i + 1}`, placeholder: `Write a ${noun}` }); inp.value = v;
+      inp.addEventListener('input', () => { arr[i] = inp.value; touch(); });
+      items.append(h('div', { class: 'item' }, h('span', { class: 'grip' }, icon('grip-vertical')), h('div', { class: 'body' }, inp), tools(arr, i, draw)));
+    });
+    wrap.append(items, h('button', { class: 'add', onclick: () => { arr.push(''); touch(); draw(); wrap.querySelectorAll('input')[arr.length - 1]?.focus(); } }, icon('plus'), `Add ${noun}`));
+    paint();
+  };
+  draw();
+  return wrap;
+}
+
+// list on the left, editor on the right: no pop-ups
+function split({ items, title, sub, tags, editor, addLabel, make, filter, sel = 0, search }) {
+  const wrap = h('div', { class: 'split' });
+  let cur = sel, q = '';
+  const draw = () => {
+    wrap.replaceChildren();
+    const visible = items.map((it, i) => [it, i]).filter(([it]) => (!filter || filter(it)) && (!q || title(it).toLowerCase().includes(q)));
+    if (!visible.some(([, i]) => i === cur)) cur = visible[0]?.[1] ?? -1;
+    const list = h('div', { class: 'list' },
+      h('div', { class: 'list-h' },
+        search ? h('input', { placeholder: 'Search', 'aria-label': 'Search', value: q, oninput: (e) => { q = e.target.value.toLowerCase(); draw(); const si = wrap.querySelector('.list-h input'); si.focus(); si.setSelectionRange(si.value.length, si.value.length); } }) : h('span', { class: 'hint', style: 'flex:1' }, `${visible.length} items`),
+        addLabel ? h('button', { class: 'btn btn-s', onclick: () => { items.unshift(make()); cur = 0; q = ''; touch(); draw(); } }, icon('plus'), addLabel) : null),
+      h('div', { class: 'list-b' }, visible.length ? visible.map(([it, i]) => h('button', { class: 'li', 'aria-current': String(i === cur), onclick: () => { cur = i; draw(); } },
+        h('div', { class: 'grow' }, h('div', { class: 't' }, title(it) || 'Untitled', tags ? tags(it) : null), h('div', { class: 's' }, sub(it))))) : h('div', { class: 'empty' }, 'Nothing here yet')));
+    const ed = h('section', { class: 'panel' });
+    if (cur >= 0 && items[cur]) {
+      const refresh = () => { const st = wrap.querySelector('.list-b')?.scrollTop; draw(); const lb = wrap.querySelector('.list-b'); if (lb && st) lb.scrollTop = st; };
+      const it = items[cur];
+      const parts = editor(it, cur, refresh);
+      ed.append(h('div', { class: 'ed-h' }, h('h2', {}, title(it) || 'Untitled'), h('div', { class: 'acts' }, tools(items, cur, () => { cur = Math.max(0, Math.min(cur, items.length - 1)); draw(); }))), h('div', { class: 'panel-b' }, parts));
+      // keep the list label in step while typing in the editor
+      ed.addEventListener('input', () => { const li = wrap.querySelector('.li[aria-current="true"]'); if (li) { li.querySelector('.t').firstChild.textContent = title(it) || 'Untitled'; li.querySelector('.s').textContent = sub(it); } ed.querySelector('.ed-h h2').textContent = title(it) || 'Untitled'; });
+    } else ed.append(h('div', { class: 'empty' }, h('div', { class: 'ic' }, icon('mouse-pointer-click')), h('b', {}, 'Nothing selected'), 'Pick an item on the left.'));
+    wrap.append(list, ed);
+    paint();
+  };
+  draw();
+  return wrap;
+}
+
+/* ===================== pages ===================== */
+const PAGES = {
+  dashboard: ['Dashboard', 'Overview'],
+  profile: ['Profile', 'Content'], about: ['About', 'Content'], experience: ['Experience', 'Content'], education: ['Education', 'Content'],
+  projects: ['Projects', 'Content'], terminal: ['Terminal', 'Content'], messages: ['Messages', 'Inbox'],
+  'now-playing': ['Now playing', 'Site'], settings: ['Settings', 'Site'],
+};
+const pages = {
+  dashboard() {
+    const unread = db.messages.filter((m) => !m.read).length;
+    let preview = false;
+    const box = h('div');
+    const draw = () => {
+      const stat = (k, v, ic, small) => h('div', {}, h('div', { class: 'k' }, icon(ic), k), h('div', { class: `v${small ? ' sm' : ''}` }, v));
+      const tbl = (t, cols, rows) => panel(t, null, rows.length
+        ? h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, cols[0]), h('th', { class: 'n' }, cols[1]))), h('tbody', {}, rows.map((r) => h('tr', {}, h('td', {}, r[0]), h('td', { class: 'n' }, r[1])))))
+        : h('div', { class: 'hint' }, 'No data yet'));
+      box.replaceChildren(
+        h('div', { class: 'stats' },
+          stat('Visits, 30 days', preview ? '1,284' : '—', 'eye'), stat('Unique visitors', preview ? '312' : '—', 'users'),
+          stat('Unread messages', String(unread), 'inbox'), stat('Spotify', db.settings.spotifyConnected ? 'Connected' : 'Not connected', 'audio-lines', true)),
+        h('section', { class: 'panel' },
+          h('div', { class: 'panel-h row-between' }, h('div', {}, h('h2', {}, 'Visits', preview ? h('span', { class: 'sample' }, 'Sample numbers') : null), h('p', {}, 'Page views per day. No cookies: page, referrer and device type only.')),
+            h('div', { class: 'seg', role: 'group', 'aria-label': 'Data shown' },
+              h('button', { 'aria-pressed': String(!preview), onclick: () => { preview = false; draw(); } }, 'Real data'),
+              h('button', { 'aria-pressed': String(preview), onclick: () => { preview = true; draw(); } }, 'Preview layout'))),
+          h('div', { class: 'panel-b' }, preview
+            ? h('div', { class: 'bars', role: 'img', 'aria-label': 'Sample bar chart of visits over 14 days' }, [12, 30, 22, 41, 38, 55, 47, 60, 52, 44, 71, 66, 58, 80].map((d) => h('div', { style: `height:${d / 80 * 100}%` })))
+            : h('div', { class: 'empty' }, h('div', { class: 'ic' }, icon('chart-column')), h('b', {}, 'No visits recorded yet'), 'Tracking starts once the new site is live.'))),
+        h('div', { class: 'three' },
+          tbl('Top pages', ['Page', 'Visits'], preview ? [['/', '1,020'], ['/projects', '264']] : []),
+          tbl('Referrers', ['Source', 'Visits'], preview ? [['linkedin.com', '402'], ['Direct', '351'], ['github.com', '133']] : []),
+          tbl('Devices', ['Type', 'Share'], preview ? [['Desktop', '64%'], ['Phone', '33%'], ['Tablet', '3%']] : [])));
+      paint();
+    };
+    draw();
+    return [head('Welcome back, Sayantan', 'Visits, messages and site status. Real numbers only; empty until there is data.'), box];
+  },
+
+  profile() {
+    const s = db.settings;
+    return [head('Profile', 'Your name, contact details and how the site shows up in search.'),
+      panel('Hero', 'The top of the homepage.', h('div', { class: 'g2' },
+        field('Name', s, 'name', { hint: 'Shown lowercase on two lines.' }),
+        field('Hero line', s, 'heroLine', { max: 70, hint: 'The line under the --hire / --freelance / --say-hi links.' }))),
+      panel('Contact', 'Used by the hero links and the terminal.', h('div', { class: 'g2' },
+        field('Email', s, 'email', { type: 'email', span: true }),
+        field('Hire email subject', s, 'hireSubject', { hint: 'When someone clicks --hire.' }),
+        field('Freelance email subject', s, 'freelanceSubject', { hint: 'When someone clicks --freelance.' })),
+        h('div', { class: 'lbl', style: 'margin:20px 0 8px' }, 'Social links'), socials()),
+      panel('Brand and footer', null, h('div', { class: 'g2' },
+        field('Brand', s, 'brand', { hint: 'The <Devfolio /> mark in the header.' }),
+        field('Location', s, 'location', { hint: 'Right side of the status bar.' }),
+        h('div', { class: 'f span2' }, h('span', { class: 'hint' }, 'The "updated" date in the footer changes automatically when you save.')))),
+      panel('Search and link previews', 'What Google and link previews show.', h('div', { class: 'g2' },
+        field('Page title', s, 'seoTitle', { max: 60, span: true }),
+        field('Description', s, 'seoDesc', { area: true, rows: 2, max: 160, span: true })))];
+  },
+
+  about() {
+    const box = h('div');
+    const draw = () => {
+      box.replaceChildren();
+      const items = h('div', { class: 'items' });
+      db.results.forEach((r, i) => {
+        items.append(h('div', { class: `item${r.show ? '' : ' off'}` },
+          h('span', { class: 'grip' }, icon('grip-vertical')),
+          h('div', { class: 'body' },
+            h('div', { class: 'g4' }, field('Value', r, 'value', { placeholder: '602ms' }), field('Was (optional)', r, 'was', { placeholder: '1.88s' }), field('Count from', r, 'from', { placeholder: '1880' }), field('Count to', r, 'to', { placeholder: '602' })),
+            field('Caption', r, 'caption', { placeholder: 'What changed, and where' }),
+            sw('Show on the site', r, 'show', null, draw)),
+          tools(db.results, i, draw)));
+      });
+      box.append(items, h('button', { class: 'add', onclick: () => { db.results.push({ value: '', was: '', caption: '', from: '', to: '', show: true }); touch(); draw(); } }, icon('plus'), 'Add result'));
+      paint();
+    };
+    draw();
+    return [head('About', 'The description paragraph and the result numbers under it.'),
+      panel('Description', 'One or two short paragraphs. A blank line starts a new paragraph.', field('Text', db.settings, 'description', { area: true, rows: 5, max: 400 })),
+      panel('Results', '"Was" appears struck through under the value. Count from and to are what the animation counts between; leave them empty and the value just appears.', box)];
+  },
+
+  experience() {
+    return [head('Experience', 'Each job is one row in the work history. Highlights appear when a visitor opens its details.'),
+      split({
+        items: db.experience, title: (x) => x.company,
+        sub: (x) => `${x.role || 'Role'} · ${fmt(x.start)} – ${x.current ? 'Present' : fmt(x.end)}`,
+        tags: (x) => (x.current ? h('span', { class: 'tag g' }, 'Current') : null),
+        addLabel: 'Add', make: () => ({ company: '', role: '', start: '', end: '', current: false, prefix: 'feat', message: '', highlights: [], tech: '' }),
+        editor: (x, i, refresh) => [
+          h('div', { class: 'g2' },
+            field('Company', x, 'company'), field('Role', x, 'role'),
+            field('Start', x, 'start', { type: 'month' }), field('End', x, 'end', { type: 'month', hint: 'Leave empty for a current job.' }),
+            h('div', { class: 'span2' }, sw('This is my current job', x, 'current', 'Shows "now" instead of an end date.', refresh)),
+            field('Prefix', x, 'prefix', { options: ['feat', 'perf', 'fix', 'refactor', 'init', 'docs'], hint: 'The word before the summary, like a commit.' }),
+            field('Summary', x, 'message', { max: 70, hint: 'One line under the company name.' })),
+          h('div', { style: 'margin-top:22px' }, h('div', { class: 'lbl', style: 'margin-bottom:8px' }, 'Highlights'), stringList(x.highlights, 'highlight')),
+          h('div', { style: 'margin-top:22px' }, field('Tech stack', x, 'tech', { hint: 'Comma-separated.' })),
+        ],
+      })];
+  },
+
+  education() {
+    const e = db.education[0];
+    return [head('Education', 'The education section under your work history.'),
+      panel(null, null, h('div', { class: 'g2' },
+        field('Institution', e, 'institution', { span: true }), field('From (year)', e, 'start'), field('To (year)', e, 'end'),
+        field('Degree', e, 'degree', { span: true }), field('Note', e, 'note', { area: true, rows: 2, max: 160, span: true })))];
+  },
+
+  projects() {
+    let view = 'active', selP = 0;
+    const box = h('div');
+    const draw = () => {
+      const featured = db.projects.filter((p) => p.featured && !p.archived).length;
+      box.replaceChildren(
+        h('div', { class: 'row-between', style: 'margin-bottom:14px;flex-wrap:wrap' },
+          h('div', { class: 'seg', role: 'group', 'aria-label': 'Show' },
+            ['active', 'archived'].map((v) => h('button', { 'aria-pressed': String(view === v), onclick: () => { view = v; draw(); } }, `${v[0].toUpperCase()}${v.slice(1)} (${db.projects.filter((p) => (v === 'archived') === p.archived).length})`))),
+          h('span', { class: `hint${featured === 4 ? '' : ' warn'}` }, featured === 4 ? '4 of 4 featured on the homepage' : `${featured} of 4 featured — the homepage shows exactly 4`)),
+        split({
+          items: db.projects, search: true, sel: selP, filter: (p) => (view === 'archived') === p.archived,
+          title: (p) => p.name, sub: (p) => p.desc || 'No description yet',
+          tags: (p) => [h('span', { class: 'tag b' }, p.kind), p.featured ? h('span', { class: 'tag g' }, 'Featured') : null],
+          addLabel: 'Add', make: () => ({ name: '', kind: 'side', stack: '', live: '', code: '', private: false, featured: false, archived: view === 'archived', desc: '', tech: '' }),
+          editor: (p, i, refresh) => (selP = i, [
+            h('div', { class: 'g2' },
+              field('Name', p, 'name', { hint: 'Lowercase and hyphenated, like weeb-world.' }),
+              field('Kind', p, 'kind', { options: ['work', 'side', 'college'] }),
+              field('Description', p, 'desc', { area: true, rows: 3, max: 300, span: true, hint: 'Shown when a visitor opens the project\'s details.' }),
+              field('Short stack', p, 'stack', { hint: 'Two or three items shown in the row.' }),
+              field('Full tech stack', p, 'tech', { hint: 'Shown in the details.' }),
+              field('Live URL', p, 'live', { type: 'url', placeholder: 'https://' }), field('Code URL', p, 'code', { type: 'url', placeholder: 'https://' })),
+            h('div', { class: 'g2', style: 'margin-top:20px' },
+              sw('Featured on the homepage', p, 'featured', 'The homepage shows exactly 4.', draw),
+              sw('Private (client work)', p, 'private', 'Hides the links even if URLs are set.', refresh),
+              sw('Archived', p, 'archived', 'Hidden from the site; kept here.', draw)),
+          ]),
+        }));
+    };
+    draw();
+    return [head('Projects', 'Featured projects appear on the homepage; all active projects appear on the projects page, in this order.'), box];
+  },
+
+  terminal() {
+    return [head('Terminal', 'Commands in the "know more" terminal. Built-in commands keep their behaviour; you can change their help text.'),
+      split({
+        items: db.commands, title: (c) => c.name, sub: (c) => c.help || 'No help text',
+        tags: (c) => [c.builtIn ? h('span', { class: 'tag' }, 'Built in') : h('span', { class: 'tag g' }, 'Custom'), c.hidden ? h('span', { class: 'tag' }, 'Hidden') : null],
+        addLabel: 'Add', make: () => ({ name: '', help: '', output: '', button: false, hidden: false }),
+        editor: (c) => [
+          c.builtIn ? h('div', { class: 'note', style: 'margin-bottom:16px' }, icon('lock'), c.builtIn) : null,
+          h('div', { class: 'g2' },
+            c.builtIn ? h('div', { class: 'f' }, h('span', { class: 'lbl' }, 'Command'), h('div', {}, c.name)) : field('Command', c, 'name', { hint: 'One lowercase word.' }),
+            field('Help text', c, 'help', { max: 40, hint: 'Shown when visitors type help.' }),
+            c.builtIn ? null : field('Output', c, 'output', { area: true, rows: 6, span: true, hint: 'One line per line. [label](url) becomes a link.' })),
+          h('div', { class: 'g2', style: 'margin-top:20px' },
+            sw('Show as a button', c, 'button', 'Adds it to the clickable row under the prompt.'),
+            c.builtIn ? null : sw('Hide from help', c, 'hidden', 'For easter eggs.')),
+        ],
+      })];
+  },
+
+  messages() {
+    const box = h('div');
+    let cur = Math.max(0, db.messages.findIndex((m) => !m.read));
+    const draw = () => {
+      box.replaceChildren();
+      if (!db.messages.length) { box.append(panel(null, null, h('div', { class: 'empty' }, h('div', { class: 'ic' }, icon('inbox')), h('b', {}, 'No messages yet'), 'Messages sent from the terminal appear here, and you get an email for each one.'))); paint(); return; }
+      const m = db.messages[cur];
+      if (m && !m.read) { m.read = true; countBadge(); }
+      box.append(h('div', { class: 'split' },
+        h('div', { class: 'list' }, h('div', { class: 'list-h' }, h('span', { class: 'hint', style: 'flex:1' }, `${db.messages.length} messages`)),
+          h('div', { class: 'list-b' }, db.messages.map((x, i) => h('button', { class: 'li', 'aria-current': String(i === cur), onclick: () => { cur = i; draw(); } },
+            x.read ? h('span', { style: 'width:7px;flex:none' }) : h('span', { class: 'dot', 'aria-label': 'Unread' }),
+            h('div', { class: 'grow' }, h('div', { class: 't' }, x.name, h('span', { class: 'tag b' }, x.about)), h('div', { class: 's' }, x.text)))))),
+        h('section', { class: 'panel' },
+          h('div', { class: 'ed-h' }, h('h2', {}, m.name), h('div', { class: 'acts' },
+            h('button', { class: 'ico', title: 'Mark unread', 'aria-label': 'Mark unread', onclick: () => { m.read = false; countBadge(); draw(); } }, icon('mail')),
+            h('button', { class: 'ico del', title: 'Archive', 'aria-label': 'Archive', onclick: () => { db.messages.splice(cur, 1); cur = 0; countBadge(); draw(); } }, icon('archive')))),
+          h('div', { class: 'panel-b' },
+            h('div', { class: 'meta' }, h('span', {}, 'From'), h('span', {}, `${m.name} · ${m.email}`), h('span', {}, 'About'), h('span', {}, m.about), h('span', {}, 'Received'), h('span', {}, m.sample ? 'Sample message, not real' : m.time)),
+            h('div', { class: 'msg' }, m.text),
+            h('div', { style: 'margin-top:20px' }, h('a', { class: 'btn btn-p', href: `mailto:${m.email}?subject=${encodeURIComponent('Re: your message on Devfolio')}` }, icon('reply'), 'Reply by email'))))));
+      paint();
+    };
+    draw();
+    return [head('Messages', 'Sent with the terminal\'s message command. You also get each one by email. The two below are samples.'), box];
+  },
+
+  'now-playing'() {
+    const s = db.settings;
+    return [head('Now playing', 'The status bar at the bottom of the site.'),
+      panel('Spotify', 'The bar shows only real data: what is playing, what played last, or "spotify unreachable".',
+        h('div', { class: 'row-between', style: 'flex-wrap:wrap' },
+          h('div', { style: 'display:flex;gap:10px;align-items:center' }, h('span', { class: `tag${s.spotifyConnected ? ' g' : ''}` }, s.spotifyConnected ? 'Connected' : 'Not connected'), h('span', { class: 'hint' }, 'Last fetched: never')),
+          h('button', { class: 'btn btn-p', onclick: () => toast('Sample: the real button opens Spotify sign-in for "currently playing" and "recently played".') }, icon('link'), s.spotifyConnected ? 'Reconnect' : 'Connect Spotify'))),
+      panel('Display', null, sw('Show the status bar on the site', s, 'showNowPlaying', 'Turn off to hide the bar entirely.'))];
+  },
+
+  settings() {
+    const s = db.settings;
+    return [head('Settings', 'Files, analytics and sign-in.'),
+      panel('Resume', 'Used by resume.pdf in the work history and the terminal\'s resume command.',
+        h('div', { class: 'f' }, h('input', { type: 'file', accept: 'application/pdf', 'aria-label': 'Upload resume PDF', onchange: (e) => { s.resume = e.target.files[0]?.name || ''; touch(); } }), h('span', { class: 'hint' }, s.resume ? `Selected: ${s.resume}` : 'No resume uploaded yet. PDF only.'))),
+      panel('Analytics', null, sw('Record visits', s, 'analytics', 'Cookieless: page, referrer and device type only.')),
+      panel('Admin access', null, h('div', { style: 'display:flex;gap:10px;align-items:center' }, icon('shield-check'), `Only the GitHub account ${s.githubUser} can sign in.`), h('p', { class: 'hint', style: 'margin:8px 0 0' }, 'Set in the server config rather than here, so you can\'t lock yourself out from this page.'))];
+  },
+};
+
+function socials() {
+  const wrap = h('div');
+  const draw = () => {
+    wrap.replaceChildren();
+    const items = h('div', { class: 'items' });
+    db.settings.socials.forEach((sl, i) => {
+      const a = h('input', { 'aria-label': `Link ${i + 1} label`, placeholder: 'Label' }); a.value = sl.label; a.addEventListener('input', () => { sl.label = a.value; touch(); });
+      const b = h('input', { type: 'url', 'aria-label': `Link ${i + 1} URL`, placeholder: 'https://' }); b.value = sl.url; b.addEventListener('input', () => { sl.url = b.value; touch(); });
+      items.append(h('div', { class: 'item' }, h('span', { class: 'grip' }, icon('grip-vertical')), h('div', { class: 'body', style: 'grid-template-columns: 150px minmax(0,1fr)' }, a, b), tools(db.settings.socials, i, draw)));
+    });
+    wrap.append(items, h('button', { class: 'add', onclick: () => { db.settings.socials.push({ label: '', url: '' }); touch(); draw(); } }, icon('plus'), 'Add link'));
+    paint();
+  };
+  draw();
+  return wrap;
+}
+const fmt = (v) => { if (!v) return '—'; const [y, m] = v.split('-'); return new Date(+y, +m - 1).toLocaleString('en-GB', { month: 'short', year: 'numeric' }); };
+function countBadge() { const n = db.messages.filter((m) => !m.read).length, b = document.getElementById('msg-count'); b.hidden = !n; b.textContent = String(n); }
+
+/* ===================== routing ===================== */
+function show() {
+  const id = (location.hash || '#dashboard').slice(1);
+  const p = pages[id] ? id : 'dashboard';
+  document.querySelectorAll('nav a').forEach((a) => a.setAttribute('aria-current', a.dataset.p === p ? 'page' : 'false'));
+  const [name, group] = PAGES[p];
+  document.getElementById('crumbs').replaceChildren(group === 'Overview' ? '' : `${group} / `, h('b', {}, name));
+  page.replaceChildren(...pages[p]());
+  paint();
+  scrollTo(0, 0);
+}
+addEventListener('hashchange', show);
+countBadge(); show();
+</script>
+</body>
+</html>

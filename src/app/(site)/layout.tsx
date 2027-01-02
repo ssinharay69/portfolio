@@ -1,18 +1,28 @@
-import { Navbar } from '@/components/site/Navbar';
-import { AnimatedBackground } from '@/components/site/AnimatedBackground';
-import FooterSection from './_components/FooterSection';
+import './site.css';
+import { siteMono } from '@/lib/fonts';
+import { getSiteSettings } from '@/lib/data';
+import { Beacon } from './_site/Beacon';
+import { Boot } from './_site/Boot';
+import { Cursor } from './_site/Cursor';
+import { Reveal } from './_site/Reveal';
+import { SmoothScroll } from './_site/SmoothScroll';
+import { WaveArrival } from './_site/WaveLink';
 
-export default function MainLayout({ children }: { children: React.ReactNode }) {
+/** Public site shell: one font, the plain-CSS system in site.css, the boot screen, the caret cursor, smooth scrolling, scroll-in reveals and the visit counter. */
+export default async function SiteLayout({ children }: { children: React.ReactNode }) {
+  const { analyticsEnabled } = await getSiteSettings();
   return (
-    <div className="relative min-h-screen overflow-x-clip">
-      <Navbar />
-      <div className="relative">
-        <AnimatedBackground />
-        <main className="relative min-h-[calc(100svh-4rem)] md:min-h-[calc(100svh-5rem)]">
-          {children}
-        </main>
-        <FooterSection />
-      </div>
+    <div className={`df ${siteMono.variable}`}>
+      <noscript>
+        <style>{'.df .boot { display: none; }'}</style>
+      </noscript>
+      <Boot />
+      <Cursor />
+      <SmoothScroll />
+      <WaveArrival />
+      <Reveal />
+      <Beacon enabled={analyticsEnabled} />
+      {children}
     </div>
   );
 }

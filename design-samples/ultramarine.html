@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Devfolio — Sayantan Sinharay (sample C: Ultramarine)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;600&family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --blue: #1f2bd8;    /* saturated ultramarine field */
+    --deep: #0a1370;
+    --white: #f4f6ff;
+    --mist: #a9b1ff;
+    --sun: #ffe14d;     /* tiny signal, used only for "you are here" and the cursor */
+    --sans: 'Bricolage Grotesque', system-ui, sans-serif;
+    --mono: 'Azeret Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--blue); color: var(--white); font: 400 18px/1.5 var(--sans); }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--sun); outline-offset: 3px; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 0 28px; }
+
+  header { display: flex; justify-content: space-between; align-items: center; padding: 24px 0; }
+  .logo { font: 600 15px var(--mono); text-decoration: none; }
+  nav a { text-decoration: none; margin-left: 24px; font-weight: 500; }
+  nav a:hover { text-decoration: underline; text-underline-offset: 5px; }
+
+  .hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; gap: 24px; min-height: calc(100vh - 80px); padding-bottom: 40px; }
+  h1 { font-weight: 800; font-variation-settings: 'wdth' 75, 'opsz' 96; font-size: clamp(64px, 11.5vw, 184px); line-height: .82; letter-spacing: -0.045em; margin: 0 0 32px; }
+  .lede { font-size: clamp(19px, 1.7vw, 24px); max-width: 30ch; margin: 0; color: var(--white); }
+  .lede span { color: var(--mist); }
+  .globe-box { position: relative; display: flex; flex-direction: column; align-items: center; }
+  #globe { font: 400 11px/11px var(--mono); color: var(--mist); margin: 0; white-space: pre; user-select: none; cursor: default; }
+  #globe b { color: var(--sun); font-weight: 600; }
+  .here { font: 12px var(--mono); color: var(--mist); margin-top: 12px; min-height: 1.5em; }
+
+  .band { background: var(--white); color: var(--deep); }
+  .band .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding-top: 72px; padding-bottom: 72px; align-items: end; }
+  .metric { font-weight: 800; font-variation-settings: 'wdth' 75, 'opsz' 96; font-size: clamp(64px, 10vw, 160px); line-height: .85; letter-spacing: -0.04em; }
+  .metric s { color: var(--mist); text-decoration-thickness: 6px; text-decoration-color: var(--blue); }
+  .band p { margin: 0; max-width: 38ch; font-size: 20px; }
+
+  h2 { font-weight: 700; font-size: 22px; margin: 0 0 24px; color: var(--mist); }
+  .work { padding: 88px 0 24px; }
+  .jobs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+  .jobs div { border-top: 2px solid var(--white); padding-top: 14px; }
+  .jobs strong { display: block; font-size: 22px; font-weight: 700; line-height: 1.2; }
+  .jobs span { display: block; font: 13px var(--mono); color: var(--mist); margin: 6px 0 10px; }
+  .jobs p { margin: 0; font-size: 16px; }
+
+  .projects { padding: 72px 0 96px; }
+  .projects a { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; text-decoration: none; padding: 10px 0; border-bottom: 1px solid rgba(244,246,255,.25); }
+  .projects .t { font-weight: 800; font-variation-settings: 'wdth' 75, 'opsz' 96; font-size: clamp(40px, 6.4vw, 104px); line-height: 1; letter-spacing: -0.035em; }
+  .projects .t.scr { font-family: var(--mono); font-weight: 400; letter-spacing: 0; font-size: clamp(30px, 4.6vw, 76px); color: var(--mist); }
+  .projects .s { font: 13px var(--mono); color: var(--mist); text-align: right; flex: none; }
+
+  footer { background: var(--deep); }
+  footer .wrap { padding-top: 64px; padding-bottom: 64px; display: flex; justify-content: space-between; align-items: end; gap: 24px; flex-wrap: wrap; }
+  footer .mail { font-weight: 800; font-variation-settings: 'wdth' 75; font-size: clamp(32px, 5vw, 72px); letter-spacing: -0.03em; text-decoration: none; line-height: 1; }
+  footer .mail:hover { color: var(--sun); }
+  .np { font: 13px var(--mono); color: var(--mist); }
+  .np b { color: var(--white); font-weight: 600; }
+
+  /* context-aware cursor: a small sun dot that becomes a labelled ring */
+  .cur { position: fixed; left: 0; top: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--sun); pointer-events: none; z-index: 40; transform: translate(-50%, -50%); transition: width 180ms, height 180ms, background 180ms; display: none; align-items: center; justify-content: center; font: 600 11px var(--mono); color: var(--deep); }
+  .cur.on { width: 64px; height: 64px; }
+  @media (hover: hover) and (pointer: fine) { .cur { display: flex; } body, a { cursor: none; } }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; min-height: 0; padding-top: 24px; }
+    #globe { font-size: 8px; line-height: 8px; }
+    .band .wrap, .jobs { grid-template-columns: 1fr; }
+    .projects a { flex-direction: column; gap: 4px; }
+    .projects .s { text-align: left; }
+    nav a { margin-left: 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .cur { transition: none; } }
+</style>
+</head>
+<body>
+<div class="cur" aria-hidden="true"></div>
+
+<div class="wrap">
+  <header>
+    <a class="logo" href="#">&lt;Devfolio /&gt;</a>
+    <nav><a href="#work">Work</a><a href="#projects">Projects</a><a href="#contact">Contact</a></nav>
+  </header>
+
+  <div class="hero">
+    <div>
+      <h1>Sayantan<br>Sinharay</h1>
+      <p class="lede">Frontend engineer. I build interfaces that load fast and work for everyone. <span>At HashedIn by Deloitte, open to roles and freelance work.</span></p>
+    </div>
+    <div class="globe-box">
+      <pre id="globe" role="img" aria-label="An ASCII globe slowly turning, with Pune, India, marked."></pre>
+      <div class="here" id="here">hover the globe</div>
+    </div>
+  </div>
+</div>
+
+<div class="band">
+  <div class="wrap">
+    <div class="metric"><s>1.88s</s><br>602ms</div>
+    <p>Page load at The Digital Group after rebuilding the Webpack setup and lazy-loading the heavy views. The kind of work I like most: same product, less waiting.</p>
+  </div>
+</div>
+
+<div class="wrap">
+  <section class="work" id="work">
+    <h2>Where I've worked</h2>
+    <div class="jobs">
+      <div><strong>HashedIn by Deloitte</strong><span>2024–now, Software Engineer I</span><p>React 15 to 18 migration of a healthcare portal; a shared component library in Storybook.</p></div>
+      <div><strong>The Digital Group</strong><span>2023–2024, Associate SE</span><p>Build performance, a note-taking app, a reusable data-entry package.</p></div>
+      <div><strong>Kreeti Technologies</strong><span>2023, Trainee SE</span><p>Rails and React features with accessible UI.</p></div>
+    </div>
+  </section>
+
+  <section class="projects" id="projects">
+    <h2>Things I've built</h2>
+    <a href="#"><span class="t">Weeb-World</span><span class="s">React, Redux</span></a>
+    <a href="#"><span class="t">Image Gallery</span><span class="s">React, accessibility</span></a>
+    <a href="#"><span class="t">CALHEERS</span><span class="s">React 18 migration</span></a>
+    <a href="#"><span class="t">UI Library</span><span class="s">Storybook, TypeScript</span></a>
+  </section>
+</div>
+
+<footer id="contact">
+  <div class="wrap">
+    <a class="mail" href="mailto:sayantansinharay@gmail.com">Say hello</a>
+    <div class="np">Listening to <b>Song title</b> by Artist (sample, not live)</div>
+  </div>
+</footer>
+
+<script>
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- ASCII globe (pure JS, no WebGL) ----------
+  const el = document.getElementById('globe');
+  const here = document.getElementById('here');
+  const RAMP = ' .,:-=+*oO#';
+  const PUNE = { lat: 18.52 * Math.PI / 180, lon: 73.86 * Math.PI / 180 };
+  let cols = 64, rows = 32, spin = -1.2, speed = 0.006, hovering = false;
+
+  function size() { const small = innerWidth < 860; cols = small ? 52 : 64; rows = small ? 26 : 32; }
+  size(); addEventListener('resize', size);
+
+  function frame() {
+    const L = [-0.5, 0.45, 0.75]; const ll = Math.hypot(...L);
+    let out = '';
+    for (let j = 0; j < rows; j++) {
+      let line = '';
+      for (let i = 0; i < cols; i++) {
+        const x = (i + 0.5) / cols * 2 - 1;
+        const y = 1 - (j + 0.5) / rows * 2;
+        const r2 = x * x + y * y;
+        if (r2 > 1) { line += ' '; continue; }
+        const z = Math.sqrt(1 - r2);
+        // rotate into globe space
+        const xl = x * Math.cos(spin) - z * Math.sin(spin);
+        const zl = x * Math.sin(spin) + z * Math.cos(spin);
+        const lat = Math.asin(y), lon = Math.atan2(xl, zl);
+        const dLat = Math.abs(lat - PUNE.lat), dLon = Math.abs(((lon - PUNE.lon + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+        if (dLat < 0.06 && dLon < 0.07 && z > 0.15) { line += '<b>@</b>'; continue; }
+        const light = Math.max(0, (x * L[0] + y * L[1] + z * L[2]) / ll);
+        const grat = (Math.abs(Math.sin(lat * 6)) < 0.09) || (Math.abs(Math.sin(lon * 6)) < 0.07 * (1 / Math.max(.25, Math.cos(lat))));
+        const k = Math.min(RAMP.length - 1, Math.floor(light * (RAMP.length - 1) * (grat ? 1.25 : 0.55)) + (grat ? 1 : 0));
+        line += RAMP[k];
+      }
+      out += line + '\n';
+    }
+    el.innerHTML = out;
+  }
+  function loop() { spin += hovering ? speed * 0.2 : speed; frame(); requestAnimationFrame(loop); }
+  frame();
+  if (!reduce) loop();
+  el.addEventListener('pointerenter', () => { hovering = true; here.textContent = 'Pune, India  18.5°N 73.9°E  (the yellow @)'; });
+  el.addEventListener('pointerleave', () => { hovering = false; here.textContent = 'hover the globe'; });
+
+  // ---------- project titles scramble into code, then resolve ----------
+  const GLYPHS = '<>/{}[]=+*;:01';
+  document.querySelectorAll('.projects a').forEach((a) => {
+    const t = a.querySelector('.t'); const label = t.textContent; let raf;
+    a.addEventListener('pointerenter', () => {
+      if (reduce) return;
+      let n = 0; cancelAnimationFrame(raf); t.classList.add('scr');
+      const step = () => {
+        n += 0.5;
+        t.textContent = label.split('').map((c, i) => i < n ? c : (c === ' ' ? ' ' : GLYPHS[Math.floor(Math.random() * GLYPHS.length)])).join('');
+        if (n < label.length) raf = requestAnimationFrame(step); else t.classList.remove('scr');
+      };
+      step();
+    });
+    a.addEventListener('pointerleave', () => { cancelAnimationFrame(raf); t.textContent = label; t.classList.remove('scr'); });
+  });
+
+  // ---------- cursor: dot, ring with a verb over links ----------
+  const cur = document.querySelector('.cur');
+  addEventListener('pointermove', (e) => {
+    cur.style.left = e.clientX + 'px'; cur.style.top = e.clientY + 'px';
+    const a = e.target.closest('a');
+    if (a) { cur.classList.add('on'); cur.textContent = a.href.startsWith('mailto:') ? 'write' : 'view'; }
+    else { cur.classList.remove('on'); cur.textContent = ''; }
+  });
+</script>
+</body>
+</html>

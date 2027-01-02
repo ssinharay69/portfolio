@@ -41,3 +41,14 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# tests
+/test-results/
+/playwright-report/
+
+# Local Netlify folder
+.netlify
+
+# site content (personal): scripts/content/<year>.json stays on your machine
+/scripts/content/*.json
+!/scripts/content/example.json
