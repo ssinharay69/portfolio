@@ -147,7 +147,7 @@ html[data-theme="light"] .df {
 .name { color: var(--bone); font-weight: 800; font-variation-settings: 'wdth' 112.5; font-size: clamp(30px, 5.6vw, 76px); line-height: 1; letter-spacing: -0.02em; margin: 0; text-transform: lowercase; }
 .hint { color: var(--dim); font-size: 12px; text-align: right; margin: 0; }
 .stage .hint { position: relative; }
-.stage .hint::before { content: ''; position: absolute; inset: -6px -10px; z-index: -1; background: var(--page); filter: blur(8px); } /* the same haze as the name's */
+.stage .hint::before { content: ''; position: absolute; inset: -10px -14px; z-index: -1; background: var(--page); } /* a solid patch, so no dots or glows run behind the small text */
 .who { pointer-events: auto; min-width: 0; }
 /* a soft page-coloured haze behind the hero text, so glows and dots fade out before they reach it (like the backing behind the </> mark) */
 .who { position: relative; }
