@@ -1,14 +1,17 @@
 'use client';
-import { useCallback, useState } from 'react';
-import { importFromResume, saveSkills } from '@/lib/admin/actions';
+import { useState } from 'react';
+import { addOwnSkill, importFromResume, removeOwnSkill, saveSkills } from '@/lib/admin/actions';
 import { SKILL_MAX, skillsSchema, type SkillGroupDraft, type SkillsDraft } from '@/lib/admin/schemas';
-import { AddButton, ImportBar, ChipInput, DraftChrome, Field, Panel, Tools, type Suggest } from '../_ui/controls';
+import { AddButton, ImportBar, DraftChrome, Field, Panel, Tools } from '../_ui/controls';
+import { SkillInput } from '../_ui/SkillInput';
+import { X } from 'lucide-react';
 import { move, removeAt, replaceAt, useDraft } from '../_ui/useDraft';
 
 /** stack: every unique tech from Experience, offered as a starting point while the list is empty. */
-export function SkillsEditor({ initial, stack }: { initial: SkillsDraft; stack: string[] }) {
+export function SkillsEditor({ initial, stack, ownSkills }: { initial: SkillsDraft; stack: string[]; ownSkills: string[] }) {
   const d = useDraft(initial, skillsSchema, saveSkills);
   const rows = d.draft.groups;
+  const [own, setOwn] = useState(ownSkills);
   const [note, setNote] = useState('');
   const fromResume = async () => {
     setNote('Reading your resume…');
@@ -21,21 +24,6 @@ export function SkillsEditor({ initial, stack }: { initial: SkillsDraft; stack: 
   };
   const setRows = (groups: SkillGroupDraft[]) => d.update(() => ({ groups }));
   const row = (i: number, patch: Partial<SkillGroupDraft>) => setRows(replaceAt(rows, i, patch));
-  // your own Experience stack first, then Stack Overflow's tag list (through /admin/api/skills)
-  const suggest = useCallback<Suggest>(
-    async (q, signal) => {
-      const mine = stack.filter((s) => s.toLowerCase().includes(q.toLowerCase())).slice(0, 5);
-      const res = await fetch(`/admin/api/skills?q=${encodeURIComponent(q)}`, { signal });
-      const body = (await res.json()) as { ok: boolean; items: string[] };
-      if (!res.ok || !body.ok) {
-        if (mine.length) return mine; // the lookup is down, but your own stack still matches
-        throw new Error('lookup failed');
-      }
-      const seen = new Set(mine.map((m) => m.toLowerCase()));
-      return [...mine, ...body.items.filter((i) => !seen.has(i.toLowerCase()))];
-    },
-    [stack],
-  );
   const itemsErr = (i: number) =>
     d.err(`groups.${i}.items`) ?? rows[i].items.map((_, k) => d.err(`groups.${i}.items.${k}`)).find(Boolean);
 
@@ -54,7 +42,7 @@ export function SkillsEditor({ initial, stack }: { initial: SkillsDraft; stack: 
           <div className="panel-b">
             <div className="g2">
               <Field label="Group" span max={40} placeholder="e.g. frontend" value={r.group} onChange={(group) => row(i, { group })} hint="Shown on the left, like a man page option." error={d.err(`groups.${i}.group`)} />
-              <ChipInput label="Skills" items={r.items} max={SKILL_MAX} onChange={(items) => row(i, { items })} error={itemsErr(i)} suggest={suggest} />
+              <SkillInput label="Skills" items={r.items} onChange={(items) => row(i, { items })} error={itemsErr(i)} onOwnAdded={setOwn} />
             </div>
           </div>
         </section>
@@ -71,7 +59,50 @@ export function SkillsEditor({ initial, stack }: { initial: SkillsDraft; stack: 
         </Panel>
       ) : null}
       <AddButton onClick={() => setRows([...rows, { group: '', items: [] }])}>Add group</AddButton>
+      <div className="own-panel">
+        <OwnSkills skills={own} onChange={setOwn} />
+      </div>
       <DraftChrome d={d} />
     </>
+  );
+}
+
+/** The skills added by hand. Adding and removing here is saved at once, apart from the page's Save. */
+function OwnSkills({ skills, onChange }: { skills: string[]; onChange: (v: string[]) => void }) {
+  const [msg, setMsg] = useState('');
+  const [name, setName] = useState('');
+  const run = async (job: ReturnType<typeof addOwnSkill> | ReturnType<typeof removeOwnSkill>) => {
+    const r = await job.catch(() => null);
+    setMsg(r?.ok ? '' : (r?.message ?? 'That did not go through. Check your connection and try again.'));
+    if (r?.ok) onChange(r.skills);
+    return Boolean(r?.ok);
+  };
+  return (
+    <Panel title="Your own skills" sub="Names you added yourself. Every skill field in the admin finds them. Saved as soon as you add or remove one.">
+      {skills.length ? (
+        <div className="own">
+          {skills.map((s) => (
+            <span className="chip" key={s}>
+              {s}
+              <button type="button" aria-label={`Remove ${s} from your own skills`} onClick={() => void run(removeOwnSkill(s))}>
+                <X className="lucide" aria-hidden="true" />
+              </button>
+            </span>
+          ))}
+        </div>
+      ) : null}
+      <form
+        className="own-add"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (name.trim() && (await run(addOwnSkill(name)))) setName('');
+        }}
+      >
+        <Field label="Add a skill" max={SKILL_MAX} placeholder="e.g. Design Systems" value={name} onChange={setName} error={msg || undefined} hint="Removing one only takes it off this list. Jobs and projects that use it keep it." />
+        <button type="submit" className="btn btn-s">
+          Add
+        </button>
+      </form>
+    </Panel>
   );
 }

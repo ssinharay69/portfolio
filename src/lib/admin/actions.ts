@@ -14,6 +14,7 @@ import {
   Experience,
   Education,
   Skill,
+  OwnSkill,
   Project,
   Command,
   Message,
@@ -30,11 +31,13 @@ import {
   loadProfile,
   loadProjects,
 } from './load';
+import { loadOwnSkills } from './skill-library';
 import {
   aboutSchema,
   commandsSchema,
   educationSchema,
   skillsSchema,
+  ownSkillSchema,
   experienceSchema,
   fieldErrors,
   formatPlace,
@@ -236,6 +239,39 @@ export async function saveSkills(input: unknown) {
   try {
     await syncList(Skill, g.data.groups, (s, order) => ({ group: s.group, items: s.items, order }));
     return done(loadSkills);
+  } catch (err) {
+    return failure(err);
+  }
+}
+
+/** Add a skill by hand. Kept at once (not with the page's Save), so every skill field can find it. */
+export async function addOwnSkill(
+  input: unknown
+): Promise<{ ok: true; name: string; skills: string[] } | Fail> {
+  const g = await guard(ownSkillSchema, input);
+  if ('ok' in g) return g;
+  try {
+    const name = g.data.replace(/\s+/g, ' ');
+    await OwnSkill.updateOne(
+      { key: name.toLowerCase() },
+      { $set: { name } },
+      { upsert: true }
+    );
+    return { ok: true, name, skills: await loadOwnSkills() };
+  } catch (err) {
+    return failure(err);
+  }
+}
+
+/** Take a hand-added skill off the list. Jobs, projects and groups that use it keep it. */
+export async function removeOwnSkill(
+  input: unknown
+): Promise<{ ok: true; skills: string[] } | Fail> {
+  const g = await guard(ownSkillSchema, input);
+  if ('ok' in g) return g;
+  try {
+    await OwnSkill.deleteOne({ key: g.data.toLowerCase() });
+    return { ok: true, skills: await loadOwnSkills() };
   } catch (err) {
     return failure(err);
   }

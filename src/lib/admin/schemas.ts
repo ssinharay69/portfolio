@@ -136,7 +136,7 @@ export const jobSchema = z
     current: z.boolean(),
     commits: z.array(commitLineSchema).max(6, 'Up to 6 lines'),
     highlights: z.array(needed('Highlight', 220)).max(12, 'Up to 12 highlights'),
-    tech: text('Tech stack', 300),
+    tech: text('Tech stack', 600),
   })
   .refine((j) => j.current || j.end !== '', {
     message: 'End: pick a month, or mark this as your current job',
@@ -205,6 +205,9 @@ export const skillsSchema = z.object({ groups: z.array(skillGroupSchema).max(20)
 export type SkillsDraft = z.infer<typeof skillsSchema>;
 export type SkillGroupDraft = SkillsDraft['groups'][number];
 
+/** A skill added by hand. No commas: lists of skills are stored and edited comma-separated. */
+export const ownSkillSchema = needed('Skill', SKILL_MAX).refine((s) => !s.includes(','), 'Skill: one at a time, without commas');
+
 /* ---------- Projects ---------- */
 export const projectSchema = z.object({
   id,
@@ -220,7 +223,7 @@ export const projectSchema = z.object({
   status: z.enum(['', ...PROJECT_STATUSES]), // '' = none
   stack: text('Short stack', 40),
   description: text('Description', 600),
-  tech: text('Full tech stack', 300),
+  tech: text('Full tech stack', 600),
   liveUrl: link('Live URL'),
   codeUrl: link('Code URL'),
   private: z.boolean(),

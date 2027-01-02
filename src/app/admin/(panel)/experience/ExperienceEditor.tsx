@@ -4,11 +4,13 @@ import { importFromResume, saveExperience } from '@/lib/admin/actions';
 import {
   COMMIT_PREFIXES,
   experienceSchema,
+  splitList,
   type ExperienceDraft,
   type JobDraft,
 } from '@/lib/admin/schemas';
 import { AddButton, ImportBar, DraftChrome, Field, Split, StringList, Switch, Tools } from '../_ui/controls';
 import { sortJobs } from '@/lib/jobOrder';
+import { SkillInput } from '../_ui/SkillInput';
 import { move, removeAt, replaceAt, useDraft } from '../_ui/useDraft';
 
 const fmt = (v: string) => {
@@ -301,11 +303,12 @@ export function ExperienceEditor({ initial }: { initial: ExperienceDraft }) {
               {e('highlights') ? <span className="f-err">{e('highlights')}</span> : null}
             </div>
             <div style={{ marginTop: 22 }}>
-              <Field
+              <SkillInput
+                key={job.id ?? sel}
                 label="Tech stack"
-                value={job.tech}
-                onChange={(tech) => set({ tech })}
-                hint="Comma-separated, shown in blue in the details."
+                items={splitList(job.tech)}
+                onChange={(v) => set({ tech: v.join(', ') })}
+                hint="Shown in blue in the details."
                 error={e('tech')}
               />
             </div>

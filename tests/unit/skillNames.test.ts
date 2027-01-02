@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { prettyTag, rankTags } from '@/lib/admin/skill-names';
+import { mergeNames, prettyTag, rankTags, searchNames } from '@/lib/admin/skill-names';
 
 describe('prettyTag (Stack Overflow tag → CV spelling)', () => {
   it('uses the known spelling for awkward tags', () => {
@@ -26,5 +26,19 @@ describe('rankTags', () => {
     expect(rankTags(['next.js', 'next.js13', 'next.js14', 'next-auth'], 'next')).toEqual(['next.js', 'next-auth']);
     expect(rankTags(['tailwind-css', 'tailwind-css-4'], 'tail')).toEqual(['tailwind-css']);
     expect(rankTags(['html', 'html5'], 'htm')).toEqual(['html', 'html5']);
+  });
+});
+
+describe('shared skill names', () => {
+  it('asks the tag list with hyphens where people type spaces', () => {
+    expect(rankTags(['css', 'tailwind-css'], 'tailwind css')).toEqual(['tailwind-css', 'css']);
+  });
+
+  it('keeps one spelling per skill: yours first, then the known one', () => {
+    expect(mergeNames(['ag-Grid'], ['AG-GRID', 'javascript', 'JavaScript', 'dnd-kit'])).toEqual(['ag-Grid', 'JavaScript', 'dnd-kit']);
+  });
+
+  it('finds names by any part, prefix matches first', () => {
+    expect(searchNames(['Ant Design', 'Design Systems', 'React'], 'des')).toEqual(['Design Systems', 'Ant Design']);
   });
 });

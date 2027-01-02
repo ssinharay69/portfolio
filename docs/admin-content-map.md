@@ -69,13 +69,13 @@ Institution, years, degree and field, one note line (e.g. "Organised 150+ studen
 |---|---|---|
 | `kind` column | Kind | `work`, `side`, `college` |
 | Small text above the name | Status | None (default, shows nothing), `starting`, `in progress` or `done`. Projects page only |
-| `stack` column | Short stack | Two or three items for the row |
+| `stack` column | Short stack | Up to three skills for the row, picked from the shared search |
 | Name `weeb-world/` | Name | Lowercase, hyphenated; trailing `/` added by the site |
 | Name link and `live` | Live URL | Empty = no link |
 | `code` | Code URL | Optional |
 | `private` / `no link` | Private | Hides links even if URLs exist (client work) |
 | `[+] details` text | Description | Two or three sentences |
-| Blue tech line in details | Full tech stack | Comma-separated |
+| Blue tech line in details | Full tech stack | Skills picked from the shared search |
 | Shown on the homepage | Featured | Exactly 4; the admin warns at 5 |
 | Order | Order | Same order on both pages |
 | `all projects (N)` | (automatic) | Count of visible projects |
