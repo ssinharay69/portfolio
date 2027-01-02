@@ -8,6 +8,7 @@ import { Typed } from './Typed';
 type Filter = 'all' | ProjectKind;
 const FILTERS: Filter[] = ['all', 'work', 'side', 'college'];
 
+/** Where a click on the row's name goes. */
 function rowHint(p: ProjectItem) {
   if (p.liveUrl) return 'opens the live site';
   if (p.codeUrl) return 'opens the code';
@@ -39,7 +40,8 @@ function Details({ id, open, clicked, children }: { id: string; open: boolean; c
 /**
  * The `ls -l` project listing, shared by the homepage (EXAMPLES) and /projects.
  * Without JS every description is shown open and filters are not offered; with JS
- * descriptions collapse behind [+] and the hint line says where a click goes.
+ * descriptions collapse behind [+] and the line under the list shows the hovered project's
+ * one-line summary from the admin; on a link, or without a summary, it says where a click goes.
  * The small status above each name is for /projects only (`withStatus`).
  */
 export function ProjectList({ projects, withFilters = false, wide = false, withStatus = false }: { projects: ProjectItem[]; withFilters?: boolean; wide?: boolean; withStatus?: boolean }) {
@@ -47,13 +49,16 @@ export function ProjectList({ projects, withFilters = false, wide = false, withS
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [filter, setFilter] = useState<Filter>('all');
   const [hint, setHint] = useState('');
-  const idle = 'hover a project to see where it goes';
+  const idle = projects.some((p) => p.summary) ? 'hover a project to see what it is' : 'hover a project to see where it goes';
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- switch from the no-JS layout once hydrated
   useEffect(() => setReady(true), []);
 
   const shown = projects.filter((p) => filter === 'all' || p.kind === filter);
   const kinds = new Set(projects.map((p) => p.kind));
+
+  // a long summary wraps: keep room for its second line, so nothing below moves while hovering
+  const wraps = projects.some((p) => p.summary && p.name.length + p.summary.length > 70);
 
   return (
     <>
@@ -100,7 +105,7 @@ export function ProjectList({ projects, withFilters = false, wide = false, withS
         {shown.map((p) => {
           const isOpen = !ready || !!open[p.id];
           const link = p.liveUrl ?? p.codeUrl;
-          const say = (el: Element | null) => setHint(`${p.name}/  ${(el as HTMLElement | null)?.dataset.hint ?? rowHint(p)}`);
+          const say = (el: Element | null) => setHint(`${p.name}/  ${(el as HTMLElement | null)?.dataset.hint ?? (p.summary || rowHint(p))}`);
           const status = withStatus ? p.status : null;
           return (
             <div
@@ -121,7 +126,7 @@ export function ProjectList({ projects, withFilters = false, wide = false, withS
               </span>
               {status ? <span className={`st ${status.replace(' ', '-')}`}>{status}</span> : null}
               {link ? (
-                <a className="pname" href={link} target="_blank" rel="noreferrer" data-hint={rowHint(p)}>
+                <a className="pname" href={link} target="_blank" rel="noreferrer">
                   <Typed text={`${p.name}/`} />
                 </a>
               ) : (
@@ -160,7 +165,7 @@ export function ProjectList({ projects, withFilters = false, wide = false, withS
             </div>
           );
         })}
-        <p className="ls-hint" aria-live="polite">
+        <p className={wraps ? 'ls-hint two' : 'ls-hint'} aria-live="polite">
           {ready ? hint || idle : ''}
         </p>
       </div>

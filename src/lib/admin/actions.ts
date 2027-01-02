@@ -284,6 +284,7 @@ export async function saveProjects(input: unknown) {
     await syncList(Project, g.data.projects, (p, order) => ({
       name: p.name,
       kind: p.kind,
+      summary: p.summary,
       status: p.status || null,
       stack: p.stack,
       description: p.description,
