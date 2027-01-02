@@ -58,7 +58,7 @@ export function ProjectList({ projects, withFilters = false, wide = false, withS
   const kinds = new Set(projects.map((p) => p.kind));
 
   // a long summary wraps: keep room for its second line, so nothing below moves while hovering
-  const wraps = projects.some((p) => p.summary && p.name.length + p.summary.length > 72);
+  const wraps = projects.some((p) => p.summary && p.name.length + p.summary.length > 70);
 
   return (
     <>
