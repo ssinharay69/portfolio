@@ -23,6 +23,9 @@ const KNOWN: Record<string, string> = {
   postgresql: 'PostgreSQL',
   mysql: 'MySQL',
   graphql: 'GraphQL',
+  nestjs: 'NestJS',
+  eslint: 'ESLint',
+  npm: 'npm',
   webpack: 'Webpack',
   github: 'GitHub',
   'github-actions': 'GitHub Actions',
@@ -64,9 +67,34 @@ export function isVersionOf(tag: string, all: string[]): boolean {
   return base !== tag && all.includes(base);
 }
 
+/** What to ask the tag list for: tags have hyphens where people type spaces ("tailwind css" → "tailwind-css"). */
+export const tagQuery = (q: string) => q.trim().toLowerCase().replace(/\s+/g, '-');
+
 /** Prefix matches first ("rea" → react before multithreading); the API's popularity order is kept inside each group. */
 export function rankTags(tags: string[], q: string): string[] {
-  const needle = q.trim().toLowerCase();
+  const needle = tagQuery(q);
   const own = tags.filter((t) => !isVersionOf(t, tags));
   return [...own.filter((t) => t.toLowerCase().startsWith(needle)), ...own.filter((t) => !t.toLowerCase().startsWith(needle))];
+}
+
+/** Lower-case name → its known spelling, for names typed by hand ("javascript" → "JavaScript"). */
+const SPELLED = new Map(Object.values(KNOWN).map((n) => [n.toLowerCase(), n]));
+
+/** One list without repeats (ignoring case). `first` keeps its own spelling; the rest use the known one where there is one. */
+export function mergeNames(first: string[], rest: string[]): string[] {
+  const out = new Map<string, string>();
+  for (const n of first) if (!out.has(n.toLowerCase())) out.set(n.toLowerCase(), n);
+  for (const n of rest) {
+    const key = n.toLowerCase();
+    if (!out.has(key)) out.set(key, SPELLED.get(key) ?? n);
+  }
+  return [...out.values()];
+}
+
+/** Names that contain what was typed, the ones that start with it first. */
+export function searchNames(names: string[], q: string, limit = 8): string[] {
+  const needle = q.trim().toLowerCase();
+  const hit = names.filter((n) => n.toLowerCase().includes(needle));
+  const starts = (n: string) => n.toLowerCase().startsWith(needle);
+  return [...hit.filter(starts), ...hit.filter((n) => !starts(n))].slice(0, limit);
 }

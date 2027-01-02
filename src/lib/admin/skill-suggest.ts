@@ -1,8 +1,8 @@
 import 'server-only';
-import { prettyTag, rankTags } from './skill-names';
+import { prettyTag, rankTags, tagQuery } from './skill-names';
 
 /**
- * Skill suggestions for the admin Skills editor, from Stack Overflow's tag list
+ * Skill suggestions for the admin's skill fields, from Stack Overflow's tag list
  * (public API, no key needed; the tags are what developers actually write, ranked by use).
  * Results are cached by the platform for a day, so a repeated search costs nothing.
  * `STACKEXCHANGE_KEY` is optional: it only raises the daily request quota (it is not a secret).
@@ -14,10 +14,10 @@ const FETCH = 30; // the API matches anywhere in the name, so ask for more and p
 
 export async function suggestSkills(raw: string): Promise<SkillSuggestions> {
   const q = raw.trim().slice(0, 40);
-  if (q.length < 2) return { ok: true, items: [] };
+  if (!q) return { ok: true, items: [] };
   const url = new URL('https://api.stackexchange.com/2.3/tags');
   url.search = new URLSearchParams({
-    inname: q,
+    inname: tagQuery(q),
     site: 'stackoverflow',
     order: 'desc',
     sort: 'popular',

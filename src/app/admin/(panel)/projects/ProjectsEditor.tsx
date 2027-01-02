@@ -1,8 +1,9 @@
 'use client';
 import { useState } from 'react';
 import { importFromResume, saveProjects } from '@/lib/admin/actions';
-import { PROJECT_KINDS, PROJECT_STATUSES, projectsSchema, type ProjectDraft, type ProjectsDraft } from '@/lib/admin/schemas';
+import { PROJECT_KINDS, PROJECT_STATUSES, projectsSchema, splitList, type ProjectDraft, type ProjectsDraft } from '@/lib/admin/schemas';
 import { ImportBar, DraftChrome, Field, Split, Switch, Tools } from '../_ui/controls';
+import { SkillInput } from '../_ui/SkillInput';
 import { move, removeAt, replaceAt, useDraft } from '../_ui/useDraft';
 
 const FEATURED = 4; // the homepage shows exactly this many
@@ -135,8 +136,8 @@ export function ProjectsEditor({ initial }: { initial: ProjectsDraft }) {
                 error={e('summary')}
               />
               <Field label="Description" span area rows={3} max={600} value={p.description} onChange={(description) => set({ description })} hint="Shown when a visitor opens the project's details." error={e('description')} />
-              <Field label="Short stack" max={40} value={p.stack} onChange={(stack) => set({ stack })} hint="Two or three items shown in the row." error={e('stack')} />
-              <Field label="Full tech stack" value={p.tech} onChange={(tech) => set({ tech })} hint="Comma-separated, shown in the details." error={e('tech')} />
+              <SkillInput key={`stack-${sel}`} label="Short stack" limit={3} items={splitList(p.stack)} onChange={(v) => set({ stack: v.join(', ') })} hint="Two or three skills shown in the row." error={e('stack')} />
+              <SkillInput key={`tech-${sel}`} label="Full tech stack" items={splitList(p.tech)} onChange={(v) => set({ tech: v.join(', ') })} hint="Shown in the details." error={e('tech')} />
               <Field label="Live URL" type="url" placeholder="https://" value={p.liveUrl} onChange={(liveUrl) => set({ liveUrl })} hint="Empty = no link." error={e('liveUrl')} />
               <Field label="Code URL" type="url" placeholder="https://" value={p.codeUrl} onChange={(codeUrl) => set({ codeUrl })} error={e('codeUrl')} />
             </div>

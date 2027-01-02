@@ -1,10 +1,11 @@
 import { loadExperience, loadSkills } from '@/lib/admin/load';
+import { loadOwnSkills } from '@/lib/admin/skill-library';
 import { splitList } from '@/lib/admin/schemas';
 import { PageHead } from '../_ui/PageHead';
 import { SkillsEditor } from './SkillsEditor';
 
 export default async function Page() {
-  const [initial, experience] = await Promise.all([loadSkills(), loadExperience()]);
+  const [initial, experience, ownSkills] = await Promise.all([loadSkills(), loadExperience(), loadOwnSkills()]);
   const seen = new Set<string>();
   const stack: string[] = [];
   for (const j of experience.jobs)
@@ -16,7 +17,7 @@ export default async function Page() {
   return (
     <>
       <PageHead slug="skills" />
-      <SkillsEditor initial={initial} stack={stack} />
+      <SkillsEditor initial={initial} stack={stack} ownSkills={ownSkills} />
     </>
   );
 }
