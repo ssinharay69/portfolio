@@ -116,7 +116,7 @@ export function ProjectsEditor({ initial }: { initial: ProjectsDraft }) {
         {p ? (
           <>
             <div className="g2">
-              <Field label="Name" value={p.name} onChange={(name) => set({ name })} hint="Lowercase and hyphenated, like weeb-world." error={e('name')} />
+              <Field label="Name" value={p.name} onChange={(name) => set({ name })} hint="Lowercase and hyphenated, like expense-master." error={e('name')} />
               <Field label="Kind" options={PROJECT_KINDS} value={p.kind} onChange={(kind) => set({ kind: kind as ProjectDraft['kind'] })} />
               <Field
                 label="Status"

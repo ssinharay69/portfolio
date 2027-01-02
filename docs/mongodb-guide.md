@@ -134,7 +134,7 @@ Without an index, MongoDB reads every document to answer a query. With one, it j
 - Indexes are declared in the schemas (`index: true`, `unique: true`).
 - `npm run seed` calls `syncIndexes()` so they exist (`scripts/seed.ts:50`).
 - See them: `mongosh devfolio_dev --eval 'db.projects.getIndexes()'`.
-- Unique index = a hard rule: two projects can't both be called `weeb-world`, even if the app has a bug.
+- Unique index = a hard rule: two projects can't both be called `expense-master`, even if the app has a bug.
 
 ---
 
@@ -206,7 +206,7 @@ The seed loads the `.env*` files the same way Next.js does *before* it imports t
 | `src/lib/db/models/*.ts` | the 9 collections |
 | `src/lib/data/index.ts` | the only reader for pages |
 | `src/lib/data/types.ts` | what pages receive |
-| `scripts/seed.ts`, `scripts/seed-data.ts` | fill an empty database |
+| `scripts/seed.ts`, `scripts/content/<year>.json` | fill an empty database |
 | `src/app/dev/data/page.tsx` | development check page (`/dev/data`) |
 | `.env.development.local` | local database URI (not committed) |
 | `.env.local` | Atlas URI (not committed) |

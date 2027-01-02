@@ -71,7 +71,7 @@ Institution, years, degree and field, one note line (e.g. "Organised 150+ studen
 | Small text above the name | Status | None (default, shows nothing), `starting`, `in progress` or `done`. Projects page only |
 | Line under the list while hovering | One-line summary | Up to 100 characters. Empty = says where a click goes |
 | `stack` column | Short stack | Up to three skills for the row, picked from the shared search |
-| Name `weeb-world/` | Name | Lowercase, hyphenated; trailing `/` added by the site |
+| Name `expense-master/` | Name | Lowercase, hyphenated; trailing `/` added by the site |
 | Name link and `live` | Live URL | Empty = no link |
 | `code` | Code URL | Optional |
 | `private` / `no link` | Private | Hides links even if URLs exist (client work) |
