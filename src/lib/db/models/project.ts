@@ -10,6 +10,7 @@ const projectSchema = new Schema(
   {
     name: { type: String, required: true, unique: true, match: /^[a-z0-9]+(?:-[a-z0-9]+)*$/ },
     kind: { type: String, enum: PROJECT_KINDS, required: true },
+    summary: { type: String, default: '', maxlength: 100 }, // one line under the list while hovering
     status: { type: String, enum: [...PROJECT_STATUSES, null], default: null }, // shown on /projects only
     stack: { type: String, default: '' }, // short, for the row
     description: { type: String, default: '', maxlength: 600 },

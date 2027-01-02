@@ -217,6 +217,7 @@ export const projectSchema = z.object({
     )
     .max(40, 'Name: 40 characters at most'),
   kind: z.enum(PROJECT_KINDS),
+  summary: text('One-line summary', 100).default(''), // the line under the list while hovering; '' = where a click goes
   status: z.enum(['', ...PROJECT_STATUSES]), // '' = none
   stack: text('Short stack', 40),
   description: text('Description', 600),

@@ -249,6 +249,7 @@ button.more[aria-expanded="true"]::before { content: '[-]'; }
 .pdesc[hidden] { display: none; }
 .pdesc .stack { display: block; color: var(--blue-lt); font-size: 13px; margin-top: 4px; }
 .ls-hint { color: var(--blue-lt); font-size: 12px; margin: 10px 0 0 !important; min-height: 1.7em; }
+.ls-hint.two { min-height: 3.4em; }
 .ls-all { margin: 6px 0 0 !important; }
 .note { color: var(--blue-lt); font-size: 12px; }
 

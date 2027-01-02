@@ -69,6 +69,7 @@ Institution, years, degree and field, one note line (e.g. "Organised 150+ studen
 |---|---|---|
 | `kind` column | Kind | `work`, `side`, `college` |
 | Small text above the name | Status | None (default, shows nothing), `starting`, `in progress` or `done`. Projects page only |
+| Line under the list while hovering | One-line summary | Up to 100 characters. Empty = says where a click goes |
 | `stack` column | Short stack | Two or three items for the row |
 | Name `weeb-world/` | Name | Lowercase, hyphenated; trailing `/` added by the site |
 | Name link and `live` | Live URL | Empty = no link |
